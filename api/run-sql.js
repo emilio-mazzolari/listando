@@ -586,6 +586,35 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'analizza-documento') return handleAnalizzaDocumento(req, res);
     if (req.query?.action === 'auth-claim') return handleAuthClaim(req, res);
 
+    if (req.query?.action === 'notifica-condivisione') {
+        const { email_dest, email_mitt, titolo, includi_coreo } = req.body || {};
+        if (!email_dest || !email_mitt || !titolo) return res.status(400).json({ error: 'parametri mancanti' });
+        const RESEND_KEY = process.env.RESEND_API_KEY;
+        if (!RESEND_KEY) return res.status(500).json({ error: 'RESEND_API_KEY non configurata' });
+        const coreoNote = includi_coreo ? '<p style="margin:8px 0 0;font-size:14px;color:#1db954">📋 Include anche la coreografia</p>' : '';
+        const mittShort = email_mitt.split('@')[0];
+        const r = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                from: 'Listando <noreply@listando.it>',
+                to: email_dest,
+                subject: `${mittShort} ha condiviso una canzone con te su Listando`,
+                html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+                    <h2 style="margin:0 0 16px;color:#1db954">🎵 Nuova canzone condivisa</h2>
+                    <p style="font-size:15px;line-height:1.6;margin:0 0 12px"><strong>${mittShort}</strong> ha condiviso con te:</p>
+                    <div style="background:#f0fdf4;border-radius:12px;padding:16px;font-size:16px;font-weight:700;color:#111">${titolo.replace(/</g,'&lt;')}</div>
+                    ${coreoNote}
+                    <p style="margin-top:20px;font-size:14px;color:#555">Aprì Listando per ascoltarla.</p>
+                    <p style="margin-top:16px"><a href="https://listando.it/canzoni.html" style="background:#1db954;color:white;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px">Apri Listando</a></p>
+                    <p style="margin-top:24px;font-size:12px;color:#aaa">Listando · listando.it</p>
+                </div>`
+            })
+        });
+        if (!r.ok) { const e = await r.text(); return res.status(500).json({ error: e }); }
+        return res.json({ ok: true });
+    }
+
     const key = process.env.SUPABASE_SERVICE_KEY;
     if (!key) return res.status(500).json({ error: 'SUPABASE_SERVICE_KEY non configurata' });
 

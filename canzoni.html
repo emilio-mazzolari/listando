@@ -2342,6 +2342,12 @@ async function aggiungiCondivisione() {
     document.getElementById('condividiEmailInput').value = '';
     toast('✓ Condivisa con ' + email);
     await refreshCondividiLista();
+    const song = findSong(condividiTargetId);
+    fetch('/api/run-sql?action=notifica-condivisione', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email_dest: email, email_mitt: userEmail, titolo: song?.titolo || '', includi_coreo: _condCoreo })
+    }).catch(() => {});
 }
 
 async function eliminaCondivisione(shareId) {
