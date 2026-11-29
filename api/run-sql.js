@@ -114,6 +114,16 @@ const STATEMENTS = [
     `ALTER TABLE IF EXISTS ricette DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS canzoni DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS canzoni_playlist DISABLE ROW LEVEL SECURITY`,
+    `CREATE TABLE IF NOT EXISTS canzoni_condivisioni (
+        id bigint generated always as identity primary key,
+        canzone_id bigint not null references canzoni(id) on delete cascade,
+        email_mittente text not null,
+        email_destinatario text not null,
+        includi_coreo boolean default false,
+        coreo_modificabile boolean default false,
+        created_at timestamptz default now(),
+        unique(canzone_id, email_destinatario)
+    ) -- canzoni_condivisioni_create`,
     `ALTER TABLE IF EXISTS canzoni_condivisioni DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS canzoni_condivisioni ADD COLUMN IF NOT EXISTS includi_coreo boolean DEFAULT false -- cond_coreo_cols`,
     `ALTER TABLE IF EXISTS canzoni_condivisioni ADD COLUMN IF NOT EXISTS coreo_modificabile boolean DEFAULT false -- cond_coreo_cols`,
