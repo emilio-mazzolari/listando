@@ -1070,6 +1070,7 @@ fetch('/api/run-sql?solo=canzoni_album').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_coreo').catch(() => {});
 fetch('/api/run-sql?solo=cond_coreo_cols').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_condivisioni_create').catch(() => {});
+fetch('/api/run-sql?solo=canzoni_condivisioni_rls').catch(() => {});
 fetch('/api/run-sql?solo=coreo_links_table').catch(() => {});
 
 // BPM: localStorage come storage primario, DB come best-effort
@@ -1104,16 +1105,23 @@ async function carica() {
     playlists = plRes.data || [];
     songs = sRes.data || [];
 
-    // condivisioni is optional — silently ignore if table doesn't exist
     try {
-        const { data: condDiv } = await sb.from('canzoni_condivisioni')
-            .select('*, canzoni(*)')
+        const { data: condDiv, error: cdErr } = await sb.from('canzoni_condivisioni')
+            .select('id, canzone_id, email_mittente, includi_coreo, coreo_modificabile')
             .eq('email_destinatario', userEmail);
-        sharedSongs = (condDiv || [])
-            .filter(c => c.canzoni)
-            .map(c => ({ ...c.canzoni, _mittente: c.email_mittente, _condDiv_id: c.id,
-                _includiCoreo: !!c.includi_coreo, _coreoMod: !!c.coreo_modificabile }));
-    } catch (_) { sharedSongs = []; }
+        if (cdErr) throw cdErr;
+        if (condDiv?.length) {
+            const ids = condDiv.map(c => c.canzone_id);
+            const { data: canzoniShared, error: csErr } = await sb.from('canzoni').select('*').in('id', ids);
+            if (csErr) throw csErr;
+            sharedSongs = condDiv.map(c => {
+                const song = (canzoniShared || []).find(s => s.id === c.canzone_id);
+                if (!song) return null;
+                return { ...song, _mittente: c.email_mittente, _condDiv_id: c.id,
+                    _includiCoreo: !!c.includi_coreo, _coreoMod: !!c.coreo_modificabile };
+            }).filter(Boolean);
+        } else { sharedSongs = []; }
+    } catch (e) { console.error('sharedSongs load error:', e); sharedSongs = []; }
 
     // raccolte condivise con me da altri utenti
     try {
@@ -2347,7 +2355,7 @@ async function aggiungiCondivisione() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email_dest: email, email_mitt: userEmail, titolo: song?.titolo || '', includi_coreo: _condCoreo })
-    }).catch(() => {});
+    }).then(r => r.ok ? null : r.json().then(e => toast('⚠️ Email non inviata: ' + (e.error || r.status)))).catch(() => {});
 }
 
 async function eliminaCondivisione(shareId) {

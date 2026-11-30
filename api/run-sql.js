@@ -124,7 +124,7 @@ const STATEMENTS = [
         created_at timestamptz default now(),
         unique(canzone_id, email_destinatario)
     ) -- canzoni_condivisioni_create`,
-    `ALTER TABLE IF EXISTS canzoni_condivisioni DISABLE ROW LEVEL SECURITY`,
+    `ALTER TABLE IF EXISTS canzoni_condivisioni DISABLE ROW LEVEL SECURITY -- canzoni_condivisioni_rls`,
     `ALTER TABLE IF EXISTS canzoni_condivisioni ADD COLUMN IF NOT EXISTS includi_coreo boolean DEFAULT false -- cond_coreo_cols`,
     `ALTER TABLE IF EXISTS canzoni_condivisioni ADD COLUMN IF NOT EXISTS coreo_modificabile boolean DEFAULT false -- cond_coreo_cols`,
     `CREATE TABLE IF NOT EXISTS coreo_links (
