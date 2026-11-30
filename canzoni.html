@@ -1106,22 +1106,11 @@ async function carica() {
     songs = sRes.data || [];
 
     try {
-        const { data: condDiv, error: cdErr } = await sb.from('canzoni_condivisioni')
-            .select('id, canzone_id, email_mittente, includi_coreo, coreo_modificabile')
-            .eq('email_destinatario', userEmail);
-        if (cdErr) throw cdErr;
-        if (condDiv?.length) {
-            const ids = condDiv.map(c => c.canzone_id);
-            const { data: canzoniShared, error: csErr } = await sb.from('canzoni').select('*').in('id', ids);
-            if (csErr) throw csErr;
-            sharedSongs = condDiv.map(c => {
-                const song = (canzoniShared || []).find(s => s.id === c.canzone_id);
-                if (!song) return null;
-                return { ...song, _mittente: c.email_mittente, _condDiv_id: c.id,
-                    _includiCoreo: !!c.includi_coreo, _coreoMod: !!c.coreo_modificabile };
-            }).filter(Boolean);
-        } else { sharedSongs = []; }
-    } catch (e) { console.error('sharedSongs load error:', e); sharedSongs = []; }
+        const r = await fetch(`/api/run-sql?action=get-shared-songs&email=${encodeURIComponent(userEmail)}`);
+        const data = await r.json();
+        if (r.ok) sharedSongs = data.songs || [];
+        else { console.error('sharedSongs error:', data); sharedSongs = []; }
+    } catch (e) { console.error('sharedSongs fetch error:', e); sharedSongs = []; }
 
     // raccolte condivise con me da altri utenti
     try {
@@ -2351,11 +2340,14 @@ async function aggiungiCondivisione() {
     toast('✓ Condivisa con ' + email);
     await refreshCondividiLista();
     const song = findSong(condividiTargetId);
-    fetch('/api/run-sql?action=notifica-condivisione', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email_dest: email, email_mitt: userEmail, titolo: song?.titolo || '', includi_coreo: _condCoreo })
-    }).then(r => r.ok ? null : r.json().then(e => toast('⚠️ Email non inviata: ' + (e.error || r.status)))).catch(() => {});
+    try {
+        const er = await fetch('/api/run-sql?action=notifica-condivisione', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email_dest: email, email_mitt: userEmail, titolo: song?.titolo || '', includi_coreo: _condCoreo })
+        });
+        if (!er.ok) { const e = await er.json().catch(() => ({})); toast('⚠️ Email: ' + (e.error || er.status)); }
+    } catch(e) { console.error('notifica email error:', e); }
 }
 
 async function eliminaCondivisione(shareId) {

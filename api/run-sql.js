@@ -586,6 +586,29 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'analizza-documento') return handleAnalizzaDocumento(req, res);
     if (req.query?.action === 'auth-claim') return handleAuthClaim(req, res);
 
+    if (req.query?.action === 'get-shared-songs') {
+        const email = req.query.email;
+        if (!email) return res.status(400).json({ error: 'email mancante' });
+        const KEY = process.env.SUPABASE_SERVICE_KEY;
+        if (!KEY) return res.status(500).json({ error: 'config error' });
+        const sb = createClient(SUPABASE_URL, KEY);
+        const { data: condDiv, error: e1 } = await sb.from('canzoni_condivisioni')
+            .select('id, canzone_id, email_mittente, includi_coreo, coreo_modificabile')
+            .eq('email_destinatario', email);
+        if (e1) return res.status(500).json({ error: e1.message, detail: 'canzoni_condivisioni' });
+        if (!condDiv?.length) return res.json({ songs: [] });
+        const ids = condDiv.map(c => c.canzone_id);
+        const { data: canzoniData, error: e2 } = await sb.from('canzoni').select('*').in('id', ids);
+        if (e2) return res.status(500).json({ error: e2.message, detail: 'canzoni' });
+        const songs = condDiv.map(c => {
+            const song = (canzoniData || []).find(s => s.id === c.canzone_id);
+            if (!song) return null;
+            return { ...song, _mittente: c.email_mittente, _condDiv_id: c.id,
+                _includiCoreo: !!c.includi_coreo, _coreoMod: !!c.coreo_modificabile };
+        }).filter(Boolean);
+        return res.json({ songs });
+    }
+
     if (req.query?.action === 'notifica-condivisione') {
         const { email_dest, email_mitt, titolo, includi_coreo } = req.body || {};
         if (!email_dest || !email_mitt || !titolo) return res.status(400).json({ error: 'parametri mancanti' });
