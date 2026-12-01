@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    from: 'Emilio — Listando <noreply@listando.it>',
+                    from: 'Emilio — Listando <onboarding@resend.dev>',
                     to: email,
                     subject: 'Risposta al tuo feedback su Listando',
                     html: `<div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px">
@@ -102,7 +102,7 @@ module.exports = async function handler(req, res) {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                from: 'Listando <noreply@listando.it>',
+                from: 'Listando <onboarding@resend.dev>',
                 to: ADMIN_EMAIL,
                 subject: `${emoji} ${label} da ${email}`,
                 html: `<div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px">

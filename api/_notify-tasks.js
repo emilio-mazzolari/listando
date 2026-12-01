@@ -240,7 +240,7 @@ module.exports = async function handler(req, res) {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        from: 'Listando <noreply@listando.it>',
+                        from: 'Listando <onboarding@resend.dev>',
                         to: task.email_utente,
                         subject: `⏰ ${task.titolo}`,
                         html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
