@@ -623,8 +623,8 @@
 
 <!-- Context menu -->
 <div class="ctx-menu" id="ctxMenu">
-    <div class="ctx-item" id="ctxRinomina" onclick="ctxAction('rinomina')">✏️ Modifica</div>
     <div class="ctx-item" id="ctxCondividi" onclick="ctxAction('condividi')">🔗 Condividi</div>
+    <div class="ctx-item" id="ctxCoreo" onclick="ctxAction('coreo')">📋 Coreografia</div>
     <div class="ctx-item" id="ctxSposta" style="display:none" onclick="ctxAction('sposta')">📁 Sposta raccolta</div>
     <div class="ctx-item danger" id="ctxElimina" onclick="ctxAction('elimina')">🗑️ Elimina</div>
 </div>
@@ -1961,10 +1961,10 @@ document.addEventListener('click', e => {
 async function ctxAction(action) {
     document.getElementById('ctxMenu').classList.remove('open');
     if (action === 'condividi') { apriCondividi(ctxTargetId); return; }
+    if (action === 'coreo') { apriCoreo(ctxTargetId); return; }
     const s = songs.find(x => x.id === ctxTargetId);
     if (!s) return;
-    if (action === 'rinomina') apriEditSong(s);
-    else if (action === 'elimina') await eliminaSongById(ctxTargetId);
+    if (action === 'elimina') await eliminaSongById(ctxTargetId);
 }
 
 
