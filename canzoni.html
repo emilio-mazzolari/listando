@@ -1942,7 +1942,7 @@ function apriCtxSong(id, e, isShared) {
     ctxTargetId = id;
     ctxIsShared = !!isShared;
     // Own songs: show all options. Shared songs: nothing useful to show.
-    document.getElementById('ctxRinomina').style.display = isShared ? 'none' : '';
+    document.getElementById('ctxCoreo').style.display    = isShared ? 'none' : '';
     document.getElementById('ctxCondividi').style.display = isShared ? 'none' : '';
     document.getElementById('ctxElimina').style.display  = isShared ? 'none' : '';
     showCtx(e.clientX, e.clientY);
