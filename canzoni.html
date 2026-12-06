@@ -418,6 +418,7 @@
         .coreo-col-swatch.active { border-color: rgba(0,0,0,0.5) !important; }
         .btn-coreo-del { width: 24px; height: 24px; border-radius: 50%; border: none; background: none; color: #ccc; font-size: 16px; cursor: pointer; padding: 0; line-height: 1; }
         .btn-coreo-del:active { background: #fff0f0; color: #e55; }
+        .coreo-row-num { font-size: 10px; font-weight: 800; color: #ccc; min-width: 16px; text-align: center; flex-shrink: 0; }
         .coreo-drag-handle { width: 20px; height: 24px; display: flex; align-items: center; justify-content: center; cursor: grab; color: #d0d0d0; font-size: 14px; flex-shrink: 0; touch-action: none; }
         .coreo-drag-handle:active { cursor: grabbing; color: #aaa; }
         .coreo-table tr.drag-over { outline: 2px solid var(--music); outline-offset: -1px; background: rgba(29,185,84,0.07) !important; }
@@ -920,17 +921,41 @@
 
 <div class="tempi-overlay" id="coreoRepModal" onclick="chiudiCoreoRepModal()">
     <div class="tempi-sheet" onclick="event.stopPropagation()" style="max-width:360px">
-        <div class="tempi-title">🔁 Aggiungi blocco ripetuto</div>
-        <p style="font-size:13px;color:#666;margin:0 0 16px;line-height:1.5">Aggiunge N righe vuote raggruppate nella colonna <strong>Rep</strong>, con il numero di ripetizioni visibile a fianco.</p>
-        <div class="tempi-row">
-            <label style="font-size:13px;font-weight:800">Figure nel blocco</label>
-            <input class="tempi-input" type="number" id="coreoRepRighe" min="2" max="50" value="3" style="width:70px">
+        <div class="tempi-title">🔁 Blocco ripetuto</div>
+        <!-- tab toggle -->
+        <div style="display:flex;border:2px solid #e0e0e0;border-radius:14px;overflow:hidden;margin-bottom:16px">
+            <button id="repTabNuove" onclick="setRepTab('nuove')" style="flex:1;padding:9px 0;border:none;background:var(--music);color:white;font-size:13px;font-weight:900;cursor:pointer;font-family:inherit">+ Nuove righe</button>
+            <button id="repTabEsist" onclick="setRepTab('esist')" style="flex:1;padding:9px 0;border:none;background:white;color:#aaa;font-size:13px;font-weight:900;cursor:pointer;font-family:inherit">Righe esistenti</button>
         </div>
-        <div class="tempi-row">
-            <label style="font-size:13px;font-weight:800">Ripetizioni (× N)</label>
-            <input class="tempi-input" type="number" id="coreoRepVolte" min="1" max="99" value="3" style="width:70px">
+        <!-- pannello: nuove righe -->
+        <div id="repPanNuove">
+            <div class="tempi-row">
+                <label style="font-size:13px;font-weight:800">Figure nel blocco</label>
+                <input class="tempi-input" type="number" id="coreoRepRighe" min="2" max="50" value="3" style="width:70px">
+            </div>
+            <div class="tempi-row">
+                <label style="font-size:13px;font-weight:800">Ripetizioni (× N)</label>
+                <input class="tempi-input" type="number" id="coreoRepVolte" min="1" max="99" value="3" style="width:70px">
+            </div>
+            <button onclick="confermaCoreRep('nuove')" style="width:100%;padding:14px;border-radius:14px;border:none;background:var(--music);color:white;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;margin-top:8px">🔁 Aggiungi blocco</button>
         </div>
-        <button onclick="confermaCoreRep()" style="width:100%;padding:14px;border-radius:14px;border:none;background:var(--music);color:white;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;margin-top:8px">🔁 Aggiungi blocco</button>
+        <!-- pannello: raggruppa righe esistenti -->
+        <div id="repPanEsist" style="display:none">
+            <p style="font-size:12px;color:#888;margin:0 0 12px;line-height:1.5">Guarda i numeri di riga grigi nella tabella, poi indica quale blocco vuoi raggruppare.</p>
+            <div class="tempi-row">
+                <label style="font-size:13px;font-weight:800">Dalla riga n°</label>
+                <input class="tempi-input" type="number" id="coreoRepDa" min="1" value="1" style="width:70px">
+            </div>
+            <div class="tempi-row">
+                <label style="font-size:13px;font-weight:800">Quante righe</label>
+                <input class="tempi-input" type="number" id="coreoRepQuante" min="2" max="50" value="3" style="width:70px">
+            </div>
+            <div class="tempi-row">
+                <label style="font-size:13px;font-weight:800">Ripetizioni (× N)</label>
+                <input class="tempi-input" type="number" id="coreoRepVolteEsist" min="1" max="99" value="3" style="width:70px">
+            </div>
+            <button onclick="confermaCoreRep('esist')" style="width:100%;padding:14px;border-radius:14px;border:none;background:var(--music);color:white;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;margin-top:8px">🔁 Raggruppa</button>
+        </div>
     </div>
 </div>
 
@@ -2948,10 +2973,12 @@ function renderCoreoContent() {
             return `<td contenteditable="${coreoReadOnly ? 'false' : 'true'}" ${coreoReadOnly ? '' : `onblur="coreoCell(${i},'${col.key}',this)" onkeydown="coreoCellKeydown(event,${i},${ci})"`} ${ctxEvt} class="${col.type === 'time' ? 'col-time' : ''}" style="${align}${bg}${coreoReadOnly ? 'cursor:default;' : ''}"${rowspanAttr}>${escH(row[col.key] ?? '')}</td>`;
         }).join('');
         const dragAttrs = coreoReadOnly ? '' : `draggable="true" ondragstart="coreoDragStart(event,${i})" ondragover="coreoDragOver(event,${i})" ondrop="coreoDrop(event,${i})" ondragend="coreoDragEnd(event)"`;
+        const rowNum = `<span class="coreo-row-num">${i + 1}</span>`;
         const dragHandle = coreoReadOnly ? '' : `<span class="coreo-drag-handle" title="Trascina per spostare">⠿</span>`;
         return `<tr class="${isSec ? 'coreo-section' : isFree ? 'coreo-free' : ''}" ${dragAttrs}>
             ${cells}
             <td class="col-del"><div class="col-del-inner">
+                ${rowNum}
                 ${dragHandle}
                 <button class="btn-coreo-del" title="Elimina riga" onclick="coreoDelRow(${i})">×</button>
             </div></td>
@@ -3238,44 +3265,94 @@ function coreoGroupRows() {
 }
 
 function apriCoreoRepModal() {
+    // Aggiorna il max delle righe esistenti nel pannello "esist"
+    const sheet = coreoData.sheets?.[coreoSheetIdx];
+    const nRows = sheet?.rows?.length || 0;
+    if (nRows > 0) {
+        document.getElementById('coreoRepDa').max = nRows;
+        document.getElementById('coreoRepQuante').max = nRows;
+    }
+    setRepTab('nuove');
     document.getElementById('coreoRepModal').classList.add('open');
 }
 function chiudiCoreoRepModal() {
     document.getElementById('coreoRepModal').classList.remove('open');
 }
-function confermaCoreRep() {
-    const nRighe = parseInt(document.getElementById('coreoRepRighe').value);
-    const nVolte = parseInt(document.getElementById('coreoRepVolte').value);
-    if (isNaN(nRighe) || nRighe < 2 || isNaN(nVolte) || nVolte < 1) { toast('Valori non validi'); return; }
-    chiudiCoreoRepModal();
-    if (!coreoData.sheets.length) {
-        coreoData.sheets.push({ name: 'Coreografia', rows: [] });
-        coreoSheetIdx = 0; renderCoreoTabs();
-    }
-    coreoPushHistory();
-    const sheet = coreoData.sheets[coreoSheetIdx];
-    ensureCols(sheet);
-    // Trova o crea colonna Rep
+function setRepTab(tab) {
+    const isNuove = tab === 'nuove';
+    document.getElementById('repPanNuove').style.display = isNuove ? '' : 'none';
+    document.getElementById('repPanEsist').style.display = isNuove ? 'none' : '';
+    document.getElementById('repTabNuove').style.background = isNuove ? 'var(--music)' : 'white';
+    document.getElementById('repTabNuove').style.color = isNuove ? 'white' : '#aaa';
+    document.getElementById('repTabEsist').style.background = isNuove ? 'white' : 'var(--music)';
+    document.getElementById('repTabEsist').style.color = isNuove ? '#aaa' : 'white';
+}
+function _getOrCreateRepCol(sheet) {
     let repCol = sheet.cols.find(c => c.label.toLowerCase() === 'rep' || c.key === 'rep');
     if (!repCol) {
         repCol = { key: 'rep_' + Date.now(), label: 'Rep', type: 'text', width: 60 };
         sheet.cols.push(repCol);
     }
-    // Aggiungi nRighe righe vuote
-    const startIdx = sheet.rows.length;
-    for (let i = 0; i < nRighe; i++) {
-        const row = {};
-        sheet.cols.forEach(c => { row[c.key] = null; });
-        sheet.rows.push(row);
+    return repCol;
+}
+function confermaCoreRep(mode) {
+    chiudiCoreoRepModal();
+    if (!coreoData.sheets.length) {
+        coreoData.sheets.push({ name: 'Coreografia', rows: [] });
+        coreoSheetIdx = 0; renderCoreoTabs();
     }
-    // Prima riga del blocco: valore "× N" e span su nRighe righe
-    const firstRow = sheet.rows[startIdx];
-    firstRow[repCol.key] = '× ' + nVolte;
-    if (!firstRow._spans) firstRow._spans = {};
-    firstRow._spans[repCol.key] = nRighe;
-    if (sheet.bpm) ricalcolaTempi(sheet);
-    renderCoreoContent();
-    document.getElementById('coreoTableWrap').scrollTop = 999999;
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    ensureCols(sheet);
+
+    if (mode === 'nuove') {
+        const nRighe = parseInt(document.getElementById('coreoRepRighe').value);
+        const nVolte = parseInt(document.getElementById('coreoRepVolte').value);
+        if (isNaN(nRighe) || nRighe < 2 || isNaN(nVolte) || nVolte < 1) { toast('Valori non validi'); return; }
+        coreoPushHistory();
+        const repCol = _getOrCreateRepCol(sheet);
+        const startIdx = sheet.rows.length;
+        for (let i = 0; i < nRighe; i++) {
+            const row = {};
+            sheet.cols.forEach(c => { row[c.key] = null; });
+            sheet.rows.push(row);
+        }
+        const firstRow = sheet.rows[startIdx];
+        firstRow[repCol.key] = '× ' + nVolte;
+        if (!firstRow._spans) firstRow._spans = {};
+        firstRow._spans[repCol.key] = nRighe;
+        if (sheet.bpm) ricalcolaTempi(sheet);
+        renderCoreoContent();
+        document.getElementById('coreoTableWrap').scrollTop = 999999;
+
+    } else {
+        const da = parseInt(document.getElementById('coreoRepDa').value);
+        const quante = parseInt(document.getElementById('coreoRepQuante').value);
+        const nVolte = parseInt(document.getElementById('coreoRepVolteEsist').value);
+        const startIdx = da - 1; // converti in 0-based
+        if (isNaN(da) || isNaN(quante) || isNaN(nVolte) || da < 1 || quante < 2 || nVolte < 1) { toast('Valori non validi'); return; }
+        if (startIdx + quante > sheet.rows.length) { toast(`Le righe ${da}–${da + quante - 1} non esistono tutte`); return; }
+        coreoPushHistory();
+        const repCol = _getOrCreateRepCol(sheet);
+        // Assicura che ogni riga nel range abbia la chiave rep (potrebbero mancare)
+        for (let i = startIdx; i < startIdx + quante; i++) {
+            if (!(repCol.key in sheet.rows[i])) sheet.rows[i][repCol.key] = null;
+        }
+        const firstRow = sheet.rows[startIdx];
+        firstRow[repCol.key] = '× ' + nVolte;
+        if (!firstRow._spans) firstRow._spans = {};
+        firstRow._spans[repCol.key] = quante;
+        // Rimuovi span parziali nelle righe interne (potrebbero esserci da operazioni precedenti)
+        for (let i = startIdx + 1; i < startIdx + quante; i++) {
+            const r = sheet.rows[i];
+            if (r._spans?.[repCol.key]) {
+                delete r._spans[repCol.key];
+                if (!Object.keys(r._spans).length) delete r._spans;
+            }
+            r[repCol.key] = null;
+        }
+        if (sheet.bpm) ricalcolaTempi(sheet);
+        renderCoreoContent();
+    }
 }
 
 function addCoreoCol() {
