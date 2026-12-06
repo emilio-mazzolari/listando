@@ -418,6 +418,15 @@
         .coreo-col-swatch.active { border-color: rgba(0,0,0,0.5) !important; }
         .btn-coreo-del { width: 24px; height: 24px; border-radius: 50%; border: none; background: none; color: #ccc; font-size: 16px; cursor: pointer; padding: 0; line-height: 1; }
         .btn-coreo-del:active { background: #fff0f0; color: #e55; }
+        .coreo-drag-handle { width: 20px; height: 24px; display: flex; align-items: center; justify-content: center; cursor: grab; color: #d0d0d0; font-size: 14px; flex-shrink: 0; touch-action: none; }
+        .coreo-drag-handle:active { cursor: grabbing; color: #aaa; }
+        .coreo-table tr.drag-over { outline: 2px solid var(--music); outline-offset: -1px; background: rgba(29,185,84,0.07) !important; }
+        .coreo-table tr.drag-over td { background: transparent !important; }
+        .coreo-cell-ctx { position: fixed; z-index: 10001; background: white; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); padding: 6px; min-width: 170px; display: none; border: 1px solid #eee; }
+        .coreo-cell-ctx.open { display: block; }
+        .coreo-cell-ctx-item { padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 8px; color: #333; }
+        .coreo-cell-ctx-item:hover { background: #f5f5f5; }
+        .coreo-cell-ctx-item.danger { color: #e55; }
         .coreo-footer { flex-shrink: 0; padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px); background: white; border-top: 1.5px solid #f0f0f0; display: flex; gap: 10px; align-items: center; }
         .btn-add-coreo-row { padding: 10px 16px; border-radius: 10px; border: 2px solid #e0e0e0; background: white; color: #666; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
         .btn-save-coreo { min-width: 110px; flex-shrink: 0; padding: 12px 16px; border-radius: 12px; border: none; background: var(--music); color: white; font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit; }
@@ -864,6 +873,7 @@
         <span id="coreoReadOnlyBadge" style="display:none;font-size:11px;font-weight:900;color:#888;background:#f5f5f5;border-radius:8px;padding:4px 10px;flex-shrink:0">👁️ Sola lettura</span>
         <button class="btn-add-coreo-row" id="btnCoreoAddRow" onclick="coreoAddRow()" title="Aggiungi riga">+ Riga</button>
         <button class="btn-add-coreo-row" onclick="coreoAddFreeRow()" title="Riga a timing libero — scrivi ⏱ a mano, le righe successive si cascadano da lì">⌛</button>
+        <button class="btn-add-coreo-row" id="btnCoreoUndo" onclick="coreoUndo()" title="Annulla ultima azione (Ctrl+Z)" disabled style="font-size:16px;padding:9px 12px">↩</button>
         <button class="btn-tempi-coreo" onclick="apriTempiSheet()" title="Suddividi la canzone in frasi da N battiti">⏱</button>
         <button class="btn-export-coreo" onclick="apriExportCoreo()" title="Esporta in Excel o PDF">📤</button>
         <button class="btn-wa-coreo" onclick="condividiCoreoWA()" title="Condividi coreografia su WhatsApp">
@@ -878,6 +888,14 @@
 </div>
 
 <div class="coreo-col-picker" id="coreoColPicker"></div>
+
+<div class="coreo-cell-ctx" id="coreoCellCtx">
+    <div class="coreo-cell-ctx-item" id="coreoCellCtxMerge" onclick="coreoMergeCell()">⊕ Unisci con riga sotto</div>
+    <div class="coreo-cell-ctx-item" id="coreoCellCtxExpand" onclick="coreoExpandCell()">⊕ Espandi ancora</div>
+    <div class="coreo-cell-ctx-item" id="coreoCellCtxSplit" onclick="coreoSplitCell()">⊖ Separa</div>
+    <div class="coreo-cell-ctx-item" id="coreoCellCtxSection" onclick="coreoToggleSection()"></div>
+    <div class="coreo-cell-ctx-item" id="coreoCellCtxMovePos" onclick="coreoMoveToPos()">↕ Sposta a posizione…</div>
+</div>
 
 <div class="tempi-overlay" id="coreoLinkModal" onclick="chiudiCoreoLinkModal()">
     <div class="tempi-sheet" onclick="event.stopPropagation()" style="max-width:420px">
@@ -2846,6 +2864,7 @@ function ensureCols(sheet) {
         sheet.cols = DEFAULT_COLS.map(c => ({ ...c }));
 }
 function isCoreoSection(row, cols) {
+    if (row._section !== undefined) return row._section; // override manuale
     const numCols = cols.filter(c => c.type === 'number');
     const txtCols = cols.filter(c => c.type !== 'number');
     return numCols.length && txtCols.length && numCols.every(c => !row[c.key]) && txtCols.some(c => row[c.key]);
@@ -2886,20 +2905,36 @@ function renderCoreoContent() {
         </th>`;
     }).join('');
     const countKey = cols.find(c => c.key === 'count')?.key;
+    // Build consumed map for merged cells (rowspan)
+    const consumed = {}; // consumed[rowIdx][colKey] = true
+    sheet.rows.forEach((row, i) => {
+        if (!row._spans) return;
+        for (const [key, span] of Object.entries(row._spans)) {
+            for (let j = 1; j < span; j++) {
+                if (!consumed[i + j]) consumed[i + j] = {};
+                consumed[i + j][key] = true;
+            }
+        }
+    });
     const bodyRows = sheet.rows.map((row, i) => {
         const isSec = isCoreoSection(row, cols);
         const isFree = !isSec && (row._free || (!parseFloat(row[countKey]) && !!row[cols.find(c => c.type === 'time')?.key]));
         const cells = cols.map((col, ci) => {
+            if (consumed[i]?.[col.key]) return ''; // covered by rowspan above
+            const span = row._spans?.[col.key] || 1;
+            const rowspanAttr = span > 1 ? ` rowspan="${span}"` : '';
             const c = getColColor(col, ci);
             const align = (col.type === 'number' || col.type === 'time') ? 'text-align:center;' : '';
             const bg = (isSec || isFree) ? '' : `background:${c.td};`;
-            return `<td contenteditable="${coreoReadOnly ? 'false' : 'true'}" ${coreoReadOnly ? '' : `onblur="coreoCell(${i},'${col.key}',this)" onkeydown="coreoCellKeydown(event,${i},${ci})"`} class="${col.type === 'time' ? 'col-time' : ''}" style="${align}${bg}${coreoReadOnly ? 'cursor:default;' : ''}">${escH(row[col.key] ?? '')}</td>`;
+            const ctxEvt = coreoReadOnly ? '' : `oncontextmenu="showCoreoCellCtx(event,${i},'${col.key}')"`;
+            return `<td contenteditable="${coreoReadOnly ? 'false' : 'true'}" ${coreoReadOnly ? '' : `onblur="coreoCell(${i},'${col.key}',this)" onkeydown="coreoCellKeydown(event,${i},${ci})"`} ${ctxEvt} class="${col.type === 'time' ? 'col-time' : ''}" style="${align}${bg}${coreoReadOnly ? 'cursor:default;' : ''}"${rowspanAttr}>${escH(row[col.key] ?? '')}</td>`;
         }).join('');
-        return `<tr class="${isSec ? 'coreo-section' : isFree ? 'coreo-free' : ''}">
+        const dragAttrs = coreoReadOnly ? '' : `draggable="true" ondragstart="coreoDragStart(event,${i})" ondragover="coreoDragOver(event,${i})" ondrop="coreoDrop(event,${i})" ondragend="coreoDragEnd(event)"`;
+        const dragHandle = coreoReadOnly ? '' : `<span class="coreo-drag-handle" title="Trascina per spostare">⠿</span>`;
+        return `<tr class="${isSec ? 'coreo-section' : isFree ? 'coreo-free' : ''}" ${dragAttrs}>
             ${cells}
             <td class="col-del"><div class="col-del-inner">
-                <button class="btn-row-move" title="Sposta su" onclick="moveCoreoRow(${i},-1)"${i === 0 ? ' disabled' : ''}>↑</button>
-                <button class="btn-row-move" title="Sposta giù" onclick="moveCoreoRow(${i},1)"${i === sheet.rows.length - 1 ? ' disabled' : ''}>↓</button>
+                ${dragHandle}
                 <button class="btn-coreo-del" title="Elimina riga" onclick="coreoDelRow(${i})">×</button>
             </div></td>
             <td class="col-add-ph"></td>
@@ -2987,6 +3022,7 @@ function coreoAddRow() {
         coreoSheetIdx = 0;
         renderCoreoTabs();
     }
+    coreoPushHistory();
     const sheet = coreoData.sheets[coreoSheetIdx];
     ensureCols(sheet);
     const emptyRow = {};
@@ -3002,6 +3038,7 @@ function coreoAddFreeRow() {
         coreoSheetIdx = 0;
         renderCoreoTabs();
     }
+    coreoPushHistory();
     const sheet = coreoData.sheets[coreoSheetIdx];
     ensureCols(sheet);
     const row = {};
@@ -3017,6 +3054,7 @@ function moveCoreoRow(idx, dir) {
     if (!sheet) return;
     const target = idx + dir;
     if (target < 0 || target >= sheet.rows.length) return;
+    coreoPushHistory();
     [sheet.rows[idx], sheet.rows[target]] = [sheet.rows[target], sheet.rows[idx]];
     renderCoreoContent();
 }
@@ -3024,7 +3062,139 @@ function moveCoreoRow(idx, dir) {
 function coreoDelRow(rowIdx) {
     const sheet = coreoData.sheets[coreoSheetIdx];
     if (!sheet) return;
+    coreoPushHistory();
     sheet.rows.splice(rowIdx, 1);
+    renderCoreoContent();
+}
+
+// ── Undo ──────────────────────────────────────────────────────────────
+const _coreoHistory = [];
+function coreoPushHistory() {
+    _coreoHistory.push(JSON.stringify(coreoData));
+    if (_coreoHistory.length > 30) _coreoHistory.shift();
+    const btn = document.getElementById('btnCoreoUndo');
+    if (btn) btn.disabled = false;
+}
+function coreoUndo() {
+    if (!_coreoHistory.length) return;
+    coreoData = JSON.parse(_coreoHistory.pop());
+    coreoSheetIdx = Math.min(coreoSheetIdx, Math.max(0, coreoData.sheets.length - 1));
+    renderCoreoTabs();
+    renderCoreoContent();
+    const btn = document.getElementById('btnCoreoUndo');
+    if (btn) btn.disabled = _coreoHistory.length === 0;
+}
+document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z' && document.getElementById('coreoOverlay')?.classList.contains('open')) {
+        e.preventDefault(); coreoUndo();
+    }
+});
+
+// ── Drag & Drop righe ─────────────────────────────────────────────────
+let _coreoDragRow = null;
+function coreoDragStart(e, i) {
+    _coreoDragRow = i;
+    e.dataTransfer.effectAllowed = 'move';
+    e.currentTarget.style.opacity = '0.5';
+}
+function coreoDragOver(e, i) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('#coreoTable tbody tr').forEach((tr, j) => {
+        tr.classList.toggle('drag-over', j === i && i !== _coreoDragRow);
+    });
+}
+function coreoDrop(e, targetIdx) {
+    e.preventDefault();
+    document.querySelectorAll('#coreoTable tbody tr').forEach(tr => tr.classList.remove('drag-over'));
+    if (_coreoDragRow === null || _coreoDragRow === targetIdx) { _coreoDragRow = null; return; }
+    coreoPushHistory();
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    const [moved] = sheet.rows.splice(_coreoDragRow, 1);
+    sheet.rows.splice(targetIdx, 0, moved);
+    if (sheet.bpm) ricalcolaTempi(sheet);
+    renderCoreoContent(); _coreoDragRow = null;
+}
+function coreoDragEnd(e) {
+    e.currentTarget.style.opacity = '';
+    document.querySelectorAll('#coreoTable tbody tr').forEach(tr => tr.classList.remove('drag-over'));
+    _coreoDragRow = null;
+}
+
+// ── Contesto cella (tasto destro) ─────────────────────────────────────
+let _ctxCellRow = null, _ctxCellKey = null;
+function showCoreoCellCtx(e, rowIdx, colKey) {
+    e.preventDefault(); e.stopPropagation();
+    _ctxCellRow = rowIdx; _ctxCellKey = colKey;
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    const row = sheet?.rows[rowIdx];
+    if (!row) return;
+    const span = row._spans?.[colKey] || 1;
+    const hasBelow = rowIdx < sheet.rows.length - 1;
+    const isSection = row._section !== undefined ? row._section : isCoreoSection(row, sheet.cols);
+    document.getElementById('coreoCellCtxMerge').style.display = hasBelow && span === 1 ? '' : 'none';
+    document.getElementById('coreoCellCtxExpand').style.display = hasBelow && span > 1 ? '' : 'none';
+    document.getElementById('coreoCellCtxSplit').style.display = span > 1 ? '' : 'none';
+    document.getElementById('coreoCellCtxSection').textContent = isSection ? '✕ Togli grassetto sezione' : '✓ Imposta come sezione';
+    const ctx = document.getElementById('coreoCellCtx');
+    ctx.classList.add('open');
+    ctx.style.left = Math.min(e.clientX, window.innerWidth - 200) + 'px';
+    ctx.style.top = Math.min(e.clientY, window.innerHeight - 200) + 'px';
+}
+function closeCoreoCellCtx() {
+    document.getElementById('coreoCellCtx').classList.remove('open');
+    _ctxCellRow = null; _ctxCellKey = null;
+}
+document.addEventListener('click', () => document.getElementById('coreoCellCtx')?.classList.remove('open'));
+
+function coreoMergeCell() {
+    if (_ctxCellRow === null) return; closeCoreoCellCtx();
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    const row = sheet?.rows[_ctxCellRow]; if (!row) return;
+    coreoPushHistory();
+    if (!row._spans) row._spans = {};
+    row._spans[_ctxCellKey] = 2;
+    renderCoreoContent();
+}
+function coreoExpandCell() {
+    if (_ctxCellRow === null) return; closeCoreoCellCtx();
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    const row = sheet?.rows[_ctxCellRow]; if (!row?._spans) return;
+    coreoPushHistory();
+    row._spans[_ctxCellKey] = (row._spans[_ctxCellKey] || 1) + 1;
+    renderCoreoContent();
+}
+function coreoSplitCell() {
+    if (_ctxCellRow === null) return; closeCoreoCellCtx();
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    const row = sheet?.rows[_ctxCellRow]; if (!row?._spans?.[_ctxCellKey]) return;
+    coreoPushHistory();
+    if (row._spans[_ctxCellKey] <= 2) { delete row._spans[_ctxCellKey]; if (!Object.keys(row._spans).length) delete row._spans; }
+    else row._spans[_ctxCellKey]--;
+    renderCoreoContent();
+}
+function coreoToggleSection() {
+    if (_ctxCellRow === null) return; closeCoreoCellCtx();
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    const row = sheet?.rows[_ctxCellRow]; if (!row) return;
+    coreoPushHistory();
+    const cur = row._section !== undefined ? row._section : isCoreoSection(row, sheet.cols);
+    row._section = !cur;
+    renderCoreoContent();
+}
+function coreoMoveToPos() {
+    const savedRow = _ctxCellRow; closeCoreoCellCtx();
+    if (savedRow === null) return;
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    const total = sheet?.rows?.length; if (!total) return;
+    const input = prompt(`Sposta la riga ${savedRow + 1} alla posizione (1–${total}):`, savedRow + 1);
+    if (!input) return;
+    const target = parseInt(input) - 1;
+    if (isNaN(target) || target < 0 || target >= total || target === savedRow) return;
+    coreoPushHistory();
+    const [moved] = sheet.rows.splice(savedRow, 1);
+    sheet.rows.splice(target, 0, moved);
+    if (sheet.bpm) ricalcolaTempi(sheet);
     renderCoreoContent();
 }
 
