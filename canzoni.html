@@ -1811,9 +1811,9 @@ async function handleFiles(fileList) {
             if (dbErr) throw dbErr;
             // Aggiungi alla junction table se stiamo caricando dentro una raccolta
             if (currentPlaylistId && inserted?.id) {
-                await sb.from('canzoni_in_playlist').insert({
+                try { await sb.from('canzoni_in_playlist').insert({
                     canzone_id: inserted.id, playlist_id: currentPlaylistId, email_utente: userEmail
-                }).catch(() => {});
+                }); } catch(e) {}
             }
             ok++;
         } catch(e) {
@@ -2271,10 +2271,14 @@ async function salvaSong() {
     if (currentPlaylistId) renderPlaylistView();
 
     // Junction table in background
-    sb.from('canzoni_in_playlist').delete().eq('canzone_id', saveId).eq('email_utente', userEmail)
-        .then(() => checkedPids.length ? sb.from('canzoni_in_playlist').insert(
-            checkedPids.map(pid => ({ canzone_id: saveId, playlist_id: pid, email_utente: userEmail }))
-        ) : null).catch(() => {});
+    (async () => {
+        try {
+            await sb.from('canzoni_in_playlist').delete().eq('canzone_id', saveId).eq('email_utente', userEmail);
+            if (checkedPids.length) await sb.from('canzoni_in_playlist').insert(
+                checkedPids.map(pid => ({ canzone_id: saveId, playlist_id: pid, email_utente: userEmail }))
+            );
+        } catch(e) {}
+    })();
 }
 
 async function eliminaSong() {
