@@ -59,6 +59,12 @@
         }
     `;
 
+    const isAdmin = localStorage.getItem('userEmail') === 'emilio.mazzolari@gmail.com';
+    const adminItem = isAdmin
+        ? `<a href="admin.html" class="ls-item${page === 'admin.html' ? ' active' : ''}">` +
+          `<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>ADMIN</a>`
+        : '';
+
     const sidebar = document.createElement('div');
     sidebar.className = 'ls-sidebar';
     sidebar.innerHTML =
@@ -67,6 +73,7 @@
             `<a href="${n.href}" class="ls-item${page === n.href ? ' active' : ''}">` +
             `<svg viewBox="0 0 24 24">${n.svg}</svg>${n.label}</a>`
         ).join('') +
+        adminItem +
         `<div class="ls-spacer"></div>` +
         `<div class="ls-esci"><button class="ls-item" onclick="localStorage.clear();location.href='login.html'" style="color:#0fba8d">` +
         `<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>ESCI</button></div>`;
