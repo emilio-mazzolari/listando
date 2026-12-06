@@ -2967,8 +2967,8 @@ async function apriDocViaggio(id) {
     }
 
     el.innerHTML = `
-        <div style="font-weight:900;font-size:18px;margin-bottom:4px">${esc(d.nome)}</div>
-        <div style="font-size:12px;color:#aaa;font-weight:700;margin-bottom:14px">${d.email_utente}</div>
+        <div style="font-weight:900;font-size:18px;margin-bottom:4px">${_esc(d.nome || '')}</div>
+        <div style="font-size:12px;color:#aaa;font-weight:700;margin-bottom:14px">${_esc(d.email_utente || '')}</div>
         ${fotosHtml}`;
 }
 function dvNav(dir) {
