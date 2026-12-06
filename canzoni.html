@@ -834,6 +834,11 @@
             <button class="coreo-player-btn stop" onclick="coreoStop()" title="Stop — torna all'inizio">
                 <svg width="13" height="13" fill="#555" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
             </button>
+            <div style="display:flex;align-items:center;gap:0;margin-top:2px;border:1.5px solid #e0e0e0;border-radius:10px;overflow:hidden;height:26px">
+                <button onclick="changeSpeed(-1)" style="border:none;background:#f5f5f5;padding:0 7px;font-size:13px;font-weight:900;cursor:pointer;height:100%;color:#555;font-family:inherit" title="Rallenta">‹</button>
+                <span id="speedValCoreo" onclick="resetSpeed()" title="Ripristina 1×" style="font-size:11px;font-weight:900;min-width:32px;text-align:center;cursor:pointer;color:white;background:#e0e0e0;padding:0 2px;height:100%;display:flex;align-items:center;justify-content:center">1×</span>
+                <button onclick="changeSpeed(1)" style="border:none;background:#f5f5f5;padding:0 7px;font-size:13px;font-weight:900;cursor:pointer;height:100%;color:#555;font-family:inherit" title="Accelera">›</button>
+            </div>
         </div>
         <div class="coreo-player-info">
             <div style="display:flex;align-items:center;gap:6px">
@@ -1741,11 +1746,17 @@ function resetSpeed() {
 function applySpeed() {
     audio.playbackRate = currentSpeed;
     const label = currentSpeed.toFixed(2).replace(/0$/, '') + '×';
-    const color = currentSpeed !== 1.0 ? '#1db954' : 'white';
+    const isAltered = currentSpeed !== 1.0;
+    const color = isAltered ? '#1db954' : 'white';
     document.getElementById('speedVal').textContent = label;
     document.getElementById('speedDisplay').style.color = color;
     const mini = document.getElementById('speedValMini');
     if (mini) { mini.textContent = label; mini.style.color = color; }
+    const coreo = document.getElementById('speedValCoreo');
+    if (coreo) {
+        coreo.textContent = label;
+        coreo.style.background = isAltered ? 'var(--music)' : '#e0e0e0';
+    }
 }
 
 // ── Progress & seek ────────────────────────────────────────────────────
