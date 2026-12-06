@@ -275,6 +275,8 @@
         .ctx-item { padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 10px; }
         .ctx-item:active { background: var(--grey-light); }
         .ctx-item.danger { color: var(--red); }
+        .btn-scarica-speed { padding: 8px 14px; border-radius: 20px; border: 2px solid #e0e0e0; background: white; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; color: #333; transition: all 0.15s; }
+        .btn-scarica-speed.active { background: #5856d6; border-color: #5856d6; color: white; }
 
         /* ── Modals ── */
         .modal-overlay { display: none; position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.5); align-items: flex-end; justify-content: center; }
@@ -626,6 +628,7 @@
     <div class="ctx-item" id="ctxRinomina" onclick="ctxAction('rinomina')">✏️ Modifica</div>
     <div class="ctx-item" id="ctxCondividi" onclick="ctxAction('condividi')">🔗 Condividi</div>
     <div class="ctx-item" id="ctxCoreo" onclick="ctxAction('coreo')">📋 Coreografia</div>
+    <div class="ctx-item" id="ctxScarica" onclick="ctxAction('scarica')">⬇️ Scarica WAV</div>
     <div class="ctx-item" id="ctxSposta" style="display:none" onclick="ctxAction('sposta')">📁 Sposta raccolta</div>
     <div class="ctx-item danger" id="ctxElimina" onclick="ctxAction('elimina')">🗑️ Elimina</div>
 </div>
@@ -1026,6 +1029,27 @@
 </div>
 
 <audio id="audioEl"></audio>
+
+<!-- Modal: Scarica WAV con velocità -->
+<div class="modal-overlay" id="modalScaricaWav" onclick="if(event.target===this)chiudiScaricaWav()">
+    <div class="modal-box">
+        <div class="modal-handle"></div>
+        <div class="modal-title">⬇️ Scarica WAV</div>
+        <p id="scaricaNomeSong" style="font-size:14px;font-weight:700;color:#555;margin:0 0 16px"></p>
+        <label style="font-size:13px;font-weight:800;color:#888;display:block;margin-bottom:8px">Velocità</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+            <button class="btn-scarica-speed" onclick="setScaricaSpeed(0.5)">0.5×</button>
+            <button class="btn-scarica-speed" onclick="setScaricaSpeed(0.75)">0.75×</button>
+            <button class="btn-scarica-speed" onclick="setScaricaSpeed(1.0)">1×</button>
+            <button class="btn-scarica-speed" onclick="setScaricaSpeed(1.25)">1.25×</button>
+            <button class="btn-scarica-speed" onclick="setScaricaSpeed(1.5)">1.5×</button>
+            <button class="btn-scarica-speed" onclick="setScaricaSpeed(2.0)">2×</button>
+        </div>
+        <p style="font-size:11px;color:#aaa;font-weight:600;margin:0 0 16px">Nota: la velocità modifica anche il tono (effetto naturale).</p>
+        <button id="btnScaricaWav" onclick="avviaScaricaWav()" style="width:100%;padding:14px;border-radius:16px;border:none;background:#5856d6;color:white;font-weight:900;font-size:16px;cursor:pointer;font-family:inherit">⬇️ Scarica</button>
+        <button onclick="chiudiScaricaWav()" style="width:100%;padding:12px;border-radius:16px;border:none;background:transparent;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;color:#aaa;margin-top:6px">Annulla</button>
+    </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -1944,6 +1968,8 @@ function apriCtxSong(id, e, isShared) {
     document.getElementById('ctxCondividi').style.display = isShared ? 'none' : '';
     document.getElementById('ctxCoreo').style.display    = isShared ? 'none' : '';
     document.getElementById('ctxElimina').style.display  = isShared ? 'none' : '';
+    const s = songs.find(x => x.id === id);
+    document.getElementById('ctxScarica').style.display  = isShared || !s?.url ? 'none' : '';
     showCtx(e.clientX, e.clientY);
 }
 function showCtx(x, y) {
@@ -1961,12 +1987,102 @@ async function ctxAction(action) {
     document.getElementById('ctxMenu').classList.remove('open');
     if (action === 'condividi') { apriCondividi(ctxTargetId); return; }
     if (action === 'coreo') { apriCoreo(ctxTargetId); return; }
+    if (action === 'scarica') { apriScaricaWav(ctxTargetId); return; }
     const s = songs.find(x => x.id === ctxTargetId);
     if (!s) return;
     if (action === 'rinomina') apriEditSong(s);
     else if (action === 'elimina') await eliminaSongById(ctxTargetId);
 }
 
+
+// ── Scarica WAV con velocità ─────────────────────────────────────────
+let _scaricaSongId = null;
+let _scaricaSpeed  = 1.0;
+
+function apriScaricaWav(id) {
+    const s = songs.find(x => x.id === id);
+    if (!s?.url) { toast('URL audio non disponibile'); return; }
+    _scaricaSongId = id;
+    _scaricaSpeed  = currentSpeed !== 1.0 ? currentSpeed : 1.0;
+    document.getElementById('scaricaNomeSong').textContent = s.titolo || '';
+    setScaricaSpeed(_scaricaSpeed);
+    document.getElementById('btnScaricaWav').textContent = '⬇️ Scarica';
+    document.getElementById('btnScaricaWav').disabled = false;
+    document.getElementById('modalScaricaWav').classList.add('open');
+}
+function chiudiScaricaWav() {
+    document.getElementById('modalScaricaWav').classList.remove('open');
+}
+function setScaricaSpeed(v) {
+    _scaricaSpeed = v;
+    document.querySelectorAll('.btn-scarica-speed').forEach(b => {
+        b.classList.toggle('active', parseFloat(b.textContent) === v);
+    });
+}
+async function avviaScaricaWav() {
+    const s = songs.find(x => x.id === _scaricaSongId);
+    if (!s?.url) return;
+    const btn = document.getElementById('btnScaricaWav');
+    btn.textContent = '⏳ Elaborazione…'; btn.disabled = true;
+    try {
+        const resp = await fetch(s.url);
+        if (!resp.ok) throw new Error('Fetch fallito');
+        const arrayBuf = await resp.arrayBuffer();
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+        await ctx.close();
+
+        const speed = _scaricaSpeed;
+        const outLen = Math.ceil(decoded.length / speed);
+        const offline = new OfflineAudioContext(decoded.numberOfChannels, outLen, decoded.sampleRate);
+        const src = offline.createBufferSource();
+        src.buffer = decoded;
+        src.playbackRate.value = speed;
+        src.connect(offline.destination);
+        src.start(0);
+        btn.textContent = '⏳ Rendering…';
+        const rendered = await offline.startRendering();
+
+        const wav = _encodeWav(rendered);
+        const blob = new Blob([wav], { type: 'audio/wav' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const speedLabel = speed.toFixed(2).replace(/\.?0+$/, '');
+        a.download = (s.titolo || 'brano') + '_' + speedLabel + 'x.wav';
+        a.href = url;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        chiudiScaricaWav();
+        toast('✓ WAV scaricato');
+    } catch(e) {
+        toast('Errore: ' + e.message);
+        btn.textContent = '⬇️ Scarica'; btn.disabled = false;
+    }
+}
+function _encodeWav(buffer) {
+    const numCh = buffer.numberOfChannels;
+    const sr    = buffer.sampleRate;
+    const len   = buffer.length * numCh * 2 + 44;
+    const ab    = new ArrayBuffer(len);
+    const v     = new DataView(ab);
+    const str   = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, len - 8, true);
+    str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, numCh, true); v.setUint32(24, sr, true);
+    v.setUint32(28, sr * numCh * 2, true); v.setUint16(32, numCh * 2, true);
+    v.setUint16(34, 16, true); str(36, 'data');
+    v.setUint32(40, buffer.length * numCh * 2, true);
+    let off = 44;
+    for (let i = 0; i < buffer.length; i++) {
+        for (let ch = 0; ch < numCh; ch++) {
+            const s = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[i]));
+            v.setInt16(off, s < 0 ? s * 32768 : s * 32767, true);
+            off += 2;
+        }
+    }
+    return ab;
+}
 
 // ── BPM auto-detection ────────────────────────────────────────────────
 async function detectBpmFromBuffer(arrayBuffer) {
