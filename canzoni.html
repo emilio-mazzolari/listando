@@ -892,6 +892,7 @@
 <div class="coreo-cell-ctx" id="coreoCellCtx">
     <div class="coreo-cell-ctx-item" id="coreoCellCtxMerge" onclick="coreoMergeCell()">⊕ Unisci con riga sotto</div>
     <div class="coreo-cell-ctx-item" id="coreoCellCtxExpand" onclick="coreoExpandCell()">⊕ Espandi ancora</div>
+    <div class="coreo-cell-ctx-item" id="coreoCellCtxGroup" onclick="coreoGroupRows()">🔁 Raggruppa N righe…</div>
     <div class="coreo-cell-ctx-item" id="coreoCellCtxSplit" onclick="coreoSplitCell()">⊖ Separa</div>
     <div class="coreo-cell-ctx-item" id="coreoCellCtxSection" onclick="coreoToggleSection()"></div>
     <div class="coreo-cell-ctx-item" id="coreoCellCtxMovePos" onclick="coreoMoveToPos()">↕ Sposta a posizione…</div>
@@ -3132,8 +3133,10 @@ function showCoreoCellCtx(e, rowIdx, colKey) {
     const span = row._spans?.[colKey] || 1;
     const hasBelow = rowIdx < sheet.rows.length - 1;
     const isSection = row._section !== undefined ? row._section : isCoreoSection(row, sheet.cols);
+    const rowsBelow = sheet.rows.length - 1 - rowIdx;
     document.getElementById('coreoCellCtxMerge').style.display = hasBelow && span === 1 ? '' : 'none';
     document.getElementById('coreoCellCtxExpand').style.display = hasBelow && span > 1 ? '' : 'none';
+    document.getElementById('coreoCellCtxGroup').style.display = rowsBelow >= 2 ? '' : 'none';
     document.getElementById('coreoCellCtxSplit').style.display = span > 1 ? '' : 'none';
     document.getElementById('coreoCellCtxSection').textContent = isSection ? '✕ Togli grassetto sezione' : '✓ Imposta come sezione';
     const ctx = document.getElementById('coreoCellCtx');
@@ -3195,6 +3198,25 @@ function coreoMoveToPos() {
     const [moved] = sheet.rows.splice(savedRow, 1);
     sheet.rows.splice(target, 0, moved);
     if (sheet.bpm) ricalcolaTempi(sheet);
+    renderCoreoContent();
+}
+
+function coreoGroupRows() {
+    const savedRow = _ctxCellRow, savedKey = _ctxCellKey;
+    closeCoreoCellCtx();
+    if (savedRow === null) return;
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    if (!sheet?.rows[savedRow]) return;
+    const maxRows = sheet.rows.length - savedRow;
+    const curSpan = sheet.rows[savedRow]._spans?.[savedKey] || 1;
+    const input = prompt(`Raggruppa quante righe? (2–${maxRows}, inclusa questa):`, curSpan > 1 ? curSpan : Math.min(3, maxRows));
+    if (!input) return;
+    const n = parseInt(input);
+    if (isNaN(n) || n < 2 || n > maxRows) { toast('Numero non valido'); return; }
+    coreoPushHistory();
+    const row = sheet.rows[savedRow];
+    if (!row._spans) row._spans = {};
+    row._spans[savedKey] = n;
     renderCoreoContent();
 }
 
