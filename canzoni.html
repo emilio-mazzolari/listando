@@ -275,8 +275,6 @@
         .ctx-item { padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 10px; }
         .ctx-item:active { background: var(--grey-light); }
         .ctx-item.danger { color: var(--red); }
-        .btn-scarica-speed { padding: 8px 14px; border-radius: 20px; border: 2px solid #e0e0e0; background: white; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; color: #333; transition: all 0.15s; }
-        .btn-scarica-speed.active { background: #5856d6; border-color: #5856d6; color: white; }
 
         /* ── Modals ── */
         .modal-overlay { display: none; position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.5); align-items: flex-end; justify-content: center; }
@@ -1036,14 +1034,15 @@
         <div class="modal-handle"></div>
         <div class="modal-title">⬇️ Scarica WAV</div>
         <p id="scaricaNomeSong" style="font-size:14px;font-weight:700;color:#555;margin:0 0 16px"></p>
-        <label style="font-size:13px;font-weight:800;color:#888;display:block;margin-bottom:8px">Velocità</label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
-            <button class="btn-scarica-speed" onclick="setScaricaSpeed(0.5)">0.5×</button>
-            <button class="btn-scarica-speed" onclick="setScaricaSpeed(0.75)">0.75×</button>
-            <button class="btn-scarica-speed" onclick="setScaricaSpeed(1.0)">1×</button>
-            <button class="btn-scarica-speed" onclick="setScaricaSpeed(1.25)">1.25×</button>
-            <button class="btn-scarica-speed" onclick="setScaricaSpeed(1.5)">1.5×</button>
-            <button class="btn-scarica-speed" onclick="setScaricaSpeed(2.0)">2×</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <label style="font-size:13px;font-weight:800;color:#888">Velocità</label>
+            <span id="scaricaSpeedLabel" style="font-size:20px;font-weight:900;color:#5856d6">1×</span>
+        </div>
+        <input type="range" id="scaricaSpeedSlider" min="50" max="200" step="5" value="100"
+            oninput="setScaricaSpeed(this.value/100)"
+            style="width:100%;margin-bottom:6px;accent-color:#5856d6">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#bbb;margin-bottom:20px">
+            <span>0.50×</span><span>1×</span><span>2×</span>
         </div>
         <p style="font-size:11px;color:#aaa;font-weight:600;margin:0 0 16px">Nota: la velocità modifica anche il tono (effetto naturale).</p>
         <button id="btnScaricaWav" onclick="avviaScaricaWav()" style="width:100%;padding:14px;border-radius:16px;border:none;background:#5856d6;color:white;font-weight:900;font-size:16px;cursor:pointer;font-family:inherit">⬇️ Scarica</button>
@@ -2003,9 +2002,10 @@ function apriScaricaWav(id) {
     const s = songs.find(x => x.id === id);
     if (!s?.url) { toast('URL audio non disponibile'); return; }
     _scaricaSongId = id;
-    _scaricaSpeed  = currentSpeed !== 1.0 ? currentSpeed : 1.0;
+    const initSpeed = Math.max(0.5, Math.min(2.0, Math.round(currentSpeed * 20) / 20));
     document.getElementById('scaricaNomeSong').textContent = s.titolo || '';
-    setScaricaSpeed(_scaricaSpeed);
+    document.getElementById('scaricaSpeedSlider').value = Math.round(initSpeed * 100);
+    setScaricaSpeed(initSpeed);
     document.getElementById('btnScaricaWav').textContent = '⬇️ Scarica';
     document.getElementById('btnScaricaWav').disabled = false;
     document.getElementById('modalScaricaWav').classList.add('open');
@@ -2014,10 +2014,9 @@ function chiudiScaricaWav() {
     document.getElementById('modalScaricaWav').classList.remove('open');
 }
 function setScaricaSpeed(v) {
-    _scaricaSpeed = v;
-    document.querySelectorAll('.btn-scarica-speed').forEach(b => {
-        b.classList.toggle('active', parseFloat(b.textContent) === v);
-    });
+    _scaricaSpeed = Math.round(v * 100) / 100;
+    const label = _scaricaSpeed === 1 ? '1×' : _scaricaSpeed.toFixed(2).replace(/0$/, '') + '×';
+    document.getElementById('scaricaSpeedLabel').textContent = label;
 }
 async function avviaScaricaWav() {
     const s = songs.find(x => x.id === _scaricaSongId);
