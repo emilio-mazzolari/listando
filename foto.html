@@ -354,7 +354,12 @@
         <svg class="icon-tab" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/></svg>
         Esci
     </a>
+    <a href="admin.html" class="tab-item" id="navAdmin" style="display:none">
+        <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        ADMIN
+    </a>
 </nav>
+<script>if(localStorage.getItem('userEmail')==='emilio.mazzolari@gmail.com'){var el=document.getElementById('navAdmin');if(el)el.style.display='';}</script>
 
 <script>
     const SUPABASE_URL = "https://eejdpophfxsrqdvsucye.supabase.co";

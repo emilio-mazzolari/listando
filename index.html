@@ -778,6 +778,11 @@
             </svg>
             IMPOSTAZIONI
         </button>
+    <a href="admin.html" class="tab-item" id="navAdmin" style="display:none">
+        <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        ADMIN
+    </a>
+
         <div style="flex:1"></div>
         <div style="position:sticky;bottom:0;background:inherit;padding-top:4px">
         <button class="tab-item" onclick="logout()" style="background:none;border:none;cursor:pointer;color:#0fba8d;">
@@ -790,6 +795,7 @@
         </button>
         </div>
     </div>
+<script>if(localStorage.getItem('userEmail')==='emilio.mazzolari@gmail.com'){var el=document.getElementById('navAdmin');if(el)el.style.display='';}</script>
 
     <!-- Global search overlay -->
     <div id="searchOverlay" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.45)" onclick="if(event.target===this)chiudiRicerca()">

@@ -417,7 +417,12 @@
         <svg class="icon-tab" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 15 22"/></svg>
         HOME
     </a>
+    <a href="admin.html" class="tab-item" id="navAdmin" style="display:none">
+        <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        ADMIN
+    </a>
 </div>
+<script>if(localStorage.getItem('userEmail')==='emilio.mazzolari@gmail.com'){var el=document.getElementById('navAdmin');if(el)el.style.display='';}</script>
 <!-- Modal: Aggiungi alla spesa -->
 <div class="modal-overlay" id="modalSpesa">
     <div class="modal-box">
