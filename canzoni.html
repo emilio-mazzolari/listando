@@ -828,10 +828,13 @@
     </div>
     <div class="coreo-player" id="coreoPlayer" style="display:none">
         <div class="coreo-player-btns">
+            <button class="coreo-player-btn stop" onclick="coreoGoToStart()" title="Torna all'inizio">
+                <svg width="14" height="14" fill="#555" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+            </button>
             <button class="coreo-player-btn" id="coreoPlayBtn" onclick="coreoTogglePlay()" title="Riproduci / Pausa">
                 <svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <button class="coreo-player-btn stop" onclick="coreoStop()" title="Stop — torna all'inizio">
+            <button class="coreo-player-btn stop" onclick="coreoStop()" title="Stop">
                 <svg width="13" height="13" fill="#555" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
             </button>
             <div style="display:flex;align-items:center;gap:0;margin-top:2px;border:1.5px solid #e0e0e0;border-radius:10px;overflow:hidden;height:26px">
@@ -3596,6 +3599,11 @@ function coreoStop() {
     if (fill) fill.style.width = '0%';
     const cur = document.getElementById('coreoTimeCur');
     if (cur) cur.textContent = '0:00';
+}
+function coreoGoToStart() {
+    audio.currentTime = 0;
+    if (audio.paused && queue[queueIdx]?.id === coreoSongId) audio.play();
+    else if (queue[queueIdx]?.id !== coreoSongId) playSong(coreoSongId);
 }
 
 function ricalcolaTempi(sheet) {
