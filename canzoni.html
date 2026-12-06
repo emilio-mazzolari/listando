@@ -874,6 +874,7 @@
         <button class="btn-add-coreo-row" id="btnCoreoAddRow" onclick="coreoAddRow()" title="Aggiungi riga">+ Riga</button>
         <button class="btn-add-coreo-row" onclick="coreoAddFreeRow()" title="Riga a timing libero — scrivi ⏱ a mano, le righe successive si cascadano da lì">⌛</button>
         <button class="btn-add-coreo-row" id="btnCoreoUndo" onclick="coreoUndo()" title="Annulla ultima azione (Ctrl+Z)" disabled style="font-size:16px;padding:9px 12px">↩</button>
+        <button class="btn-add-coreo-row" onclick="apriCoreoRepModal()" title="Aggiungi blocco ripetuto (colonna Rep)" style="font-size:15px;padding:9px 12px">🔁</button>
         <button class="btn-tempi-coreo" onclick="apriTempiSheet()" title="Suddividi la canzone in frasi da N battiti">⏱</button>
         <button class="btn-export-coreo" onclick="apriExportCoreo()" title="Esporta in Excel o PDF">📤</button>
         <button class="btn-wa-coreo" onclick="condividiCoreoWA()" title="Condividi coreografia su WhatsApp">
@@ -914,6 +915,22 @@
             <input id="coreoLinkUrl" readonly style="width:100%;padding:10px 12px;border-radius:10px;border:2px solid #e0e0e0;font-size:12px;font-family:monospace;color:#333;background:#f8f8f8;margin-bottom:8px">
             <button onclick="copiaCoreoLink()" style="width:100%;padding:12px;border-radius:12px;border:2px solid #e0e0e0;background:white;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit" id="btnCopiaLink">📋 Copia link</button>
         </div>
+    </div>
+</div>
+
+<div class="tempi-overlay" id="coreoRepModal" onclick="chiudiCoreoRepModal()">
+    <div class="tempi-sheet" onclick="event.stopPropagation()" style="max-width:360px">
+        <div class="tempi-title">🔁 Aggiungi blocco ripetuto</div>
+        <p style="font-size:13px;color:#666;margin:0 0 16px;line-height:1.5">Aggiunge N righe vuote raggruppate nella colonna <strong>Rep</strong>, con il numero di ripetizioni visibile a fianco.</p>
+        <div class="tempi-row">
+            <label style="font-size:13px;font-weight:800">Figure nel blocco</label>
+            <input class="tempi-input" type="number" id="coreoRepRighe" min="2" max="50" value="3" style="width:70px">
+        </div>
+        <div class="tempi-row">
+            <label style="font-size:13px;font-weight:800">Ripetizioni (× N)</label>
+            <input class="tempi-input" type="number" id="coreoRepVolte" min="1" max="99" value="3" style="width:70px">
+        </div>
+        <button onclick="confermaCoreRep()" style="width:100%;padding:14px;border-radius:14px;border:none;background:var(--music);color:white;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;margin-top:8px">🔁 Aggiungi blocco</button>
     </div>
 </div>
 
@@ -3218,6 +3235,47 @@ function coreoGroupRows() {
     if (!row._spans) row._spans = {};
     row._spans[savedKey] = n;
     renderCoreoContent();
+}
+
+function apriCoreoRepModal() {
+    document.getElementById('coreoRepModal').classList.add('open');
+}
+function chiudiCoreoRepModal() {
+    document.getElementById('coreoRepModal').classList.remove('open');
+}
+function confermaCoreRep() {
+    const nRighe = parseInt(document.getElementById('coreoRepRighe').value);
+    const nVolte = parseInt(document.getElementById('coreoRepVolte').value);
+    if (isNaN(nRighe) || nRighe < 2 || isNaN(nVolte) || nVolte < 1) { toast('Valori non validi'); return; }
+    chiudiCoreoRepModal();
+    if (!coreoData.sheets.length) {
+        coreoData.sheets.push({ name: 'Coreografia', rows: [] });
+        coreoSheetIdx = 0; renderCoreoTabs();
+    }
+    coreoPushHistory();
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    ensureCols(sheet);
+    // Trova o crea colonna Rep
+    let repCol = sheet.cols.find(c => c.label.toLowerCase() === 'rep' || c.key === 'rep');
+    if (!repCol) {
+        repCol = { key: 'rep_' + Date.now(), label: 'Rep', type: 'text', width: 60 };
+        sheet.cols.push(repCol);
+    }
+    // Aggiungi nRighe righe vuote
+    const startIdx = sheet.rows.length;
+    for (let i = 0; i < nRighe; i++) {
+        const row = {};
+        sheet.cols.forEach(c => { row[c.key] = null; });
+        sheet.rows.push(row);
+    }
+    // Prima riga del blocco: valore "× N" e span su nRighe righe
+    const firstRow = sheet.rows[startIdx];
+    firstRow[repCol.key] = '× ' + nVolte;
+    if (!firstRow._spans) firstRow._spans = {};
+    firstRow._spans[repCol.key] = nRighe;
+    if (sheet.bpm) ricalcolaTempi(sheet);
+    renderCoreoContent();
+    document.getElementById('coreoTableWrap').scrollTop = 999999;
 }
 
 function addCoreoCol() {
