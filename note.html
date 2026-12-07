@@ -35,7 +35,11 @@
         .note-body { font-size:12px; color:#444; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
         .note-chk { display:inline; cursor:pointer; -webkit-user-select:none; user-select:none; }
         .note-chk-done { opacity:0.45; text-decoration:line-through; }
-        .chk-row { display:flex; align-items:center; gap:10px; padding:8px 2px; border-bottom:1px solid rgba(0,0,0,.07); }
+        .chk-row { display:flex; align-items:center; gap:10px; padding:8px 2px; border-bottom:1px solid rgba(0,0,0,.07); transition:opacity .15s; }
+        .chk-row.chk-dragging { opacity:.35; }
+        .chk-row.chk-over { border-top:2.5px solid var(--amber); }
+        .chk-drag { cursor:grab; color:#ccc; font-size:16px; flex-shrink:0; touch-action:none; padding:0 2px; user-select:none; -webkit-user-select:none; }
+        .chk-drag:active { cursor:grabbing; color:#aaa; }
         .chk-row input[type=checkbox] { width:22px; height:22px; flex-shrink:0; cursor:pointer; accent-color:var(--amber); }
         .chk-row-text { flex:1; border:none; background:transparent; font-size:15px; font-family:inherit; outline:none; color:var(--dark); min-width:0; }
         .chk-row.done .chk-row-text { text-decoration:line-through; opacity:0.45; }
@@ -287,14 +291,68 @@ function disattivaChecklist() {
     document.getElementById('fmtSep').style.display = '';
 }
 
+let _chkDrag = null;
+
 function addCheckItem(text = '', checked = false) {
     const wrap = document.getElementById('chkItems');
     const row = document.createElement('div');
     row.className = 'chk-row' + (checked ? ' done' : '');
-    row.innerHTML = `<input type="checkbox" ${checked ? 'checked' : ''} onchange="this.closest('.chk-row').classList.toggle('done',this.checked)">` +
-        `<input type="text" class="chk-row-text" value="${esc(text)}" placeholder="Elemento…" ` +
-        `onkeydown="chkRowKey(event,this)">` +
+    row.draggable = true;
+    row.innerHTML =
+        `<span class="chk-drag">⠿</span>` +
+        `<input type="checkbox" ${checked ? 'checked' : ''} onchange="this.closest('.chk-row').classList.toggle('done',this.checked)">` +
+        `<input type="text" class="chk-row-text" value="${esc(text)}" placeholder="Elemento…" onkeydown="chkRowKey(event,this)">` +
         `<button class="btn-chk-del" onclick="this.closest('.chk-row').remove()" title="Rimuovi">×</button>`;
+
+    // ── Desktop drag ────────────────────────────────────────────
+    row.addEventListener('dragstart', e => {
+        _chkDrag = row; e.dataTransfer.effectAllowed = 'move';
+        setTimeout(() => row.classList.add('chk-dragging'), 0);
+    });
+    row.addEventListener('dragover', e => {
+        e.preventDefault();
+        wrap.querySelectorAll('.chk-row').forEach(r => r.classList.remove('chk-over'));
+        if (row !== _chkDrag) row.classList.add('chk-over');
+    });
+    row.addEventListener('drop', e => {
+        e.preventDefault();
+        if (!_chkDrag || _chkDrag === row) return;
+        const rows = [...wrap.children];
+        wrap.insertBefore(_chkDrag, rows.indexOf(_chkDrag) < rows.indexOf(row) ? row.nextSibling : row);
+        wrap.querySelectorAll('.chk-row').forEach(r => r.classList.remove('chk-over'));
+    });
+    row.addEventListener('dragend', () => {
+        row.classList.remove('chk-dragging');
+        wrap.querySelectorAll('.chk-row').forEach(r => r.classList.remove('chk-over'));
+        _chkDrag = null;
+    });
+
+    // ── Touch drag (mobile) ─────────────────────────────────────
+    const handle = row.querySelector('.chk-drag');
+    handle.addEventListener('touchstart', e => {
+        _chkDrag = row; row.classList.add('chk-dragging'); e.preventDefault();
+        function onMove(ev) {
+            ev.preventDefault();
+            const t = ev.touches[0];
+            const el = document.elementFromPoint(t.clientX, t.clientY)?.closest('.chk-row');
+            wrap.querySelectorAll('.chk-row').forEach(r => r.classList.remove('chk-over'));
+            if (el && el !== row) el.classList.add('chk-over');
+        }
+        function onEnd() {
+            const target = wrap.querySelector('.chk-row.chk-over');
+            wrap.querySelectorAll('.chk-row').forEach(r => r.classList.remove('chk-over', 'chk-dragging'));
+            if (target && target !== row) {
+                const rows = [...wrap.children];
+                wrap.insertBefore(row, rows.indexOf(row) < rows.indexOf(target) ? target.nextSibling : target);
+            }
+            _chkDrag = null;
+            document.removeEventListener('touchmove', onMove);
+            document.removeEventListener('touchend', onEnd);
+        }
+        document.addEventListener('touchmove', onMove, { passive: false });
+        document.addEventListener('touchend', onEnd);
+    }, { passive: false });
+
     wrap.appendChild(row);
 }
 
