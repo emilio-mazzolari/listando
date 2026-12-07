@@ -35,6 +35,13 @@
         .note-body { font-size:12px; color:#444; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
         .note-chk { display:inline; cursor:pointer; -webkit-user-select:none; user-select:none; }
         .note-chk-done { opacity:0.45; text-decoration:line-through; }
+        .chk-row { display:flex; align-items:center; gap:10px; padding:8px 2px; border-bottom:1px solid rgba(0,0,0,.07); }
+        .chk-row input[type=checkbox] { width:22px; height:22px; flex-shrink:0; cursor:pointer; accent-color:var(--amber); }
+        .chk-row-text { flex:1; border:none; background:transparent; font-size:15px; font-family:inherit; outline:none; color:var(--dark); min-width:0; }
+        .chk-row.done .chk-row-text { text-decoration:line-through; opacity:0.45; }
+        .btn-chk-del { border:none; background:none; color:#ccc; font-size:20px; cursor:pointer; padding:0 4px; line-height:1; flex-shrink:0; }
+        .btn-chk-del:active { color:#ff3b30; }
+        .fmt-btn.active { background:rgba(245,158,11,.18); border-color:var(--amber); color:#b45309; }
         .note-date { position:absolute; bottom:8px; left:14px; font-size:10px; color:#aaa; font-weight:700; }
 
         .fab { position:fixed; bottom:max(24px,env(safe-area-inset-bottom,24px)); right:20px; z-index:100; width:56px; height:56px; border-radius:50%; border:none; background:var(--amber); color:white; font-size:28px; cursor:pointer; box-shadow:0 4px 16px rgba(245,158,11,.4); display:flex; align-items:center; justify-content:center; }
@@ -127,10 +134,15 @@
         <div class="owner-info" id="ownerInfo" style="display:none"></div>
         <input class="form-input" id="nTitolo" placeholder="Titolo (opzionale)" type="text">
         <textarea class="form-textarea" id="nCorpo" placeholder="Scrivi qui…"></textarea>
+        <!-- Checklist editor (alternativo al textarea) -->
+        <div id="chkEditor" style="display:none">
+            <div id="chkItems"></div>
+            <button class="fmt-btn" onclick="addCheckItem('',false)" style="width:100%;margin-top:8px;justify-content:center">+ Aggiungi elemento</button>
+        </div>
         <div class="fmt-toolbar">
-            <button class="fmt-btn" onclick="inserisciBullet()">• Lista</button>
-            <button class="fmt-btn" onclick="inserisciChecklist()">☐ Checklist</button>
-            <button class="fmt-btn" onclick="inserisciLinea()">— Separatore</button>
+            <button class="fmt-btn" id="fmtBullet" onclick="inserisciBullet()">• Lista</button>
+            <button class="fmt-btn" id="fmtChk" onclick="attivaChecklist()">☐ Checklist</button>
+            <button class="fmt-btn" id="fmtSep" onclick="inserisciLinea()">— Separatore</button>
         </div>
         <div class="color-row" id="colorRow"></div>
         <button class="btn-save" onclick="salva()">SALVA</button>
@@ -236,21 +248,85 @@ async function toggleCheck(noteId, lineIdx) {
     render(document.getElementById('searchInput').value);
 }
 
-function inserisciChecklist() {
+// ── Checklist editor ─────────────────────────────────────────────────
+let _chkMode = false;
+
+function attivaChecklist() {
+    // Se c'è testo nel textarea, converti le righe esistenti in checklist
     const ta = document.getElementById('nCorpo');
-    const start = ta.selectionStart, val = ta.value;
-    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
-    const line = val.substring(lineStart, val.indexOf('\n', start) < 0 ? val.length : val.indexOf('\n', start));
-    if (line.startsWith('☐ ') || line.startsWith('☑ ')) {
-        // rimuovi prefisso
-        const lineEnd = val.indexOf('\n', start) < 0 ? val.length : val.indexOf('\n', start);
-        ta.value = val.substring(0, lineStart) + line.slice(2) + val.substring(lineStart + line.length);
-        ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - 2);
+    const lines = ta.value.split('\n').filter(l => l.trim());
+    _chkMode = true;
+    document.getElementById('nCorpo').style.display = 'none';
+    document.getElementById('chkEditor').style.display = '';
+    document.getElementById('fmtChk').classList.add('active');
+    document.getElementById('fmtBullet').style.display = 'none';
+    document.getElementById('fmtSep').style.display = 'none';
+    document.getElementById('chkItems').innerHTML = '';
+    if (lines.length) {
+        lines.forEach(l => {
+            const checked = l.startsWith('☑ ');
+            const text = (l.startsWith('☐ ') || l.startsWith('☑ ')) ? l.slice(2) : l.replace(/^•\s*/, '');
+            addCheckItem(text, checked);
+        });
     } else {
-        ta.value = val.substring(0, lineStart) + '☐ ' + val.substring(lineStart);
-        ta.selectionStart = ta.selectionEnd = start + 2;
+        addCheckItem('', false);
     }
-    ta.focus();
+    // focus primo campo
+    const first = document.querySelector('#chkItems .chk-row-text');
+    if (first) setTimeout(() => first.focus(), 100);
+}
+
+function disattivaChecklist() {
+    _chkMode = false;
+    // converti di nuovo in testo nel textarea
+    document.getElementById('nCorpo').value = getChecklistText();
+    document.getElementById('nCorpo').style.display = '';
+    document.getElementById('chkEditor').style.display = 'none';
+    document.getElementById('fmtChk').classList.remove('active');
+    document.getElementById('fmtBullet').style.display = '';
+    document.getElementById('fmtSep').style.display = '';
+}
+
+function addCheckItem(text = '', checked = false) {
+    const wrap = document.getElementById('chkItems');
+    const row = document.createElement('div');
+    row.className = 'chk-row' + (checked ? ' done' : '');
+    row.innerHTML = `<input type="checkbox" ${checked ? 'checked' : ''} onchange="this.closest('.chk-row').classList.toggle('done',this.checked)">` +
+        `<input type="text" class="chk-row-text" value="${esc(text)}" placeholder="Elemento…" ` +
+        `onkeydown="chkRowKey(event,this)">` +
+        `<button class="btn-chk-del" onclick="this.closest('.chk-row').remove()" title="Rimuovi">×</button>`;
+    wrap.appendChild(row);
+}
+
+function chkRowKey(e, input) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        // aggiungi riga sotto e sposta focus
+        const row = input.closest('.chk-row');
+        const wrap = document.getElementById('chkItems');
+        const rows = [...wrap.querySelectorAll('.chk-row')];
+        const idx = rows.indexOf(row);
+        addCheckItem('', false);
+        // sposta la nuova riga subito dopo quella corrente
+        const newRow = wrap.lastElementChild;
+        if (idx < rows.length - 1) wrap.insertBefore(newRow, rows[idx + 1]);
+        newRow.querySelector('.chk-row-text').focus();
+    }
+    if (e.key === 'Backspace' && input.value === '') {
+        e.preventDefault();
+        const row = input.closest('.chk-row');
+        const prev = row.previousElementSibling;
+        row.remove();
+        if (prev) prev.querySelector('.chk-row-text')?.focus();
+    }
+}
+
+function getChecklistText() {
+    return [...document.querySelectorAll('#chkItems .chk-row')].map(row => {
+        const checked = row.querySelector('input[type=checkbox]').checked;
+        const text = row.querySelector('.chk-row-text').value.trim();
+        return (checked ? '☑ ' : '☐ ') + text;
+    }).filter(l => l.slice(2).trim()).join('\n');
 }
 
 function isOwner(id) {
@@ -287,8 +363,20 @@ function inserisciLinea() {
     ta.focus();
 }
 
+function _resetModal() {
+    // Torna sempre a modalità testo quando apri/chiudi la nota
+    _chkMode = false;
+    document.getElementById('nCorpo').style.display = '';
+    document.getElementById('chkEditor').style.display = 'none';
+    document.getElementById('fmtChk').classList.remove('active');
+    document.getElementById('fmtBullet').style.display = '';
+    document.getElementById('fmtSep').style.display = '';
+    document.getElementById('chkItems').innerHTML = '';
+}
+
 function apriNuova() {
     editId = null; editColor = '#ffffff';
+    _resetModal();
     document.getElementById('nTitolo').value = '';
     document.getElementById('nCorpo').value = '';
     document.getElementById('btnDel').style.display = 'none';
@@ -299,12 +387,16 @@ function apriNuova() {
     setTimeout(() => document.getElementById('nCorpo').focus(), 250);
 }
 
+function _isChecklist(contenuto) {
+    return !!(contenuto || '').split('\n').find(l => l.startsWith('☐ ') || l.startsWith('☑ '));
+}
+
 function apriEdit(id) {
     const n = notes.find(x => x.id === id);
     if (!n) return;
     editId = id; editColor = n.colore || '#fff9c4';
+    _resetModal();
     document.getElementById('nTitolo').value = n.titolo || '';
-    document.getElementById('nCorpo').value = n.contenuto || '';
     const own = !n._condivisa;
     document.getElementById('btnDel').style.display = own ? '' : 'none';
     document.getElementById('btnShare').style.display = own ? '' : 'none';
@@ -317,6 +409,13 @@ function apriEdit(id) {
     }
     buildColors(); applyBg();
     document.getElementById('modaleNota').classList.add('open');
+    if (_isChecklist(n.contenuto)) {
+        document.getElementById('nCorpo').value = n.contenuto || '';
+        attivaChecklist();
+    } else {
+        document.getElementById('nCorpo').value = n.contenuto || '';
+        setTimeout(() => document.getElementById('nCorpo').focus(), 250);
+    }
 }
 
 function buildColors() {
@@ -329,7 +428,7 @@ function applyBg() { document.getElementById('noteBox').style.background = editC
 
 async function salva() {
     const titolo = document.getElementById('nTitolo').value.trim();
-    const contenuto = document.getElementById('nCorpo').value.trim();
+    const contenuto = (_chkMode ? getChecklistText() : document.getElementById('nCorpo').value).trim();
     if (!titolo && !contenuto) { toast('Scrivi qualcosa prima di salvare'); return; }
     let err;
     if (editId) {
@@ -450,8 +549,10 @@ document.addEventListener('click', e => {
         document.getElementById('ctxMenu').classList.remove('open');
 });
 document.getElementById('modaleNota').addEventListener('click', e => {
-    if (e.target === document.getElementById('modaleNota'))
+    if (e.target === document.getElementById('modaleNota')) {
         document.getElementById('modaleNota').classList.remove('open');
+        _resetModal();
+    }
 });
 document.getElementById('modaleCondivisione').addEventListener('click', e => {
     if (e.target === document.getElementById('modaleCondivisione')) {
