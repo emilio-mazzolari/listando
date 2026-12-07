@@ -33,6 +33,8 @@
         .note-badge { position:absolute; top:10px; right:10px; font-size:14px; }
         .note-title { font-weight:900; font-size:14px; margin-bottom:6px; line-height:1.3; }
         .note-body { font-size:12px; color:#444; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+        .note-chk { display:inline; cursor:pointer; -webkit-user-select:none; user-select:none; }
+        .note-chk-done { opacity:0.45; text-decoration:line-through; }
         .note-date { position:absolute; bottom:8px; left:14px; font-size:10px; color:#aaa; font-weight:700; }
 
         .fab { position:fixed; bottom:max(24px,env(safe-area-inset-bottom,24px)); right:20px; z-index:100; width:56px; height:56px; border-radius:50%; border:none; background:var(--amber); color:white; font-size:28px; cursor:pointer; box-shadow:0 4px 16px rgba(245,158,11,.4); display:flex; align-items:center; justify-content:center; }
@@ -127,6 +129,7 @@
         <textarea class="form-textarea" id="nCorpo" placeholder="Scrivi qui…"></textarea>
         <div class="fmt-toolbar">
             <button class="fmt-btn" onclick="inserisciBullet()">• Lista</button>
+            <button class="fmt-btn" onclick="inserisciChecklist()">☐ Checklist</button>
             <button class="fmt-btn" onclick="inserisciLinea()">— Separatore</button>
         </div>
         <div class="color-row" id="colorRow"></div>
@@ -200,13 +203,55 @@ function render(q = '') {
             ontouchstart="lpStart(${n.id},event)" ontouchend="lpEnd()" ontouchmove="lpEnd()">
             ${badge ? `<div class="note-badge">${badge}</div>` : ''}
             ${n.titolo ? `<div class="note-title">${esc(n.titolo)}</div>` : ''}
-            ${body ? `<div class="note-body">${esc(body)}${(n.contenuto||'').length>300?'…':''}</div>` : ''}
+            ${body ? `<div class="note-body">${renderNoteBody(body, n.id)}${(n.contenuto||'').length>300?'…':''}</div>` : ''}
             <div class="note-date">${date}</div>
         </div>`;
     }).join('');
 }
 
 function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderNoteBody(contenuto, noteId) {
+    return contenuto.split('\n').map((line, li) => {
+        if (line.startsWith('☐ ') || line.startsWith('☑ ')) {
+            const checked = line.startsWith('☑ ');
+            const text = esc(line.slice(2));
+            return `<span class="note-chk${checked ? ' note-chk-done' : ''}" onclick="event.stopPropagation();toggleCheck(${noteId},${li})">${checked ? '☑' : '☐'} ${text}</span>`;
+        }
+        return esc(line);
+    }).join('\n');
+}
+
+async function toggleCheck(noteId, lineIdx) {
+    const n = notes.find(x => x.id === noteId);
+    if (!n || n._condivisa) return;
+    const lines = (n.contenuto || '').split('\n');
+    if (lineIdx >= lines.length) return;
+    const line = lines[lineIdx];
+    if (line.startsWith('☐ ')) lines[lineIdx] = '☑ ' + line.slice(2);
+    else if (line.startsWith('☑ ')) lines[lineIdx] = '☐ ' + line.slice(2);
+    else return;
+    n.contenuto = lines.join('\n');
+    await sb.from('note').update({ contenuto: n.contenuto, updated_at: new Date().toISOString() }).eq('id', noteId);
+    render(document.getElementById('searchInput').value);
+}
+
+function inserisciChecklist() {
+    const ta = document.getElementById('nCorpo');
+    const start = ta.selectionStart, val = ta.value;
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    const line = val.substring(lineStart, val.indexOf('\n', start) < 0 ? val.length : val.indexOf('\n', start));
+    if (line.startsWith('☐ ') || line.startsWith('☑ ')) {
+        // rimuovi prefisso
+        const lineEnd = val.indexOf('\n', start) < 0 ? val.length : val.indexOf('\n', start);
+        ta.value = val.substring(0, lineStart) + line.slice(2) + val.substring(lineStart + line.length);
+        ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - 2);
+    } else {
+        ta.value = val.substring(0, lineStart) + '☐ ' + val.substring(lineStart);
+        ta.selectionStart = ta.selectionEnd = start + 2;
+    }
+    ta.focus();
+}
 
 function isOwner(id) {
     const n = notes.find(x => x.id === id);
