@@ -622,6 +622,7 @@
         <!-- TAB SALDI -->
         <div id="tabSaldi" style="display:none">
             <div id="algoUi"></div>
+            <button onclick="apriModalAcconto()" style="width:100%;padding:13px;border-radius:14px;border:2px solid var(--accent);background:transparent;color:var(--accent);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">💸 Registra pagamento di acconto</button>
             <div id="contenutoSaldi"></div>
         </div>
 
@@ -1438,6 +1439,24 @@
         </div>
 
         <button style="width:100%;padding:14px;border-radius:14px;border:2px solid var(--grey);background:var(--white);font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px;color:#aaa" onclick="document.getElementById('modalRipartizione').classList.remove('open')">Chiudi</button>
+    </div>
+</div>
+
+<!-- Modal acconto -->
+<div class="modal-overlay" id="modalAcconto">
+    <div class="modal-box">
+        <div class="modal-handle"></div>
+        <div class="modal-title">💸 Registra pagamento di acconto</div>
+        <label class="form-label">Chi ha pagato</label>
+        <select class="form-input" id="accontoDa" style="margin-bottom:10px"></select>
+        <label class="form-label">A chi</label>
+        <select class="form-input" id="accontoA" style="margin-bottom:10px"></select>
+        <label class="form-label">Importo</label>
+        <input class="form-input" id="accontoImporto" type="number" min="0.01" step="0.01" placeholder="es. 50.00" style="margin-bottom:10px">
+        <label class="form-label">Descrizione (opzionale)</label>
+        <input class="form-input" id="accontoDescrizione" type="text" placeholder="es. Rimborso cena" style="margin-bottom:16px">
+        <button onclick="confermaAcconto()" style="width:100%;padding:14px;border-radius:14px;border:none;background:var(--accent);color:white;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit">✓ Registra</button>
+        <button onclick="document.getElementById('modalAcconto').classList.remove('open')" style="width:100%;padding:12px;border-radius:14px;border:2px solid var(--grey);background:var(--white);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;margin-top:8px;color:#aaa">Annulla</button>
     </div>
 </div>
 
@@ -2568,6 +2587,41 @@ async function abbuonaDebito(nomeDa, nomeA, importo) {
     await caricaSpese();
     renderSaldi();
     toast('🤝 Debito abbuonato');
+}
+
+function apriModalAcconto() {
+    if (!partecipantiAttuali.length) { toast('Aggiungi prima dei partecipanti'); return; }
+    const opts = partecipantiAttuali.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+    document.getElementById('accontoDa').innerHTML = opts;
+    document.getElementById('accontoA').innerHTML = opts;
+    if (partecipantiAttuali.length > 1) document.getElementById('accontoA').selectedIndex = 1;
+    document.getElementById('accontoImporto').value = '';
+    document.getElementById('accontoDescrizione').value = '';
+    document.getElementById('modalAcconto').classList.add('open');
+}
+
+async function confermaAcconto() {
+    const idDa = document.getElementById('accontoDa').value;
+    const idA  = document.getElementById('accontoA').value;
+    const importo = parseFloat(document.getElementById('accontoImporto').value);
+    if (idDa === idA) { toast('Payer e destinatario devono essere diversi'); return; }
+    if (!importo || importo <= 0) { toast('Inserisci un importo valido'); return; }
+    const partDa = partecipantiAttuali.find(p => String(p.id) === String(idDa));
+    const partA  = partecipantiAttuali.find(p => String(p.id) === String(idA));
+    if (!partDa || !partA) return;
+    const descCustom = document.getElementById('accontoDescrizione').value.trim();
+    const descrizione = descCustom || `Acconto ${partDa.nome} → ${partA.nome}`;
+    document.getElementById('modalAcconto').classList.remove('open');
+    await apiPost('/sv_spese', {
+        viaggio_id: viaggioCorrenteId, email_utente: userEmail,
+        descrizione, importo, pagato_da: partDa.id,
+        divisione: JSON.stringify([partA.id]),
+        categoria: '💸',
+        data: new Date().toISOString().split('T')[0]
+    });
+    await caricaSpese();
+    renderSaldi();
+    toast('✓ Pagamento di acconto registrato');
 }
 
 async function richiediPagamento(nomeDa, nomeA, importo) {
