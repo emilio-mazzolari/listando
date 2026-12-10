@@ -315,6 +315,7 @@
         .algo-box { background: var(--white); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
         .algo-box-title { font-size: 13px; font-weight: 900; color: var(--dark); margin-bottom: 4px; }
         .algo-box-sub { font-size: 12px; color: #888; font-weight: 600; margin-bottom: 12px; line-height: 1.4; }
+        .algo-desc { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 1.55; color: #444; background: #f5f6f8; border-left: 3px solid var(--accent); }
         .btn-conferma-algo { width: 100%; padding: 13px; border-radius: 14px; border: none; background: var(--accent); color: white; font-weight: 900; font-size: 14px; cursor: pointer; font-family: inherit; }
         .algo-badge { display: flex; align-items: center; gap: 10px; background: var(--grey-light); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
         .algo-badge-label { flex: 1; font-size: 13px; font-weight: 800; color: var(--dark); }
@@ -2307,6 +2308,9 @@ function renderSaldi() {
     const algoEl = document.getElementById('algoUi');
     if (algoEl) {
         if (!algoConfermato && sonoCreatore) {
+            const algoDesc1 = `<strong>Minimo trasferimenti</strong> — L'algoritmo calcola il numero minore possibile di pagamenti per azzerare tutti i saldi. Ideale per gruppi numerosi: spesso bastano 2–3 bonifici invece di N×(N-1). Chi deve può pagare più persone diverse.`;
+            const algoDesc2 = `<strong>Un pagamento a testa</strong> — Ogni persona che deve soldi fa un unico pagamento a chi ha anticipato di più (il "creditore principale"), che poi si occupa di redistribuire. Più semplice da coordinare, ma richiede fiducia nel creditore.`;
+            const descHtml = settlAlgo === '2' ? algoDesc2 : algoDesc1;
             algoEl.innerHTML = `<div class="algo-box">
                 <div class="algo-box-title">Scegli il metodo di pareggio</div>
                 <div class="algo-box-sub">Una volta confermato, i partecipanti potranno eseguire i pagamenti.</div>
@@ -2314,7 +2318,8 @@ function renderSaldi() {
                     <button class="algo-btn ${settlAlgo==='1'?'active':''}" id="algoBtn1" onclick="setSettlAlgo('1')">Minimo trasferimenti</button>
                     <button class="algo-btn ${settlAlgo==='2'?'active':''}" id="algoBtn2" onclick="setSettlAlgo('2')">Un pagamento a testa</button>
                 </div>
-                <button class="btn-conferma-algo" onclick="confermaAlgo()">✓ Conferma metodo</button>
+                <div class="algo-desc" id="algoDescBox">${descHtml}</div>
+                <button class="btn-conferma-algo" onclick="confermaAlgo()" style="margin-top:12px">✓ Conferma metodo</button>
             </div>`;
         } else if (!algoConfermato && !sonoCreatore) {
             const nomeCreatore = viaggio?.nome ? '' : '';
@@ -2608,10 +2613,17 @@ function calcolaSettlement(bilanci) {
     return res;
 }
 
+const _algoDescs = {
+    '1': `<strong>Minimo trasferimenti</strong> — L'algoritmo calcola il numero minore possibile di pagamenti per azzerare tutti i saldi. Ideale per gruppi numerosi: spesso bastano 2–3 bonifici invece di N×(N-1). Chi deve può pagare più persone diverse.`,
+    '2': `<strong>Un pagamento a testa</strong> — Ogni persona che deve soldi fa un unico pagamento a chi ha anticipato di più (il "creditore principale"), che poi si occupa di redistribuire. Più semplice da coordinare, ma richiede fiducia nel creditore.`
+};
 function setSettlAlgo(algo) {
     settlAlgo = algo;
     localStorage.setItem('listando_settl_algo', algo);
-    renderSaldi();
+    document.getElementById('algoBtn1')?.classList.toggle('active', algo === '1');
+    document.getElementById('algoBtn2')?.classList.toggle('active', algo === '2');
+    const desc = document.getElementById('algoDescBox');
+    if (desc) desc.innerHTML = _algoDescs[algo] || '';
 }
 
 // Hub-and-spoke: ogni debitore fa UN solo pagamento al creditore principale,
