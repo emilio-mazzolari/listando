@@ -2596,7 +2596,14 @@ function apriModalAcconto() {
     const opts = partecipantiAttuali.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
     document.getElementById('accontoDa').innerHTML = opts;
     document.getElementById('accontoA').innerHTML = opts;
-    if (partecipantiAttuali.length > 1) document.getElementById('accontoA').selectedIndex = 1;
+    // Pre-select current user as "A chi" (receiver) — they are likely owed money
+    const mioIdx = partecipantiAttuali.findIndex(p => (p.email_collegata || '').toLowerCase() === _me());
+    if (mioIdx >= 0) {
+        document.getElementById('accontoA').selectedIndex = mioIdx;
+        document.getElementById('accontoDa').selectedIndex = mioIdx === 0 ? 1 : 0;
+    } else if (partecipantiAttuali.length > 1) {
+        document.getElementById('accontoA').selectedIndex = 1;
+    }
     document.getElementById('accontoImporto').value = '';
     document.getElementById('accontoData').value = new Date().toISOString().split('T')[0];
     document.getElementById('accontoDescrizione').value = '';
