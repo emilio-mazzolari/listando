@@ -1453,6 +1453,8 @@
         <select class="form-input" id="accontoA" style="margin-bottom:10px"></select>
         <label class="form-label">Importo</label>
         <input class="form-input" id="accontoImporto" type="number" min="0.01" step="0.01" placeholder="es. 50.00" style="margin-bottom:10px">
+        <label class="form-label">Data</label>
+        <input class="form-input" id="accontoData" type="date" style="margin-bottom:10px">
         <label class="form-label">Descrizione (opzionale)</label>
         <input class="form-input" id="accontoDescrizione" type="text" placeholder="es. Rimborso cena" style="margin-bottom:16px">
         <button onclick="confermaAcconto()" style="width:100%;padding:14px;border-radius:14px;border:none;background:var(--accent);color:white;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit">✓ Registra</button>
@@ -2596,6 +2598,7 @@ function apriModalAcconto() {
     document.getElementById('accontoA').innerHTML = opts;
     if (partecipantiAttuali.length > 1) document.getElementById('accontoA').selectedIndex = 1;
     document.getElementById('accontoImporto').value = '';
+    document.getElementById('accontoData').value = new Date().toISOString().split('T')[0];
     document.getElementById('accontoDescrizione').value = '';
     document.getElementById('modalAcconto').classList.add('open');
 }
@@ -2617,7 +2620,7 @@ async function confermaAcconto() {
         descrizione, importo, pagato_da: partDa.id,
         divisione: JSON.stringify([partA.id]),
         categoria: '💸',
-        data: new Date().toISOString().split('T')[0]
+        data: document.getElementById('accontoData').value || new Date().toISOString().split('T')[0]
     });
     await caricaSpese();
     renderSaldi();
