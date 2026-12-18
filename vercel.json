@@ -49,7 +49,7 @@
   ],
   "functions": {
     "api/run-sql.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     }
   }
 }
