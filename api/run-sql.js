@@ -741,7 +741,8 @@ async function geminiRicetta(apiKey, testo, youtubeUrl) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
     const resp = await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 4000, responseMimeType: 'application/json' } }),
+        body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 4000, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } }),
+        signal: AbortSignal.timeout(youtubeUrl ? 40000 : 25000),
     });
     if (!resp.ok) throw new Error('gemini ' + resp.status + ' ' + (await resp.text()).slice(0, 200));
     const data = await resp.json();
@@ -756,7 +757,7 @@ async function salvaImmagine(imgUrl, email) {
     const key = process.env.SUPABASE_SERVICE_KEY;
     if (!imgUrl || !key || !email) return null;
     try {
-        const r = await fetch(imgUrl, { headers: { 'User-Agent': UA_BROWSER } });
+        const r = await fetch(imgUrl, { headers: { 'User-Agent': UA_BROWSER }, signal: AbortSignal.timeout(8000) });
         if (!r.ok) return null;
         const ct = (r.headers.get('content-type') || 'image/jpeg').split(';')[0];
         if (!ct.startsWith('image/')) return null;
@@ -781,8 +782,10 @@ async function handleImportaRicetta(req, res) {
 
     const piattaforma = url ? rilevaPiattaforma(url) : 'testo';
     let estratto = { titolo: '', testo: testoUtente || '', immagine: '', autore: '', urlFinale: url };
+    const t0 = Date.now();
     if (url) {
         estratto = await estraiDaUrl(url, piattaforma);
+        console.log('[importa-ricetta] estrazione', piattaforma, Date.now() - t0, 'ms, testo', (estratto.testo || '').length);
         if (testoUtente) estratto.testo = testoUtente + '\n\n' + estratto.testo;
     }
     const contenuto = [estratto.titolo && `Titolo del post: ${estratto.titolo}`, estratto.autore && `Autore: ${estratto.autore}`, estratto.testo].filter(Boolean).join('\n');
@@ -798,9 +801,11 @@ async function handleImportaRicetta(req, res) {
                 ricetta = await geminiRicetta(apiKey, contenuto, url);
             }
         } catch (e) { aiErrore = e.message; }
+        console.log('[importa-ricetta] gemini', Date.now() - t0, 'ms', aiErrore || 'ok');
     }
 
     const media = await salvaImmagine(estratto.immagine, email);
+    console.log('[importa-ricetta] fine', Date.now() - t0, 'ms');
     return res.status(200).json({
         ok: true, piattaforma, ricetta, aiErrore,
         testoGrezzo: contenuto.slice(0, 6000),
