@@ -619,8 +619,13 @@ async function analizzaLink() {
             toast('✓ Ricetta importata! Controlla e salva.');
             return;
         }
-        // Nessuna ricetta riconosciuta: lascio il testo letto da correggere/integrare a mano
         const testo = res.testoGrezzo || '';
+        // AI non disponibile ma testo strutturato (es. blog con JSON-LD): parser locale
+        if (!res.ricetta && /ingredienti\s*:/i.test(testo)) {
+            const d = parseRicettaDaTesto(testo.replace(/^Titolo del post:.*\n/i, '').replace(/^Titolo:\s*/im, ''));
+            if (d.ingredienti?.length) { popolaForm(d); toggleImport('link'); toast('✓ Ricetta importata! Controlla e salva.'); return; }
+        }
+        // Nessuna ricetta riconosciuta: lascio il testo letto da correggere/integrare a mano
         mostraPannelloTesto(testo,
             testo.length > 40
                 ? (res.ricetta?.trovata === false ? '⚠️ Nel post non ho trovato una ricetta completa. Integra il testo (es. copia la didascalia) e riprova.' : '✏️ Controlla il testo letto dal post')

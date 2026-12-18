@@ -738,14 +738,22 @@ async function geminiRicetta(apiKey, testo, youtubeUrl) {
     const parts = [];
     if (youtubeUrl) parts.push({ file_data: { file_uri: youtubeUrl } });
     parts.push({ text: RICETTA_PROMPT + '\n\nCONTENUTO:\n' + (testo || '(solo video)').slice(0, 15000) });
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
-    const resp = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 4000, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } }),
-        signal: AbortSignal.timeout(youtubeUrl ? 40000 : 25000),
-    });
-    if (!resp.ok) throw new Error('gemini ' + resp.status + ' ' + (await resp.text()).slice(0, 200));
-    const data = await resp.json();
+    // Modelli di riserva: il principale va spesso in 503 nei picchi di carico
+    const modelli = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+    let data = null, ultimoErr = '';
+    for (const modello of modelli) {
+        try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent?key=${apiKey}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 4000, responseMimeType: 'application/json' } }),
+                signal: AbortSignal.timeout(youtubeUrl ? 35000 : 18000),
+            });
+            if (resp.ok) { data = await resp.json(); break; }
+            ultimoErr = `${modello} ${resp.status}`;
+            if (![429, 500, 503, 404].includes(resp.status)) break;
+        } catch (e) { ultimoErr = `${modello} ${e.name}`; }
+    }
+    if (!data) throw new Error('gemini ' + ultimoErr);
     const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
     try { return JSON.parse(text); } catch {
         const m = text.match(/\{[\s\S]*\}/);
