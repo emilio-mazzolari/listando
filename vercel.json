@@ -3,14 +3,23 @@
     {
       "source": "/sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" },
-        { "key": "Pragma", "value": "no-cache" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        },
+        {
+          "key": "Pragma",
+          "value": "no-cache"
+        }
       ]
     },
     {
       "source": "/(.*).html",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, s-maxage=0, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, s-maxage=0, must-revalidate"
+        }
       ]
     }
   ],
@@ -37,5 +46,10 @@
       "source": "/annuncio/:id",
       "destination": "/api/vendita?id=:id"
     }
-  ]
+  ],
+  "functions": {
+    "api/run-sql.js": {
+      "maxDuration": 60
+    }
+  }
 }

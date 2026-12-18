@@ -283,6 +283,22 @@
         .ocr-drop-label { font-size: 13px; font-weight: 700; color: #aaa; }
         #ocrPreview { max-width: 100%; max-height: 160px; border-radius: 10px; display: none; margin-top: 8px; image-orientation: from-image; }
         .ocr-drop input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+        .link-row { display: flex; gap: 6px; }
+        .link-row .import-textarea { height: auto; flex: 1; }
+        .btn-incolla { padding: 0 12px; border-radius: 12px; border: 2px solid var(--grey); background: var(--white); font-weight: 800; font-size: 12px; cursor: pointer; font-family: inherit; color: #666; flex-shrink: 0; }
+        .social-icons { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .social-pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: var(--white); color: #888; border: 1.5px solid var(--grey-light); }
+        .social-pill.on { color: #fff; border-color: transparent; }
+        .import-hint { font-size: 12px; color: #999; font-weight: 600; margin-top: 8px; line-height: 1.4; }
+        .spinner { display: inline-block; width: 14px; height: 14px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .recipe-card { position: relative; }
+        .src-badge { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+        .fonte-social { display: flex; align-items: center; gap: 10px; text-decoration: none; background: var(--white); border-radius: 14px; padding: 10px 14px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); color: var(--dark); }
+        .fonte-social .src-badge { position: static; flex-shrink: 0; }
+        .fonte-social-txt { flex: 1; font-size: 13px; font-weight: 800; }
+        .fonte-social-txt small { display: block; font-size: 11px; color: #999; font-weight: 600; }
+        .btn-import-big { width: 100%; padding: 14px; border-radius: 16px; border: none; margin-bottom: 10px; background: linear-gradient(135deg,#ff6b35,#ff2d55); color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
 
         .tab-bar {
             position: fixed; bottom: 0; left: 0; right: 0; height: 70px;
@@ -318,6 +334,7 @@
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div class="header-title">🍳 RICETTE</div>
+        <button class="btn-add-hdr" style="background:linear-gradient(135deg,#ff6b35,#ff2d55);font-size:17px" onclick="apriImportSocial()" title="Importa da social">🔗</button>
         <button class="btn-add-hdr" onclick="apriModale()">+</button>
     </div>
     <div class="search-bar">
@@ -345,6 +362,7 @@
         <div class="modal-title" id="modalTitle">Nuova ricetta</div>
 
         <div class="import-row">
+            <button class="btn-import" id="btnImportLink" onclick="toggleImport('link')">🔗 Da social</button>
             <button class="btn-import" id="btnImportTesto" onclick="toggleImport('testo')">📝 Da testo</button>
             <button class="btn-import" id="btnImportFoto" onclick="toggleImport('foto')">📷 Da foto</button>
         </div>
@@ -502,21 +520,160 @@ function toggleMic(targetId, btn) {
 }
 
 // ── Import from text/photo ────────────────────────────────────────────
+const SOCIAL = {
+    instagram: { nome: 'Instagram', col: 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)', sigla: 'IG' },
+    tiktok:    { nome: 'TikTok',    col: '#111', sigla: 'TT' },
+    youtube:   { nome: 'YouTube',   col: '#ff0000', sigla: '▶' },
+    facebook:  { nome: 'Facebook',  col: '#1877f2', sigla: 'f' },
+    pinterest: { nome: 'Pinterest', col: '#e60023', sigla: 'P' },
+    web:       { nome: 'Web',       col: '#5856d6', sigla: '🌐' },
+};
+function piattaformaDaUrl(url) {
+    let h = '';
+    try { h = new URL(url).hostname.toLowerCase(); } catch { return null; }
+    if (/instagram\.com$/.test(h) || h === 'instagr.am') return 'instagram';
+    if (/tiktok\.com$/.test(h)) return 'tiktok';
+    if (/youtube\.com$/.test(h) || h === 'youtu.be') return 'youtube';
+    if (/facebook\.com$/.test(h) || h === 'fb.watch') return 'facebook';
+    if (/pinterest\.[a-z.]+$/.test(h) || h === 'pin.it') return 'pinterest';
+    return 'web';
+}
+function estraiUrl(s) { const m = (s || '').match(/https?:\/\/[^\s"'<>]+/); return m ? m[0] : ''; }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+function srcBadge(p) { const s = SOCIAL[p]; return s ? `<span class="src-badge" style="background:${s.col}" title="${s.nome}">${s.sigla}</span>` : ''; }
+
+function apriImportSocial(url) {
+    apriModale();
+    toggleImport('link');
+    if (url) {
+        document.getElementById('importLinkInput').value = url;
+        onLinkInput();
+        analizzaLink();
+    } else {
+        setTimeout(() => document.getElementById('importLinkInput')?.focus(), 50);
+    }
+}
+
+function onLinkInput() {
+    const v = document.getElementById('importLinkInput').value.trim();
+    const p = v ? piattaformaDaUrl(estraiUrl(v) || v) : null;
+    document.querySelectorAll('#socialPills .social-pill').forEach(el => {
+        const on = el.dataset.p === p;
+        el.classList.toggle('on', on);
+        el.style.background = on ? SOCIAL[el.dataset.p].col : '';
+    });
+}
+
+async function incollaLink() {
+    try {
+        const t = await navigator.clipboard.readText();
+        const u = estraiUrl(t);
+        if (!u) { toast('Nessun link negli appunti'); return; }
+        document.getElementById('importLinkInput').value = u;
+        onLinkInput();
+        analizzaLink();
+    } catch { toast('Incolla manualmente il link'); document.getElementById('importLinkInput').focus(); }
+}
+
+async function chiamaImport(payload) {
+    const r = await fetch('/api/run-sql?action=importa-ricetta', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, email: userEmail }),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+}
+
+function applicaRicettaAI(ric) {
+    popolaForm({
+        titolo: ric.titolo,
+        categoria: ric.categoria,
+        porzioni: ric.porzioni,
+        tempo: ric.tempo_min,
+        ingredienti: (ric.ingredienti || []).map(i => ({ nome: i.nome || '', quantita: i.quantita != null ? String(i.quantita) : '', unita: UNITA.includes(i.unita) ? i.unita : '' })),
+        procedura: Array.isArray(ric.procedura) ? ric.procedura.join('\n') : (ric.procedura || ''),
+    });
+    if (ric.note) document.getElementById('fNote').value = ric.note;
+}
+
+async function analizzaLink() {
+    const raw = document.getElementById('importLinkInput').value.trim();
+    const url = estraiUrl(raw) || (/^[\w.-]+\.[a-z]{2,}\//i.test(raw) ? 'https://' + raw : '');
+    if (!url) { toast('Inserisci un link valido'); return; }
+    const btn = document.getElementById('btnAnalizzaLink');
+    const status = document.getElementById('parseStatus');
+    const p = piattaformaDaUrl(url);
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span>Leggo ${SOCIAL[p]?.nome || 'il link'}…`;
+    status.style.display = 'none';
+    try {
+        const res = await chiamaImport({ url });
+        document.getElementById('fFonte').value = res.fonte || url;
+        if (res.media && !pendingMediaFile) {
+            currentMediaUrl = res.media.url; currentMediaPath = res.media.path;
+            mostraMediaEsistente(res.media.url, 'foto');
+        }
+        if (res.ricetta && res.ricetta.trovata !== false) {
+            applicaRicettaAI(res.ricetta);
+            toggleImport('link');
+            toast('✓ Ricetta importata! Controlla e salva.');
+            return;
+        }
+        // Nessuna ricetta riconosciuta: lascio il testo letto da correggere/integrare a mano
+        const testo = res.testoGrezzo || '';
+        mostraPannelloTesto(testo,
+            testo.length > 40
+                ? (res.ricetta?.trovata === false ? '⚠️ Nel post non ho trovato una ricetta completa. Integra il testo (es. copia la didascalia) e riprova.' : '✏️ Controlla il testo letto dal post')
+                : `⚠️ ${SOCIAL[p]?.nome || 'Il sito'} non mi lascia leggere il post. Apri il post, copia la didascalia e incollala qui.`);
+    } catch (e) {
+        mostraPannelloTesto('', '⚠️ Errore di connessione. Puoi incollare la didascalia qui sotto.');
+    } finally {
+        const b = document.getElementById('btnAnalizzaLink');
+        if (b) { b.disabled = false; b.textContent = '✨ Importa ricetta'; }
+    }
+}
+
+function mostraPannelloTesto(testo, titolo) {
+    importMode = 'testo';
+    ['Link','Testo','Foto'].forEach(k => document.getElementById('btnImport' + k).classList.toggle('active', k === 'Testo'));
+    const panel = document.getElementById('importPanel');
+    panel.innerHTML = `
+        <div class="import-panel-label">${titolo}</div>
+        <textarea class="import-textarea" id="importTestoArea" style="height:180px" placeholder="Incolla qui la didascalia o il testo della ricetta…">${esc(testo)}</textarea>
+        <button class="btn-analizza" id="btnAnalizzaTesto" onclick="analizzaTesto()">✨ Compila i campi</button>
+        <div class="parse-status" id="parseStatus" style="display:none"></div>`;
+    panel.classList.add('open');
+}
+
 function toggleImport(mode) {
     const panel = document.getElementById('importPanel');
+    const btnL = document.getElementById('btnImportLink');
     const btnT = document.getElementById('btnImportTesto');
     const btnF = document.getElementById('btnImportFoto');
     if (importMode === mode) {
         importMode = null;
         panel.classList.remove('open');
+        btnL.classList.remove('active');
         btnT.classList.remove('active');
         btnF.classList.remove('active');
         return;
     }
     importMode = mode;
+    btnL.classList.toggle('active', mode === 'link');
     btnT.classList.toggle('active', mode === 'testo');
     btnF.classList.toggle('active', mode === 'foto');
-    if (mode === 'testo') {
+    if (mode === 'link') {
+        panel.innerHTML = `
+            <div class="import-panel-label">Incolla il link del post o del video</div>
+            <div class="link-row">
+                <input class="import-textarea" id="importLinkInput" type="url" inputmode="url" placeholder="https://www.instagram.com/reel/…" oninput="onLinkInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();analizzaLink()}">
+                <button class="btn-incolla" type="button" onclick="incollaLink()">📋 Incolla</button>
+            </div>
+            <div class="social-icons" id="socialPills">${Object.entries(SOCIAL).map(([k, s]) => `<span class="social-pill" data-p="${k}">${s.nome}</span>`).join('')}</div>
+            <button class="btn-analizza" id="btnAnalizzaLink" onclick="analizzaLink()">✨ Importa ricetta</button>
+            <div class="parse-status" id="parseStatus" style="display:none"></div>
+            <div class="import-hint">L'AI legge didascalia, descrizione o pagina e compila ingredienti e passaggi. Su Android puoi anche usare <b>Condividi → Listando</b> direttamente dall'app social.</div>`;
+    } else if (mode === 'testo') {
         panel.innerHTML = `
             <div class="import-panel-label">Incolla il testo della ricetta</div>
             <textarea class="import-textarea" id="importTestoArea" placeholder="Incolla qui la ricetta…"></textarea>
@@ -566,12 +723,22 @@ async function _orientedBlob(file) {
     }
 }
 
-function analizzaTesto() {
+async function analizzaTesto() {
     const testo = document.getElementById('importTestoArea')?.value?.trim();
     if (!testo) { toast('Incolla prima del testo'); return; }
-    const dati = parseRicettaDaTesto(testo);
-    popolaForm(dati);
-    toggleImport(importMode);
+    // Se è solo un link, passa all'import da social
+    const soloUrl = estraiUrl(testo);
+    if (soloUrl && soloUrl === testo) { toggleImport('link'); document.getElementById('importLinkInput').value = soloUrl; onLinkInput(); return analizzaLink(); }
+    const btn = document.getElementById('btnAnalizzaTesto') || document.querySelector('#importPanel .btn-analizza');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Analizzo…'; }
+    let ok = false;
+    try {
+        const res = await chiamaImport({ testo });
+        if (res.ricetta && res.ricetta.trovata !== false) { applicaRicettaAI(res.ricetta); ok = true; }
+    } catch (_) {}
+    if (!ok) popolaForm(parseRicettaDaTesto(testo));
+    importMode = 'testo';
+    toggleImport('testo');
     toast('✓ Campi compilati! Controlla e aggiusta.');
 }
 
@@ -695,7 +862,7 @@ function render() {
     const q = document.getElementById('searchInput').value.toLowerCase();
     const list = ricette.filter(r => {
         if (catAttiva !== 'Tutte' && r.categoria !== catAttiva) return false;
-        if (q && !r.titolo.toLowerCase().includes(q)) return false;
+        if (q && !r.titolo.toLowerCase().includes(q) && !(Array.isArray(r.ingredienti) && r.ingredienti.some(i => (i.nome || '').toLowerCase().includes(q)))) return false;
         return true;
     });
     const grid = document.getElementById('recipeGrid');
@@ -710,11 +877,12 @@ function render() {
                 ? `<video class="recipe-thumb" src="${r.media_url}" muted playsinline preload="metadata"></video>`
                 : `<img class="recipe-thumb" src="${r.media_url}" loading="lazy">`)
             : `<div class="recipe-thumb-placeholder">${emoji}</div>`;
+        const piat = r.fonte && /^https?:/.test(r.fonte) ? piattaformaDaUrl(r.fonte) : null;
         return `<div class="recipe-card" onclick="apriDettaglio(${r.id})">
-            ${thumb}
+            ${thumb}${piat && piat !== 'web' ? srcBadge(piat) : ''}
             <div class="recipe-body">
                 <div class="recipe-cat-badge" style="background:${col}22;color:${col}">${emoji} ${r.categoria||'Altro'}</div>
-                <div class="recipe-title">${r.titolo}</div>
+                <div class="recipe-title">${esc(r.titolo)}</div>
                 ${meta ? `<div class="recipe-meta-row">${meta.split(' · ').map(m=>`<span class="recipe-meta-item">${m}</span>`).join('')}</div>` : ''}
             </div>
         </div>`;
@@ -742,7 +910,7 @@ function ingRigaHtml(i, j, fattore) {
     const qtaHtml = [qtaScalata, i.unita].filter(Boolean).join(' ');
     return `<div class="ingredient-row">
         <div class="ing-qty${hasQta ? ' ing-qty-editable' : ''}" ${hasQta ? `onclick="editIngQty(${j},this)"` : ''}>${qtaHtml}</div>
-        <div class="ing-nome">${cap(i.nome)}</div>
+        <div class="ing-nome">${esc(cap(i.nome))}</div>
     </div>`;
 }
 
@@ -832,8 +1000,15 @@ function apriDettaglio(id) {
 
     let fonteHtml = '';
     if (r.fonte) {
-        const isUrl = r.fonte.startsWith('http');
-        fonteHtml = `<div class="fonte-box">📌 ${isUrl ? `<a href="${r.fonte}" target="_blank" rel="noopener">${r.fonte}</a>` : r.fonte}</div>`;
+        const isUrl = /^https?:\/\//.test(r.fonte);
+        if (isUrl) {
+            const p = piattaformaDaUrl(r.fonte);
+            let host = ''; try { host = new URL(r.fonte).hostname.replace(/^www\./, ''); } catch {}
+            const azione = ['instagram','tiktok','youtube','facebook'].includes(p) ? 'Guarda il video originale' : 'Apri la ricetta originale';
+            fonteHtml = `<a class="fonte-social" href="${esc(r.fonte)}" target="_blank" rel="noopener">${srcBadge(p)}<span class="fonte-social-txt">${azione}<small>${esc(p === 'web' ? host : SOCIAL[p].nome)}</small></span><span style="color:#bbb;font-weight:900">↗</span></a>`;
+        } else {
+            fonteHtml = `<div class="fonte-box">📌 ${esc(r.fonte)}</div>`;
+        }
     }
 
     const ingHtml = renderIngHtml(ings, 1);
@@ -843,13 +1018,13 @@ function apriDettaglio(id) {
         const steps = r.procedura.split('\n').filter(s => s.trim());
         procHtml = `<div class="section-label">Procedura</div>`;
         if (steps.length > 1) {
-            procHtml += steps.map((s, i) => `<div class="step-block"><div class="step-num">${i+1}</div><div class="step-text">${s.trim()}</div></div>`).join('');
+            procHtml += steps.map((s, i) => `<div class="step-block"><div class="step-num">${i+1}</div><div class="step-text">${esc(s.trim())}</div></div>`).join('');
         } else {
-            procHtml += `<p class="procedura-plain">${r.procedura}</p>`;
+            procHtml += `<p class="procedura-plain">${esc(r.procedura)}</p>`;
         }
     }
 
-    const noteHtml = r.note ? `<div class="note-box">💡 ${r.note}</div>` : '';
+    const noteHtml = r.note ? `<div class="note-box">💡 ${esc(r.note)}</div>` : '';
     const spesaHtml = ings.length ? `<button class="btn-spesa" onclick="aggiungiAllaSpesa(${id})">🛒 Aggiungi ingredienti alla spesa</button>` : '';
 
     document.getElementById('detailHeaderTitle').textContent = r.titolo;
@@ -861,7 +1036,7 @@ function apriDettaglio(id) {
                 <span style="font-size:11px;font-weight:800;color:${col};text-transform:uppercase;letter-spacing:0.5px">${r.categoria||'Altro'}</span>
                 <span class="detail-cat-edit-icon">✏️</span>
             </div>
-            <div class="detail-title">${r.titolo}</div>
+            <div class="detail-title">${esc(r.titolo)}</div>
             ${metaHtml}${fonteHtml}${ingHtml}${procHtml}${noteHtml}${spesaHtml}
             <div class="detail-actions">
                 <button class="btn-detail-action btn-detail-edit" onclick="apriModifica(${id})">✏️ Modifica</button>
@@ -985,6 +1160,7 @@ function resetModal() {
     resetMediaUI();
     importMode = null; ocrFile = null;
     document.getElementById('importPanel').classList.remove('open');
+    document.getElementById('btnImportLink').classList.remove('active');
     document.getElementById('btnImportTesto').classList.remove('active');
     document.getElementById('btnImportFoto').classList.remove('active');
 }
@@ -1086,8 +1262,8 @@ function aggiungiRigaIng(ing = {}) {
     div.className = 'ing-row-edit';
     const opts = UNITA.map(u => `<option value="${u}"${u===(ing.unita||'')?'  selected':''}>${u||'—'}</option>`).join('');
     div.innerHTML = `
-        <input class="ing-input-nome" type="text" placeholder="Ingrediente" value="${ing.nome||''}">
-        <input class="ing-input-qty" type="text" placeholder="Qty" value="${ing.quantita||''}">
+        <input class="ing-input-nome" type="text" placeholder="Ingrediente" value="${esc(ing.nome||'')}">
+        <input class="ing-input-qty" type="text" placeholder="Qty" value="${esc(ing.quantita||'')}">
         <select class="ing-select-unit">${opts}</select>
         <button class="btn-del-ing" type="button" onclick="this.parentElement.remove()">✕</button>`;
     document.getElementById('ingList').appendChild(div);
@@ -1177,6 +1353,14 @@ function toast(msg) {
 }
 
 carica().then(() => {
+    // Share target (Condividi → Listando) o link diretto ricette.html?import=<url>
+    const qs = new URLSearchParams(location.search);
+    const shared = qs.get('import') || estraiUrl([qs.get('url'), qs.get('text'), qs.get('title')].filter(Boolean).join(' '));
+    if (shared && /^https?:/.test(shared)) {
+        history.replaceState(null, '', location.pathname);
+        apriImportSocial(shared);
+        return;
+    }
     const savedRicId = parseInt(sessionStorage.getItem('ric_id'));
     if (savedRicId && ricette.find(r => r.id === savedRicId)) apriDettaglio(savedRicId);
 });

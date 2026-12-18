@@ -559,6 +559,257 @@ async function handleAnalizzaDocumento(req, res) {
     }
 }
 
+// ── Import ricette da social / link ─────────────────────────────────────
+const UA_BROWSER = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const UA_BOT = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
+
+function rilevaPiattaforma(url) {
+    const h = (() => { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } })();
+    if (/instagram\.com$/.test(h) || h === 'instagr.am') return 'instagram';
+    if (/tiktok\.com$/.test(h)) return 'tiktok';
+    if (/youtube\.com$/.test(h) || h === 'youtu.be') return 'youtube';
+    if (/facebook\.com$/.test(h) || h === 'fb.watch') return 'facebook';
+    if (/pinterest\.[a-z.]+$/.test(h) || h === 'pin.it') return 'pinterest';
+    return 'web';
+}
+
+function decodeEntities(s) {
+    return (s || '')
+        .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+        .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+        .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+}
+
+function metaTag(html, prop) {
+    const re1 = new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=["']([^"']*)["']`, 'i');
+    const re2 = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${prop}["']`, 'i');
+    const m = html.match(re1) || html.match(re2);
+    return m ? decodeEntities(m[1]) : '';
+}
+
+function htmlToText(s) {
+    return decodeEntities((s || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ''))
+        .replace(/\n{3,}/g, '\n\n').trim();
+}
+
+async function fetchText(url, ua = UA_BROWSER, timeout = 12000) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeout);
+    try {
+        const r = await fetch(url, { headers: { 'User-Agent': ua, 'Accept-Language': 'it-IT,it;q=0.9,en;q=0.8', 'Accept': 'text/html,application/json;q=0.9,*/*;q=0.8' }, redirect: 'follow', signal: ctrl.signal });
+        return { ok: r.ok, status: r.status, url: r.url, text: await r.text() };
+    } catch (e) {
+        return { ok: false, status: 0, url, text: '' };
+    } finally { clearTimeout(t); }
+}
+
+function findRecipeLd(html) {
+    const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    let m;
+    const visit = node => {
+        if (!node || typeof node !== 'object') return null;
+        if (Array.isArray(node)) { for (const n of node) { const f = visit(n); if (f) return f; } return null; }
+        const t = node['@type'];
+        if (t === 'Recipe' || (Array.isArray(t) && t.includes('Recipe'))) return node;
+        if (node['@graph']) return visit(node['@graph']);
+        return null;
+    };
+    while ((m = re.exec(html)) !== null) {
+        try { const f = visit(JSON.parse(m[1].trim())); if (f) return f; } catch {}
+    }
+    return null;
+}
+
+function ldToText(ld) {
+    const img = Array.isArray(ld.image) ? ld.image[0] : ld.image;
+    const steps = [];
+    const walk = s => {
+        if (!s) return;
+        if (typeof s === 'string') steps.push(htmlToText(s));
+        else if (Array.isArray(s)) s.forEach(walk);
+        else if (s.itemListElement) walk(s.itemListElement);
+        else if (s.text) steps.push(htmlToText(s.text));
+    };
+    walk(ld.recipeInstructions);
+    return {
+        testo: [
+            `Titolo: ${ld.name || ''}`,
+            ld.recipeYield ? `Porzioni: ${[].concat(ld.recipeYield).join(' ')}` : '',
+            ld.totalTime ? `Tempo totale: ${ld.totalTime}` : (ld.cookTime ? `Tempo cottura: ${ld.cookTime}` : ''),
+            ld.recipeCategory ? `Categoria: ${[].concat(ld.recipeCategory).join(', ')}` : '',
+            'Ingredienti:', ...[].concat(ld.recipeIngredient || []).map(i => '- ' + htmlToText(i)),
+            'Procedimento:', ...steps,
+        ].filter(Boolean).join('\n'),
+        immagine: typeof img === 'string' ? img : (img?.url || ''),
+        titolo: ld.name || '',
+    };
+}
+
+async function estraiDaUrl(url, piattaforma) {
+    const out = { titolo: '', testo: '', immagine: '', autore: '', urlFinale: url };
+
+    if (piattaforma === 'tiktok') {
+        const oe = await fetchText(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`);
+        try { const j = JSON.parse(oe.text); out.testo = j.title || ''; out.immagine = j.thumbnail_url || ''; out.autore = j.author_name || ''; } catch {}
+        if (!out.testo || !out.immagine) {
+            const p = await fetchText(url);
+            out.urlFinale = p.url || url;
+            const m = p.text.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+            if (m) try {
+                const it = JSON.parse(m[1])?.__DEFAULT_SCOPE__?.['webapp.video-detail']?.itemInfo?.itemStruct;
+                if (it) { out.testo = out.testo || it.desc || ''; out.immagine = out.immagine || it.video?.cover || it.video?.originCover || ''; out.autore = out.autore || it.author?.nickname || ''; }
+            } catch {}
+        }
+        return out;
+    }
+
+    if (piattaforma === 'youtube') {
+        const oe = await fetchText(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+        try { const j = JSON.parse(oe.text); out.titolo = j.title || ''; out.immagine = j.thumbnail_url || ''; out.autore = j.author_name || ''; } catch {}
+        const p = await fetchText(url);
+        const m = p.text.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+        if (m) try { out.testo = JSON.parse(`"${m[1]}"`); } catch {}
+        if (!out.testo) out.testo = metaTag(p.text, 'og:description');
+        out.immagine = out.immagine.replace('hqdefault', 'maxresdefault') || metaTag(p.text, 'og:image');
+        return out;
+    }
+
+    if (piattaforma === 'instagram') {
+        const code = (url.match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/) || [])[1];
+        const p = await fetchText(url, UA_BOT);
+        out.urlFinale = p.url || url;
+        const desc = metaTag(p.text, 'og:description') || metaTag(p.text, 'description');
+        // og:description: "123 likes, 4 comments - autore on 1 gennaio 2025: "didascalia""
+        const cm = desc.match(/:\s*["“]([\s\S]*)["”]\s*\.?\s*$/);
+        out.testo = cm ? cm[1] : desc;
+        out.titolo = metaTag(p.text, 'og:title');
+        out.immagine = metaTag(p.text, 'og:image');
+        if (code && (!out.testo || out.testo.length < 60)) {
+            const e = await fetchText(`https://www.instagram.com/p/${code}/embed/captioned/`);
+            const cap = e.text.match(/<div class="Caption">([\s\S]*?)<div class="CaptionComments">/) || e.text.match(/<div class="Caption">([\s\S]*?)<\/div>/);
+            if (cap) {
+                const t = htmlToText(cap[1].replace(/<a[^>]+class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/, ''));
+                if (t.length > out.testo.length) out.testo = t;
+            }
+            if (!out.immagine) {
+                const im = e.text.match(/<img[^>]+class="EmbeddedMediaImage"[^>]+src="([^"]+)"/);
+                if (im) out.immagine = decodeEntities(im[1]);
+            }
+        }
+        return out;
+    }
+
+    // facebook, pinterest, blog
+    const p = await fetchText(url, piattaforma === 'facebook' ? UA_BOT : UA_BROWSER);
+    out.urlFinale = p.url || url;
+    const ld = findRecipeLd(p.text);
+    if (ld) {
+        const r = ldToText(ld);
+        out.testo = r.testo; out.immagine = r.immagine; out.titolo = r.titolo;
+    }
+    out.titolo = out.titolo || metaTag(p.text, 'og:title') || (p.text.match(/<title[^>]*>([^<]*)/i) || [])[1] || '';
+    out.immagine = out.immagine || metaTag(p.text, 'og:image');
+    if (!out.testo) {
+        out.testo = metaTag(p.text, 'og:description') || metaTag(p.text, 'description');
+        // Pagine senza JSON-LD: prendo il testo visibile del corpo (troncato)
+        const body = (p.text.match(/<article[\s\S]*?<\/article>/i) || p.text.match(/<main[\s\S]*?<\/main>/i) || [''])[0]
+            .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>/gi, '');
+        const bt = htmlToText(body);
+        if (bt.length > out.testo.length) out.testo = (out.testo + '\n\n' + bt).slice(0, 12000);
+    }
+    return out;
+}
+
+const RICETTA_PROMPT = `Sei un assistente culinario. Dal contenuto fornito (didascalia di un post social, descrizione di un video o pagina web) estrai la ricetta e restituisci SOLO un oggetto JSON in italiano con questa struttura:
+{
+  "trovata": true|false,           // false se il contenuto non contiene una ricetta
+  "titolo": "nome breve della ricetta, senza emoji né hashtag",
+  "categoria": "Antipasti"|"Primi"|"Secondi"|"Contorni"|"Dolci"|"Bevande"|"Altro",
+  "porzioni": numero intero o null,
+  "tempo_min": minuti totali (numero intero) o null,
+  "ingredienti": [{"nome": "...", "quantita": "numero come stringa, es. 200 o 0.5, oppure vuoto", "unita": uno tra "", "g", "kg", "ml", "l", "n.", "q.b.", "cucchiai", "cucchiaini", "tazze", "fette", "spicchi", "rametti", "foglie"}],
+  "procedura": ["passaggio 1", "passaggio 2", ...],
+  "note": "consigli o varianti, oppure stringa vuota"
+}
+Regole: traduci in italiano se in altra lingua; converti cups/oz/lb/tbsp/tsp in unità metriche o cucchiai/cucchiaini; ignora hashtag, call-to-action e testo promozionale; per ingredienti senza quantità usa unita "q.b." solo se indicato, altrimenti vuoto; se le quantità non sono indicate ma la ricetta è riconoscibile, stima quantità ragionevoli e scrivilo nelle note.`;
+
+async function geminiRicetta(apiKey, testo, youtubeUrl) {
+    const parts = [];
+    if (youtubeUrl) parts.push({ file_data: { file_uri: youtubeUrl } });
+    parts.push({ text: RICETTA_PROMPT + '\n\nCONTENUTO:\n' + (testo || '(solo video)').slice(0, 15000) });
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+    const resp = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 4000, responseMimeType: 'application/json' } }),
+    });
+    if (!resp.ok) throw new Error('gemini ' + resp.status + ' ' + (await resp.text()).slice(0, 200));
+    const data = await resp.json();
+    const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    try { return JSON.parse(text); } catch {
+        const m = text.match(/\{[\s\S]*\}/);
+        return m ? JSON.parse(m[0]) : null;
+    }
+}
+
+async function salvaImmagine(imgUrl, email) {
+    const key = process.env.SUPABASE_SERVICE_KEY;
+    if (!imgUrl || !key || !email) return null;
+    try {
+        const r = await fetch(imgUrl, { headers: { 'User-Agent': UA_BROWSER } });
+        if (!r.ok) return null;
+        const ct = (r.headers.get('content-type') || 'image/jpeg').split(';')[0];
+        if (!ct.startsWith('image/')) return null;
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length > 8 * 1024 * 1024) return null;
+        const ext = ct.includes('png') ? 'png' : ct.includes('webp') ? 'webp' : 'jpg';
+        const path = `${email}/import_${Date.now()}.${ext}`;
+        const sb = createClient(SUPABASE_URL, key);
+        const { error } = await sb.storage.from('ricette').upload(path, buf, { contentType: ct });
+        if (error) return null;
+        const { data: { publicUrl } } = sb.storage.from('ricette').getPublicUrl(path);
+        return { url: publicUrl, path, tipo: 'foto' };
+    } catch { return null; }
+}
+
+async function handleImportaRicetta(req, res) {
+    if (req.method !== 'POST') return res.status(405).end();
+    const { url: rawUrl, testo: testoUtente, email } = req.body || {};
+    const url = (rawUrl || '').trim();
+    if (!url && !testoUtente) return res.status(400).json({ ok: false, reason: 'url_o_testo_mancante' });
+    if (url && !/^https?:\/\//i.test(url)) return res.status(400).json({ ok: false, reason: 'url_non_valido' });
+
+    const piattaforma = url ? rilevaPiattaforma(url) : 'testo';
+    let estratto = { titolo: '', testo: testoUtente || '', immagine: '', autore: '', urlFinale: url };
+    if (url) {
+        estratto = await estraiDaUrl(url, piattaforma);
+        if (testoUtente) estratto.testo = testoUtente + '\n\n' + estratto.testo;
+    }
+    const contenuto = [estratto.titolo && `Titolo del post: ${estratto.titolo}`, estratto.autore && `Autore: ${estratto.autore}`, estratto.testo].filter(Boolean).join('\n');
+
+    const apiKey = process.env.GOOGLE_AI_API_KEY;
+    let ricetta = null, aiErrore = null;
+    if (apiKey && (contenuto.trim().length > 20 || piattaforma === 'youtube')) {
+        try {
+            // Per YouTube con descrizione povera faccio "guardare" il video a Gemini
+            const ytVideo = piattaforma === 'youtube' && (estratto.testo || '').length < 300 ? url : null;
+            ricetta = await geminiRicetta(apiKey, contenuto, ytVideo);
+            if (ricetta && ricetta.trovata === false && piattaforma === 'youtube' && !ytVideo) {
+                ricetta = await geminiRicetta(apiKey, contenuto, url);
+            }
+        } catch (e) { aiErrore = e.message; }
+    }
+
+    const media = await salvaImmagine(estratto.immagine, email);
+    return res.status(200).json({
+        ok: true, piattaforma, ricetta, aiErrore,
+        testoGrezzo: contenuto.slice(0, 6000),
+        autore: estratto.autore || null,
+        fonte: url ? (['instagram', 'tiktok'].includes(piattaforma) ? (estratto.urlFinale || url).split('?')[0] : url) : null,
+        media,
+    });
+}
+
 async function handleAuthClaim(req, res) {
     const state = (req.query?.state || '').trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(state))
@@ -585,6 +836,7 @@ module.exports = async function handler(req, res) {
 
     if (req.query?.action === 'analizza-documento') return handleAnalizzaDocumento(req, res);
     if (req.query?.action === 'auth-claim') return handleAuthClaim(req, res);
+    if (req.query?.action === 'importa-ricetta') return handleImportaRicetta(req, res);
 
     if (req.query?.action === 'get-shared-songs') {
         const email = req.query.email;
