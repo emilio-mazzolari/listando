@@ -168,45 +168,55 @@
             html, body { overflow: auto; height: auto; }
             body { display: block; }
 
+            /* Home a schermo intero: 3 colonne, le righe si dividono l'altezza disponibile */
             .app {
-                height: auto;
-                min-height: 100vh;
+                height: 100vh;
                 margin-left: 240px;
                 width: auto;
                 max-width: 1600px;
-                padding: 36px 40px 60px;
+                padding: 24px 40px 20px;
                 box-sizing: border-box;
-                display: block;
+                display: flex;
+                flex-direction: column;
+                overflow-y: auto;
             }
 
             .app-title { display: none; }
             .tab-bar .tab-trova { display: flex !important; }
 
-            .top-row { display: flex; gap: 12px; align-items: stretch; margin-bottom: 18px; }
+            .top-row { display: flex; gap: 12px; align-items: stretch; margin-bottom: 14px; flex-shrink: 0; }
             .top-row #searchTrigger { margin-bottom: 0 !important; flex: 1; width: auto !important; min-width: 0; }
             .btn-trova-desk { display: flex !important; }
 
             .menu-container {
                 display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-                grid-template-rows: auto;
-                gap: 12px;
+                grid-template-columns: repeat(3, 1fr);
+                grid-auto-rows: minmax(0, 1fr);
+                gap: 8px 14px;
                 padding-bottom: 0;
+                flex: 1 1 0;
+                min-height: 360px;
             }
 
             .btn-big {
                 aspect-ratio: unset;
                 flex-direction: row;
                 justify-content: flex-start;
-                gap: 12px;
-                padding: 13px 16px;
-                font-size: 14px;
-                border-radius: 20px;
+                gap: 14px;
+                padding: 6px 20px;
+                font-size: 15px;
+                border-radius: 18px;
                 border-width: 3px;
-                min-height: 64px;
+                min-height: 0;
+                text-align: left;
+                overflow: hidden;
             }
 
             .icon-svg { width: 28px; height: 28px; flex-shrink: 0; }
+            .tabbar-spacer { display: none; }
+            .extra-row { margin-top: 14px !important; padding-top: 12px !important; flex-shrink: 0; }
+            .extra-row .btn-card-extra { flex-direction: row; min-height: 0; padding: 11px 16px; font-size: 12px; border-radius: 16px; }
+            .extra-row .btn-card-extra .icon-svg { width: 20px; height: 20px; }
 
             .tab-bar {
                 top: 0; bottom: 0; right: auto;
@@ -443,7 +453,7 @@
         </div>
 
         <!-- Sostieni + Passaparola cards -->
-        <div style="border-top:1.5px solid #e8e8e8;margin-top:20px;padding-top:16px">
+        <div class="extra-row" style="border-top:1.5px solid #e8e8e8;margin-top:20px;padding-top:16px">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                 <button class="btn-card-extra" onclick="apriSheet('donazione')" style="background:#72c2c0">
                     <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -462,7 +472,7 @@
             </div>
         </div>
 
-        <div style="padding-bottom:calc(85px + env(safe-area-inset-bottom,0px))"></div>
+        <div class="tabbar-spacer" style="padding-bottom:calc(85px + env(safe-area-inset-bottom,0px))"></div>
 
     </div>
 
