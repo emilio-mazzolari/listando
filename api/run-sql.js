@@ -823,6 +823,46 @@ async function handleImportaRicetta(req, res) {
     });
 }
 
+async function handleTrovaTelefono(req, res) {
+    if (req.method !== 'POST') return res.status(405).end();
+    const key = process.env.SUPABASE_SERVICE_KEY;
+    if (!key) return res.status(500).json({ ok: false, error: 'config' });
+    const { email, token, escludi } = req.body || {};
+    if (!email || !token) return res.status(401).json({ ok: false, error: 'Accedi di nuovo a Listando per usare questa funzione' });
+    const sb = createClient(SUPABASE_URL, key, { auth: { persistSession: false } });
+    // Solo il proprietario dell'account può far suonare i propri dispositivi
+    const { data: { user } = {}, error: authErr } = await sb.auth.getUser(token);
+    if (authErr || !user?.email || user.email.toLowerCase() !== String(email).toLowerCase())
+        return res.status(401).json({ ok: false, error: 'Sessione scaduta: esci e rientra in Listando' });
+
+    const { data: subs, error } = await sb.from('push_subscriptions').select('endpoint,p256dh,auth').ilike('email_utente', email);
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+    const targets = (subs || []).filter(s => s.endpoint !== escludi);
+    if (!targets.length) return res.json({ ok: true, sent: 0 });
+
+    const webpush = require('web-push');
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://listando.it',
+        process.env.VAPID_PUBLIC_KEY || 'BIyJ8XdT5OaVM9uGh9rgjqMzBNd9q2haLd4k_Ugq7ZvUgZrzmOFmRb8-E0-_vUGHZ1_cGxIz84hakLZJPWgxFQM',
+        process.env.VAPID_PRIVATE_KEY);
+    const payload = JSON.stringify({
+        title: '📳 Trova il mio telefono',
+        body: 'Sono qui! Tocca per far smettere di suonare.',
+        url: '/index.html?trova=1',
+        tag: 'trova-telefono',
+        vibrate: [800, 300, 800, 300, 800, 300, 800],
+    });
+    let sent = 0;
+    await Promise.all(targets.map(async s => {
+        try {
+            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60, urgency: 'high' });
+            sent++;
+        } catch (err) {
+            if (err.statusCode === 410 || err.statusCode === 404) await sb.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
+        }
+    }));
+    return res.json({ ok: true, sent });
+}
+
 async function handleAuthClaim(req, res) {
     const state = (req.query?.state || '').trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(state))
@@ -850,6 +890,7 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'analizza-documento') return handleAnalizzaDocumento(req, res);
     if (req.query?.action === 'auth-claim') return handleAuthClaim(req, res);
     if (req.query?.action === 'importa-ricetta') return handleImportaRicetta(req, res);
+    if (req.query?.action === 'trova-telefono') return handleTrovaTelefono(req, res);
 
     if (req.query?.action === 'get-shared-songs') {
         const email = req.query.email;

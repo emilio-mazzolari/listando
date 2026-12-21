@@ -1,3 +1,8 @@
+// Trova il mio telefono: ascolto attivo su tutte le pagine
+(function () {
+    if (!localStorage.getItem('userEmail') || document.querySelector('script[src*="trova.js"]')) return;
+    const s = document.createElement('script'); s.src = '/trova.js?v=1'; document.body.appendChild(s);
+})();
 (function () {
     if (!window.matchMedia('(min-width: 1024px)').matches) return;
     if (!localStorage.getItem('userEmail')) return;

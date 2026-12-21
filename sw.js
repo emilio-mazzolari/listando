@@ -1,5 +1,5 @@
-const CACHE_NAME = "lista-spesa-cache-v295";
-const API_CACHE  = "lista-spesa-api-v295";
+const CACHE_NAME = "lista-spesa-cache-v296";
+const API_CACHE  = "lista-spesa-api-v296";
 
 const FILES = [
   "/manifest.json",
@@ -25,6 +25,7 @@ const FILES = [
   "/password.html",
   "/profilo.html",
   "/ricette.html",
+  "/trova.js",
   "/risparmi.html",
   "/spesa.html",
   "/spesa_prodotti.html",
@@ -138,6 +139,8 @@ self.addEventListener("push", (event) => {
       tag: data.tag || ("listando-" + Date.now()),
       renotify: true,
       requireInteraction: true,
+      silent: false,
+      vibrate: data.vibrate || [200, 100, 200],
       data: { url: data.url || "/todo.html" },
     })
   );

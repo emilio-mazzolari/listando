@@ -43,6 +43,7 @@
             padding: max(10px, env(safe-area-inset-top, 10px)) 12px 0;
         }
 
+        .tab-bar .tab-trova { display: none !important; }
         .app-title {
             font-size: 13px;
             font-weight: 900;
@@ -177,6 +178,7 @@
             }
 
             .app-title { display: none; }
+            .tab-bar .tab-trova { display: flex !important; }
 
             .menu-container {
                 display: grid;
@@ -268,7 +270,11 @@
 <body>
 
     <div class="app">
-        <div class="app-title">LISTANDO</div>
+        <div class="app-title" style="position:relative">LISTANDO
+            <button onclick="apriTrovaTelefono()" title="Trova il mio telefono" aria-label="Trova il mio telefono" style="position:absolute;right:0;top:50%;transform:translateY(-60%);width:34px;height:34px;border-radius:11px;border:2px solid var(--grey);background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5856d6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/><path d="M3 8c-1 2.5-1 5.5 0 8"/><path d="M21 8c1 2.5 1 5.5 0 8"/></svg>
+            </button>
+        </div>
 
         <button id="searchTrigger" onclick="apriRicerca()" style="width:100%;margin-bottom:10px;padding:11px 16px;border-radius:16px;border:2px solid var(--grey);background:white;display:flex;align-items:center;gap:10px;cursor:pointer;font-family:inherit;color:#999;font-size:14px;font-weight:700;text-align:left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -771,6 +777,10 @@
                 <line x1="7" y1="7" x2="7.01" y2="7"/>
             </svg>
             PROMO
+        </button>
+        <button class="tab-item tab-trova" onclick="apriTrovaTelefono()" style="background:none;border:none;cursor:pointer;">
+            <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/><path d="M3 8c-1 2.5-1 5.5 0 8"/><path d="M21 8c1 2.5 1 5.5 0 8"/></svg>
+            TROVA TELEFONO
         </button>
         <button class="tab-item" id="btnImpostazioni" onclick="apriImpostazioni()" style="background:none;border:none;cursor:pointer;">
             <svg class="icon-tab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1800,3 +1810,4 @@ function _bdCoriandoli(card) {
     else if (open === 'impostazioni') apriImpostazioni();
 })();
 </script>
+<script src="/trova.js?v=1"></script>
