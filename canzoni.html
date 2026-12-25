@@ -816,7 +816,7 @@
 <!-- Pannello coreografia -->
 <div class="coreo-overlay" id="coreoPanel">
     <div class="coreo-header">
-        <button class="btn-coreo-close" onclick="chiudiCoreo()" title="Chiudi coreografia">✕</button>
+        <button class="btn-coreo-close" onclick="chiudiCoreo(false)" title="Chiudi coreografia">✕</button>
         <div class="coreo-header-info">
             <div class="coreo-header-label">Coreografia</div>
             <div class="coreo-header-title" id="coreoSongTitle"></div>
@@ -2769,7 +2769,8 @@ function apriCoreo(songId) {
     document.getElementById('coreoSongTitle').textContent = song.titolo || '';
     let raw = song.coreo;
     if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch(e) { raw = null; } }
-    coreoData = (raw && raw.sheets) ? raw : { sheets: [] };
+    // copia: "esci senza salvare" non deve lasciare modifiche nella canzone in memoria
+    coreoData = (raw && raw.sheets) ? JSON.parse(JSON.stringify(raw)) : { sheets: [] };
     coreoSheetIdx = 0;
     renderCoreoTabs();
     coreoData.sheets.forEach(sh => ricalcolaTempi(sh));
@@ -2787,6 +2788,7 @@ function apriCoreo(songId) {
     });
     const badge = document.getElementById('coreoReadOnlyBadge');
     if (badge) badge.style.display = ro ? '' : 'none';
+    _coreoSnapshot = coreoFingerprint();
     document.getElementById('coreoPanel').classList.add('open');
     const cp = document.getElementById('coreoPlayer');
     if (cp) {
@@ -2805,9 +2807,57 @@ function apriCoreo(songId) {
     }
 }
 
-function chiudiCoreo() {
+let _coreoSnapshot = null;
+function coreoFingerprint() {
+    if (!coreoData) return null;
+    coreoData.sheets.forEach(sh => { ensureCols(sh); ricalcolaTempi(sh); });
+    return JSON.stringify(coreoData);
+}
+function coreoHaModifiche() {
+    if (coreoReadOnly || !coreoData || _coreoSnapshot === null) return false;
+    return coreoFingerprint() !== _coreoSnapshot;
+}
+
+function chiudiCoreo(forza) {
+    // blur committa la cella in modifica prima del confronto
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (!forza && coreoHaModifiche()) { apriCoreoEsci(); return; }
+    _coreoSnapshot = null;
     document.getElementById('coreoPanel').classList.remove('open');
 }
+
+function apriCoreoEsci() {
+    let ov = document.getElementById('coreoEsciModal');
+    if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'coreoEsciModal';
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px';
+        ov.innerHTML = `<div style="background:#fff;border-radius:22px;padding:24px 22px 18px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit;text-align:center">
+            <div style="font-size:34px;margin-bottom:6px">💾</div>
+            <div style="font-size:17px;font-weight:900;margin-bottom:6px">Salvare le modifiche?</div>
+            <div style="font-size:13px;color:#777;font-weight:600;margin-bottom:18px">Hai modificato la coreografia senza salvare.</div>
+            <button id="ceSalva" style="width:100%;padding:13px;border-radius:14px;border:none;background:#3cb371;color:#fff;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:8px">💾 Salva ed esci</button>
+            <button id="ceEsci" style="width:100%;padding:12px;border-radius:14px;border:2px solid #f3c1c1;background:#fff;color:#d9534f;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:6px">Esci senza salvare</button>
+            <button id="ceAnnulla" style="width:100%;padding:10px;border:none;background:none;color:#999;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit">Annulla</button>
+        </div>`;
+        document.body.appendChild(ov);
+        ov.addEventListener('click', e => { if (e.target === ov) ov.style.display = 'none'; });
+        ov.querySelector('#ceAnnulla').onclick = () => { ov.style.display = 'none'; };
+        ov.querySelector('#ceEsci').onclick = () => { ov.style.display = 'none'; chiudiCoreo(true); };
+        ov.querySelector('#ceSalva').onclick = async () => {
+            ov.style.display = 'none';
+            const ok = await salvaCoreo();
+            if (ok) chiudiCoreo(true);
+        };
+    }
+    ov.style.display = 'flex';
+}
+
+window.addEventListener('beforeunload', e => {
+    if (document.getElementById('coreoPanel')?.classList.contains('open') && coreoHaModifiche()) {
+        e.preventDefault(); e.returnValue = '';
+    }
+});
 
 function renderCoreoTabs() {
     const el = document.getElementById('coreoTabs');
@@ -3559,7 +3609,8 @@ function parseExcelToCoreo(wb) {
 }
 
 async function salvaCoreo() {
-    if (!coreoSongId || !coreoData) return;
+    if (!coreoSongId || !coreoData) return false;
+    let ok = false;
     // Ricalcola ⏱ su tutti i fogli prima di salvare
     coreoData.sheets.forEach(sh => ricalcolaTempi(sh));
     renderCoreoContent();
@@ -3574,6 +3625,8 @@ async function salvaCoreo() {
         const data = await res.json();
         if (res.ok && data.ok !== false) {
             toast('✓ Coreografia salvata');
+            ok = true;
+            _coreoSnapshot = JSON.stringify(coreoData);
             const song = findSong(coreoSongId);
             if (song) { song.coreo = coreoData; renderSongList('allSongsList', getFilteredSongs()); }
         } else {
@@ -3581,6 +3634,7 @@ async function salvaCoreo() {
         }
     } catch(e) { toast('Errore: ' + e.message); }
     btn.disabled = false; btn.textContent = '💾 SALVA';
+    return ok;
 }
 
 function coreoTogglePlay() {
