@@ -230,7 +230,9 @@ function puntiLive(chiedi, tOk, aOk, presto) {
 function valutaLive(pub, priv, r) {
     const c = pub.cfg;
     const tOk = c.chiedi === 'artista' ? null : simile(r.t, [priv.cur.titolo]);
-    const aOk = c.chiedi === 'titolo' ? null : !!priv.cur.artista && simile(r.a, [priv.cur.artista]);
+    // per l'artista basta anche solo il nome o il cognome (es. "Vasco" per Vasco Rossi)
+    const na = DATI.norma(r.a), nb = DATI.norma(priv.cur.artista);
+    const aOk = c.chiedi === 'titolo' ? null : !!priv.cur.artista && (simile(r.a, [priv.cur.artista]) || (na.length >= 4 && nb.includes(na)));
     const presto = r.at - pub.T.q0 <= 10000;
     return { tOk, aOk, presto, pts: puntiLive(c.chiedi, tOk, aOk, presto) };
 }
