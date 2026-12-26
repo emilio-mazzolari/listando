@@ -217,8 +217,7 @@ function maggioranza(prop) {
 }
 function rispostaDi(pub, priv, e) {
     if (priv.risp[e]) return priv.risp[e];
-    // squadra senza conferma del capitano: vale la proposta più votata dai compagni
-    if (e[0] === 't' && aSquadre(pub) && priv.prop[e]) { const m = maggioranza(priv.prop[e]); if (m) return Object.assign({ at: pub.T.end, auto: true }, m); }
+    // vale solo la risposta confermata: nessuna risposta data in automatico al posto dei giocatori
     return null;
 }
 // titolo 100, artista 50, +50 se tutto ciò che è chiesto è giusto nei primi 10 secondi

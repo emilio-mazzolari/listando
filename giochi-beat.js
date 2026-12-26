@@ -125,6 +125,7 @@ xRegistra({
             return;
         }
         X.stato.sel = {}; X.stato.inviata = null;
+        X.stato.cambioAt = Date.now();
         if (p.stato === 'rivela' && p.esito) {
             const io = xMiaEnt(p);
             const r = p.esito.res ? p.esito.res[io] : null;
@@ -175,6 +176,8 @@ function bbTesta(p) {
     const prova = p.stato === 'q' || p.stato === 'rivela' ? ` · ${p.ii + 1}/${p.ni}` : '';
     return `<div class="bb-testa"><span>${n} · ${m.t}${prova}</span>${io && p.scores[io] != null ? `<b>${p.scores[io]} pt</b>` : ''}</div>`;
 }
+// un tocco arrivato subito dopo il cambio di schermata era destinato alla schermata precedente: si ignora
+const bbAppena = () => Date.now() - (X.stato.cambioAt || 0) < 800;
 const bbSelez = () => X.stato.sel || (X.stato.sel = {});
 const bbK = v => `k:'${v.k || ''}'`;
 
@@ -233,6 +236,7 @@ function bbQuiz(p, v) {
     return h + bbProposte(v) + bbStatoRisposte(p);
 }
 async function bbRispQuiz(i) {
+    if (bbAppena()) return;
     if (X.pending) return;
     const p = X.pub, r = bbRuolo(p);
     X.pending = true; bbSelez().q = i;
@@ -272,6 +276,7 @@ function bbLive(p, v) {
     return h + bbProposte(v) + bbStatoRisposte(p);
 }
 async function bbBrano() {
+    if (bbAppena()) return;
     if (X.pending) return;
     const t = (document.getElementById('bbLT') || {}).value || '', a = (document.getElementById('bbLA') || {}).value || '';
     if (!t.trim()) { X.msg = 'Scrivi il titolo della canzone'; xRender(); return; }
@@ -280,6 +285,7 @@ async function bbBrano() {
     X.pending = false;
 }
 async function bbRispLive() {
+    if (bbAppena()) return;
     if (X.pending) return;
     const it = X.pub.item;
     const t = (document.getElementById('bbT') || {}).value || '', a = (document.getElementById('bbA') || {}).value || '';
@@ -330,6 +336,7 @@ function bbMima(p, v) {
     return h;
 }
 async function bbRispMima(i) {
+    if (bbAppena()) return;
     if (X.pending) return;
     const dati = { k: X.v.k };
     if (i == null) { const t = (document.getElementById('bbM') || {}).value || ''; if (!t.trim()) return; dati.testo = t; } else dati.s = i;
@@ -363,6 +370,7 @@ function bbParola(p, v) {
     return h;
 }
 async function bbBuzz(btn) {
+    if (bbAppena()) return;
     if (X.pending) return;
     X.pending = true;
     if (btn) btn.classList.add('premuto');
@@ -372,6 +380,7 @@ async function bbBuzz(btn) {
     if (j.ok && j.esito) { X.msg = j.esito.pos === 1 ? '🔔 Primo! Tocca a te' : `🔔 Sei ${j.esito.pos}° in coda`; xRender(); setTimeout(() => { if (X.msg.startsWith('🔔')) { X.msg = ''; xRender(); } }, 2500); }
 }
 async function bbRispParola(i) {
+    if (bbAppena()) return;
     if (X.pending) return;
     const dati = { k: X.v.k };
     if (i == null) { const t = (document.getElementById('bbP') || {}).value || ''; if (!t.trim()) return; dati.testo = t; } else dati.s = i;
