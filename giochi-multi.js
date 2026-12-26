@@ -1011,7 +1011,7 @@ registraGioco({
                 if (s.phase !== 'answer' || !mioTeam) return false;
                 const v = String(a.text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
                 if (!v) { ctx.rifiuta(a.from, 'Scrivi una risposta'); return false; }
-                s.answers[a.from] = v; this.forse(s); return true;
+                s.answers[a.from] = v.toLocaleUpperCase('it-IT'); this.forse(s); return true;
             }
             case 'unanswer':
                 if (s.phase !== 'answer' || !mioTeam) return false;
@@ -1071,7 +1071,7 @@ registraGioco({
             if (!mio) body = `<div class="box center"><div class="hint">La squadra ${esc(t.name)} sta scrivendo…</div><div class="who" style="font-size:22px">${fatti}/${r.length}</div><div class="hint">Le risposte appariranno tutte insieme</div></div>`;
             else if (s.answers[io] != null) body = `<div class="box center"><div class="hint">La tua risposta</div><div class="who" style="font-size:26px">${esc(s.answers[io])}</div><div class="hint">Aspettiamo i compagni: <b>${fatti}/${r.length}</b></div><button class="link-btn" onclick="gAction('unanswer')">✏️ Cambia risposta</button></div>`;
             else body = `<div class="box"><div class="lbl">Pensa come i tuoi compagni!</div>
-                <input class="inp" id="uniAns" data-keep="uni${s.revId}" maxlength="40" placeholder="La tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('answer',{text:gInputVal('uniAns')})">
+                <input class="inp upper" autocapitalize="characters" id="uniAns" data-keep="uni${s.revId}" maxlength="40" placeholder="La tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('answer',{text:gInputVal('uniAns')})">
                 <button class="big-btn" style="margin-top:10px" onclick="gAction('answer',{text:gInputVal('uniAns')})">Invia</button>
                 <div class="hint center" style="margin-top:8px">Hanno risposto: ${fatti}/${r.length} · niente suggerimenti! 🤫</div></div>`;
             return head + this.scala(s) + carta + body +
@@ -1093,7 +1093,7 @@ registraGioco({
                     : `<div class="hint center">La squadra ${esc(t.name)} decide se incassare o rischiare…</div>`;
             } else if (s.esito === 'ko') {
                 esito = `<div class="result-banner" style="background:var(--ko)"><div class="rt">💥 Stonati!</div><div class="rw">${s.pending ? `Persi ${s.pending} punti della serie` : 'Nessun punto questa volta'}</div></div>`;
-                azioni = (mio || ctx.isArb) ? `<button class="big-btn" onclick="gAction('next')">Passa il turno →</button><div class="center"><button class="link-btn" onclick="gAction('accept')">Ma erano uguali! (sinonimi, plurali…)</button></div>` : `<div class="hint center">In attesa della squadra ${esc(t.name)}…</div>`;
+                azioni = (mio || ctx.isArb) ? `<button class="uni-uguali" onclick="gAction('accept')"><span class="uu-ico">🤝</span><span><b>Ma erano uguali!</b><small>Sinonimi, plurali, stessa cosa: la serie continua</small></span></button><button class="big-btn" style="background:#64748b;box-shadow:none" onclick="gAction('next')">Passa il turno →</button>` : `<div class="hint center">In attesa della squadra ${esc(t.name)}…</div>`;
             } else {
                 esito = `<div class="result-banner" style="background:linear-gradient(135deg,var(--g1),var(--g2))"><div class="rt">💰 ${s.esito === 'max' ? 'Serie perfetta!' : 'Punti incassati!'}</div><div class="rw">+${s.pending} alla squadra ${esc(t.name)}</div></div>`;
                 azioni = (mio || ctx.isArb) ? `<button class="big-btn" onclick="gAction('next')">${s.nSq > 1 && t.score >= s.target ? '🏆 Vittoria!' : 'Passa il turno →'}</button>` : `<div class="hint center">In attesa della squadra ${esc(t.name)}…</div>`;

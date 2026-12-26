@@ -232,6 +232,11 @@
         .uni-answers div.ko { background: #fff1f2; border-color: #fecdd3; }
         .uni-answers b { display: block; font-size: 19px; word-break: break-word; }
         .uni-answers span { font-size: 12px; font-weight: 800; color: #999; }
+        .uni-uguali { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 16px; margin-bottom: 10px; border-radius: 20px; border: 3px solid var(--g1); background: linear-gradient(135deg, #fff7ed, #fdf2f8); color: var(--dark); font-family: inherit; cursor: pointer; box-shadow: 0 6px 18px rgba(245,158,11,.25); animation: pop .45s; }
+        .uni-uguali:active { transform: scale(.97); }
+        .uni-uguali .uu-ico { font-size: 34px; line-height: 1; }
+        .uni-uguali b { display: block; font-size: 19px; font-weight: 900; color: var(--g1); }
+        .uni-uguali small { display: block; font-size: 12.5px; font-weight: 700; color: #777; margin-top: 2px; }
         .uni-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
         .uni-choice .res-btn { padding: 16px 6px; font-size: 15px; }
         .uni-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
@@ -569,7 +574,7 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=6"></script>
+<script src="/giochi-multi.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
