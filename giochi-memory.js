@@ -1,10 +1,21 @@
 // ═════════════════════ MEMORY MATCH ═════════════════════
 // La disposizione delle carte la conosce solo il server: il telefono vede soltanto quelle scoperte.
-const MEM_GRIGLIE = { '3x4': [3, 6], '4x4': [4, 8], '4x6': [4, 12], '6x6': [6, 18] };
-const MEM_GRIGLIA_T = { '3x4': '3×4 · facile', '4x4': '4×4 · media', '4x6': '4×6 · difficile', '6x6': '6×6 · esperto' };
+const MEM_RAPIDE = [4, 6, 8, 12, 18, 24, 32, 40, 50];
+const MEM_PREV = [[0, 'No'], [3, '3 s'], [5, '5 s'], [10, '10 s'], [15, '15 s'], [20, '20 s'], [30, '30 s']];
+function memColonne(n) { return n <= 12 ? 3 : n <= 24 ? 4 : n <= 42 ? 6 : n <= 70 ? 7 : 8; }
+function memCoppie(c) { return c.coppie || { '3x4': 6, '4x4': 8, '4x6': 12, '6x6': 18 }[c.griglia] || 8; }
+// scelta del numero di coppie: − / + e scorciatoie; nella stanza passa dal server, prima di crearla resta sul telefono
+function memCoppieHtml(c, home) {
+    const v = memCoppie(c);
+    const set = n => home ? `X.cfg.coppie=${n};localStorage.setItem('cfg_memory',JSON.stringify(X.cfg));xRenderHome()` : `xCfg('coppie',${n})`;
+    return `<div class="k-set col"><span>Coppie di carte sul tavolo (da 2 a 50)</span>
+        <div class="stepper" style="margin:4px 0 8px"><button aria-label="Meno" onclick="${set(Math.max(2, v - 1))}">−</button><div class="val">${v}</div><button aria-label="Più" onclick="${set(Math.min(50, v + 1))}">+</button></div>
+        <div class="chips-wrap">${MEM_RAPIDE.map(n => `<button class="chip-cat${v === n ? ' on' : ''}" onclick="${set(n)}">${n}</button>`).join('')}</div>
+        <div class="hint" style="font-size:12px;margin-top:4px">${v * 2} carte</div></div>`;
+}
 
 function memRecord() { try { return JSON.parse(localStorage.getItem('memory_record') || '{}'); } catch (e) { return {}; } }
-function memChiaveRecord(c) { return [c.griglia, c.prev, c.soloTipo].join('-'); }
+function memChiaveRecord(c) { return [memCoppie(c), c.prev, c.soloTipo].join('-'); }
 
 xRegistra({
     id: 'memory', titolo: 'Memory Match', icona: 'memory', colori: ['#8b5cf6', '#ec4899'],
@@ -12,7 +23,7 @@ xRegistra({
     regole: `<ul class="rules">
         <li>Tocca due carte: se sono uguali restano scoperte, altrimenti si richiudono dopo un secondo.</li>
         <li><b>Memorizza!</b> All'inizio tutte le carte restano scoperte per qualche secondo: guardale bene.</li>
-        <li><b>Da solo</b>: allenamento libero o a tempo. Il gioco ricorda i tuoi record per ogni griglia.</li>
+        <li><b>Da solo</b>: allenamento libero o a tempo. Il gioco ricorda i tuoi record per ogni numero di coppie.</li>
         <li><b>Tutti contro tutti</b>: ognuno ha la stessa griglia sul suo telefono. Vince chi la completa per primo (a parità, con meno mosse).</li>
         <li><b>A punti</b>: 10 punti a coppia, più 5 per ogni coppia trovata di fila senza errori.</li>
         <li><b>A turni</b> e <b>A squadre</b>: una sola griglia per tutti. Chi trova una coppia continua, chi sbaglia passa la mano. Ogni turno dura al massimo 20 secondi.</li></ul>`,
@@ -23,13 +34,13 @@ xRegistra({
         turni: { t: 'A turni', ico: '🔄', d: 'Una griglia condivisa: si gioca uno alla volta.' },
         squadre: { t: 'A squadre', ico: '🤝', d: 'Le squadre si alternano sulla stessa griglia.' }
     },
-    cfgDefault: { modo: 'tutti', griglia: '4x4', prev: 3, cats: [], tempo: 0, round: 1, squadre: 2, maxPl: 12, soloTipo: 'pratica' },
+    cfgDefault: { modo: 'tutti', coppie: 8, prev: 3, cats: [], tempo: 0, round: 1, squadre: 2, maxPl: 12, soloTipo: 'pratica' },
     usaSquadre: c => c.modo === 'squadre',
     cfgHtml(c) {
         const cats = window.MEMORY_ARTE ? Object.entries(MEMORY_ARTE.categorie) : [];
         const parallela = ['solo', 'tutti', 'punti'].includes(c.modo);
-        return xChips('Griglia', 'griglia', Object.entries(MEM_GRIGLIA_T), c.griglia) +
-            xChips('Memorizza! (carte scoperte all\'inizio)', 'prev', [[0, 'No'], [3, '3 s'], [5, '5 s'], [10, '10 s']], c.prev) +
+        return memCoppieHtml(c) +
+            xChips('Memorizza! (carte scoperte all\'inizio)', 'prev', MEM_PREV, c.prev) +
             (c.modo === 'solo' ? xChips('Tipo di partita', 'soloTipo', [['pratica', '🧘 Allenamento libero'], ['tempo', '⏱ A tempo']], c.soloTipo) : '') +
             (parallela && (c.modo !== 'solo' || c.soloTipo === 'tempo') ? xChips('Tempo limite', 'tempo', (c.modo === 'solo' ? [] : [[0, 'Nessuno']]).concat([[60, '1 min'], [90, '1:30'], [120, '2 min'], [180, '3 min'], [300, '5 min']]), c.modo === 'solo' && !c.tempo ? 120 : c.tempo) : '') +
             `<div class="k-set col"><span>Illustrazioni</span><div class="chips-wrap">
@@ -40,15 +51,15 @@ xRegistra({
             (c.modo !== 'solo' ? xStep('Giocatori massimi', 'maxPl', 2, 12, c.maxPl) : '');
     },
     riassunto(c) {
-        return `griglia ${MEM_GRIGLIA_T[c.griglia]} · ${c.prev ? 'memorizza ' + c.prev + ' s' : 'senza anteprima'}${c.tempo ? ' · ' + xSecondi(c.tempo * 1000) + ' di tempo' : ''} · ${c.round} manche`;
+        return `${memCoppie(c)} coppie · ${c.prev ? 'memorizza ' + c.prev + ' s' : 'senza anteprima'}${c.tempo ? ' · ' + xSecondi(c.tempo * 1000) + ' di tempo' : ''} · ${c.round} manche`;
     },
     solo() {
         const r = memRecord(), k = Object.keys(r);
         if (!k.length) return '';
-        return `<div class="lbl">🏆 I tuoi record da solo</div>${k.slice(0, 8).map(x => { const [g, p, t] = x.split('-'); return `<div class="coll-riga"><b>${MEM_GRIGLIA_T[g] || g} · ${t === 'tempo' ? 'a tempo' : 'allenamento'} · memorizza ${p} s</b><span>${xDurata(r[x].t)} · ${r[x].mosse} mosse</span></div>`; }).join('')}`;
+        return `<div class="lbl">🏆 I tuoi record da solo</div>${k.slice(0, 8).map(x => { const [g, p, t] = x.split('-'); return `<div class="coll-riga"><b>${isNaN(g) ? g : g + ' coppie'} · ${t === 'tempo' ? 'a tempo' : 'allenamento'} · memorizza ${p} s</b><span>${xDurata(r[x].t)} · ${r[x].mosse} mosse</span></div>`; }).join('')}`;
     },
     homeCfg(c) {
-        return xHomeChips('Griglia', 'griglia', Object.entries(MEM_GRIGLIA_T), c.griglia) +
+        return memCoppieHtml(c, true) + xHomeChips('Memorizza!', 'prev', MEM_PREV, c.prev) +
             (c.modo === 'solo' ? xHomeChips('Tipo di partita', 'soloTipo', [['pratica', '🧘 Allenamento libero'], ['tempo', '⏱ A tempo']], c.soloTipo) : '');
     },
     async dopoCreazione() { if (X.pub && X.pub.cfg.modo === 'solo') { await xOp('ready', { v: true }); await xOp('start'); } },
@@ -112,7 +123,7 @@ function memPlay(p, v, msg) {
     if (ora < p.T.start) return memTesta(p) + xHtmlCountdown(p, `${p.coppieTot} coppie da trovare`);
     const t = v.tavolo;
     if (!t) return memTesta(p) + `<div class="box center"><div class="emoji-big">👀</div><div class="hint">Sei entrato a manche in corso: giocherai dalla prossima.</div></div>`;
-    const [col] = MEM_GRIGLIE[p.cfg.griglia];
+    const col = memColonne(p.ncarte);
     const anteprima = ora < p.T.prev;
     const condivisa = !!p.giro;
     const mia = xMiaEnt(p);
@@ -123,7 +134,7 @@ function memPlay(p, v, msg) {
     else if (condivisa) h += `<div class="mm-turno${diTurno === mia ? ' mio' : ''}">${diTurno === mia ? '👉 Tocca a te!' : '⏳ Tocca a ' + esc(xNomeEnt(p, diTurno))}<span>⏱ <b id="xTimer">${xSecondi(p.T.end - ora)}</b></span></div>`;
     else if (p.T.end) h += xHtmlTimer(p.T.end - ora);
     h += `<div class="mm-stat"><span>🃏 <b>${t.coppie}</b>/${p.coppieTot} coppie</span><span>👆 <b>${t.mosse}</b> mosse</span>${p.cfg.modo === 'punti' ? `<span>⭐ <b>${t.pts}</b>${t.combo > 1 ? ` · 🔥 x${t.combo}` : ''}</span>` : ''}${p.cfg.modo === 'solo' && !p.T.end ? `<span>⏱ <b id="memCrono">${xSecondi(Math.max(0, ora - p.T.prev))}</b></span>` : ''}</div>`;
-    h += `<div class="mm-grid g${col}" style="grid-template-columns:repeat(${col},1fr)">${t.carte.map((_, i) => memCarta(p, t, i, mioTurno)).join('')}</div>`;
+    h += `<div class="mm-grid g${col >= 6 ? 6 : col}" style="grid-template-columns:repeat(${col},1fr)">${t.carte.map((_, i) => memCarta(p, t, i, mioTurno)).join('')}</div>`;
     if (t.done != null) h += `<div class="result-banner k-win"><div class="rt">🎉 Griglia completata!</div><div class="rw">${t.mosse} mosse · ${xDurata(t.done - p.T.prev)}</div></div>${p.cfg.modo !== 'solo' ? '<div class="hint center">Aspettiamo gli altri…</div>' : ''}`;
     if (p.cfg.modo !== 'solo') h += `<div class="box" style="margin-top:10px"><div class="lbl">${condivisa ? 'Coppie trovate' : 'Gli avversari'}</div><div class="coll-stato">${Object.entries(p.prog).map(([e, s]) => `<span class="${s.done != null && s.done !== undefined ? 'ok' : ''}">${s.done != null ? '✅' : condivisa && p.giro[p.turno] === e ? '👉' : '🃏'} ${esc(xNomeEnt(p, e))} · ${s.coppie}${p.cfg.modo === 'punti' ? ' · ' + s.pts + ' pt' : ''}</span>`).join('')}</div></div>`;
     return h;
@@ -169,7 +180,7 @@ function memFinale(p, v, msg) {
             `<div class="box"><div class="lbl">Il tuo record con queste regole</div><div class="hint">${prima ? `${xDurata(prima.t)} · ${prima.mosse} mosse` : 'Questo è il primo!'}</div>
             ${r.maxCombo > 1 ? `<div class="hint">🔥 Serie migliore: ${r.maxCombo} coppie di fila</div>` : ''}</div>
             <button class="big-btn" onclick="xOp('again').then(()=>xOp('ready',{v:true})).then(()=>xOp('start'))">🔁 Gioca ancora</button>
-            <div class="center"><button class="link-btn" onclick="xOp('again')">⚙️ Cambia griglia o regole</button></div>`;
+            <div class="center"><button class="link-btn" onclick="xOp('again')">⚙️ Cambia coppie o regole</button></div>`;
     }
     const righe = (p.finale || []).map(f => ({ nome: xNomeEnt(p, f.e), pts: f.pts }));
     return memTesta(p) + `<div class="result-banner k-win"><div class="rt">🏆 ${righe[0] ? esc(righe[0].nome) : ''}</div><div class="rw">vince con ${righe[0] ? righe[0].pts : 0} punti!</div></div>` +

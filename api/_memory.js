@@ -10,13 +10,13 @@ const RIVELA_MS = 10000;
 const PARALLELE = ['solo', 'tutti', 'punti'];
 
 function pulisciCfg(c, vecchia) {
-    const v = Object.assign({ modo: 'tutti', griglia: '4x4', prev: 3, cats: [], tempo: 0, round: 1, squadre: 2, maxPl: 12, soloTipo: 'pratica' }, vecchia || {}, c || {});
+    const v = Object.assign({ modo: 'tutti', coppie: 8, prev: 3, cats: [], tempo: 0, round: 1, squadre: 2, maxPl: 12, soloTipo: 'pratica' }, vecchia || {}, c || {});
     const num = (x, a, b, d) => { x = parseInt(x, 10); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
     const modo = ['solo', 'tutti', 'punti', 'turni', 'squadre'].includes(v.modo) ? v.modo : 'tutti';
     return {
         modo,
-        griglia: GRIGLIE[v.griglia] ? v.griglia : '4x4',
-        prev: [0, 3, 5, 10].includes(+v.prev) ? +v.prev : 3,
+        coppie: num(v.coppie != null ? v.coppie : GRIGLIE[v.griglia], 2, 50, 8),
+        prev: [0, 3, 5, 10, 15, 20, 30].includes(+v.prev) ? +v.prev : 3,
         cats: Array.isArray(v.cats) ? v.cats.filter(x => CATEGORIE.includes(x)) : [],
         tempo: [0, 60, 90, 120, 180, 300].includes(+v.tempo) ? +v.tempo : 0,
         round: num(v.round, 1, 5, 1),
@@ -31,11 +31,11 @@ const entitaDi = (pub, id) => pub.cfg.modo === 'squadre' ? (squadraDi(pub, id) >
 const nomeEnt = (pub, e) => e[0] === 't' && pub.cfg.modo === 'squadre' ? 'Squadra ' + pub.teams[+e.slice(1)].name : nome(pub, e);
 
 function disposizione(cfg) {
-    const coppie = GRIGLIE[cfg.griglia];
-    const cats = cfg.cats.length ? cfg.cats : CATEGORIE;
-    const pool = [];
-    for (const c of cats) for (let i = 1; i <= PER_CAT; i++) pool.push(c + '-' + String(i).padStart(2, '0'));
-    const scelte = mescola(pool).slice(0, coppie);
+    const coppie = cfg.coppie;
+    const ids = cats => { const o = []; for (const c of cats) for (let i = 1; i <= PER_CAT; i++) o.push(c + '-' + String(i).padStart(2, '0')); return o; };
+    let scelte = mescola(ids(cfg.cats.length ? cfg.cats : CATEGORIE)).slice(0, coppie);
+    // se le categorie scelte non bastano si completano con le altre illustrazioni
+    if (scelte.length < coppie) scelte = scelte.concat(mescola(ids(CATEGORIE).filter(x => !scelte.includes(x))).slice(0, coppie - scelte.length));
     return mescola(scelte.concat(scelte));
 }
 const nuovoTavolo = lay => ({ lay, found: lay.map(() => false), open: [], miss: null, mosse: 0, err: 0, combo: 0, maxCombo: 0, pts: 0, coppie: 0, done: null });
