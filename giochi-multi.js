@@ -459,23 +459,47 @@ const INF_CAT = {
     'Feste': 'natale capodanno carnevale pasqua halloween compleanno matrimonio battesimo laurea anniversario ferragosto san-valentino torta candeline regalo coriandoli maschera fuochi-d\'artificio brindisi spumante panettone colomba presepe albero befana zucca costume festa invitati'.split(' ').map(w => w.replace(/-/g, ' ')),
     'Sport e hobby': 'calcio tennis nuoto sci yoga scacchi pesca golf boxe surf pattinaggio ciclismo pallavolo basket arrampicata equitazione danza karate bowling biliardo scherma maratona giardinaggio fotografia cucina uncinetto puzzle karaoke campeggio immersioni'.split(' ')
 };
+// Parola simile da dare all'infiltrato (parola dei civili = parola dell'infiltrato)
+const INF_SIMILI = Object.fromEntries([
+    'pizza=focaccia,lasagna=cannelloni,tiramisù=zuppa inglese,gelato=granita,sushi=sashimi,hamburger=hot dog,risotto=paella,polenta=purè,carbonara=amatriciana,panettone=pandoro,cornetto=brioche,cannolo=cassata,focaccia=pizza,arancino=supplì,minestrone=zuppa di legumi,frittata=omelette,bistecca=cotoletta,insalata=verdure grigliate,spiedino=arrosticino,crêpe=pancake,kebab=gyros,tortellini=ravioli,piadina=crescione,bruschetta=crostino,mozzarella=burrata,parmigiano=pecorino,nutella=marmellata,popcorn=patatine,ciambella=krapfen,patatine=crocchette',
+    'giraffa=zebra,pinguino=foca,delfino=balena,canguro=wallaby,elefante=rinoceronte,gufo=civetta,pappagallo=canarino,serpente=lucertola,tartaruga=lumaca,koala=bradipo,leone=tigre,zebra=asino,scoiattolo=criceto,riccio=porcospino,polpo=calamaro,squalo=orca,fenicottero=cicogna,cammello=dromedario,lupo=cane,volpe=faina,orso=cinghiale,panda=procione,ape=vespa,farfalla=falena,coccodrillo=alligatore,cavallo=asino,gatto=criceto,cane=lupo,coniglio=lepre,balena=delfino',
+    'spiaggia=piscina,ospedale=clinica,aeroporto=stazione,biblioteca=libreria,museo=galleria d\'arte,palestra=piscina,cinema=teatro,scuola=università,supermercato=mercato,stazione=porto,castello=palazzo,chiesa=cattedrale,discoteca=pub,ristorante=pizzeria,zoo=acquario,piscina=terme,stadio=palazzetto,deserto=savana,giungla=foresta,montagna=collina,farmacia=erboristeria,prigione=caserma,campeggio=ostello,banca=ufficio postale,circo=luna park,luna park=sagra,parrucchiere=barbiere,cantina=soffitta,ufficio=coworking,sottomarino=nave',
+    'ombrello=impermeabile,forbici=taglierino,chitarra=ukulele,occhiali=lenti a contatto,orologio=sveglia,valigia=zaino,candela=lampada,specchio=finestra,telecomando=joystick,cuscino=materasso,martello=cacciavite,zaino=borsa,portafoglio=borsellino,lampada=torcia,bicicletta=monopattino,forchetta=cucchiaio,pettine=spazzola,sveglia=orologio,ventilatore=condizionatore,frigorifero=congelatore,chiave=lucchetto,telescopio=binocolo,palloncino=bolla di sapone,aquilone=drone,tostapane=forno,spazzolino=filo interdentale,scopa=aspirapolvere,microfono=altoparlante,macchina fotografica=videocamera,bussola=mappa',
+    'dentista=medico,pompiere=poliziotto,astronauta=pilota,cuoco=pasticcere,pilota=hostess,maestro=professore,idraulico=elettricista,parrucchiere=estetista,giardiniere=contadino,veterinario=medico,poliziotto=carabiniere,postino=corriere,barista=cameriere,fotografo=videomaker,meccanico=carrozziere,pescatore=marinaio,pittore=scultore,sarto=stilista,chirurgo=infermiere,avvocato=giudice,giornalista=scrittore,contadino=allevatore,muratore=geometra,elettricista=idraulico,commesso=cassiere,cameriere=barista,bagnino=istruttore di nuoto,detective=spia,mago=prestigiatore,clown=giocoliere',
+    'divano=poltrona,lavatrice=lavastoviglie,frigorifero=freezer,tostapane=microonde,cuscino=coperta,tappeto=zerbino,lampadario=lampada,armadio=cassettiera,scrivania=tavolo,doccia=vasca,vasca=doccia,forno=fornello,microonde=forno,aspirapolvere=scopa,scopa=mocio,ferro da stiro=asse da stiro,tenda=tapparella,balcone=terrazzo,cantina=garage,soffitta=mansarda,camino=stufa,mensola=libreria,comodino=cassettiera,materasso=cuscino,termosifone=stufa,rubinetto=lavandino,citofono=campanello,campanello=citofono,zerbino=tappeto,lavandino=bidet',
+    'valigia=zaino,passaporto=carta d\'identità,aereo=treno,spiaggia=piscina,ombrellone=sdraio,crema solare=doposole,hotel=ostello,campeggio=camper,crociera=traghetto,montagna=collina,souvenir=cartolina,cartolina=souvenir,mappa=bussola,zaino=valigia,tenda=sacco a pelo,piscina=spiaggia,sdraio=ombrellone,costume=accappatoio,occhiali da sole=cappello,infradito=sandali,gelato=granita,tramonto=alba,escursione=passeggiata,museo=monumento,treno=autobus,biglietto=prenotazione,guida=mappa,noleggio=taxi,fotografia=video,selfie=fotografia',
+    'vulcano=geyser,cascata=fiume,foresta=bosco,deserto=savana,ghiacciaio=iceberg,arcobaleno=aurora,temporale=uragano,fulmine=tuono,nebbia=foschia,oceano=mare,scogliera=spiaggia,grotta=miniera,fiume=torrente,lago=stagno,palude=stagno,prateria=pascolo,quercia=castagno,girasole=margherita,fungo=tartufo,muschio=felce,conchiglia=sasso,sabbia=ghiaia,neve=grandine,valanga=frana,tramonto=alba,aurora=arcobaleno,luna=sole,stella=pianeta,cometa=meteorite,terremoto=tsunami',
+    'chitarra=basso,pianoforte=tastiera,batteria=tamburo,violino=viola,tromba=trombone,sassofono=clarinetto,microfono=megafono,concerto=festival,orchestra=banda,direttore=maestro,cantante=rapper,karaoke=concerto,festival=concerto,vinile=cd,cuffie=auricolari,playlist=album,ritornello=strofa,coro=orchestra,opera=musical,rock=metal,jazz=blues,rap=trap,discoteca=pub,dj=vocalist,amplificatore=cassa,palco=teatro,applauso=ovazione,ballerino=coreografo,flauto=clarinetto,arpa=lira',
+    'lavagna=lavagna interattiva,gesso=pennarello,zaino=cartella,astuccio=portapenne,quaderno=diario,matita=penna,gomma=bianchetto,righello=squadra,compasso=goniometro,calcolatrice=computer,pagella=diploma,interrogazione=esame,verifica=compito,ricreazione=merenda,campanella=sveglia,bidello=portiere,preside=direttore,stampante=scanner,fotocopiatrice=stampante,riunione=conferenza,scrivania=banco,computer=tablet,caffè=cappuccino,badge=tessera,agenda=calendario,graffetta=puntina,evidenziatore=pennarello,post it=bloc notes,calendario=agenda,stipendio=pensione',
+    'natale=capodanno,capodanno=natale,carnevale=halloween,pasqua=natale,halloween=carnevale,compleanno=onomastico,matrimonio=fidanzamento,battesimo=comunione,laurea=diploma,anniversario=compleanno,ferragosto=pasquetta,san valentino=festa della donna,torta=crostata,candeline=fuochi d\'artificio,regalo=sorpresa,coriandoli=stelle filanti,maschera=costume,fuochi d\'artificio=petardi,brindisi=cin cin,spumante=champagne,panettone=pandoro,colomba=panettone,presepe=albero di natale,albero=presepe,befana=babbo natale,zucca=fantasma,costume=maschera,festa=party,invitati=ospiti',
+    'calcio=calcetto,tennis=padel,nuoto=pallanuoto,sci=snowboard,yoga=pilates,scacchi=dama,pesca=caccia,golf=minigolf,boxe=karate,surf=windsurf,pattinaggio=hockey,ciclismo=mountain bike,pallavolo=beach volley,basket=pallamano,arrampicata=alpinismo,equitazione=rodeo,danza=ginnastica,karate=judo,bowling=biliardo,biliardo=bowling,scherma=tiro con l\'arco,maratona=corsa,giardinaggio=orto,fotografia=pittura,cucina=pasticceria,uncinetto=maglia,puzzle=cruciverba,karaoke=canto,campeggio=trekking,immersioni=snorkeling'
+].map((riga, i) => [Object.keys(INF_CAT)[i], Object.fromEntries(riga.split(',').map(c => c.split('=')))]));
+// parola simile: dalla tabella della categoria, altrimenti un'altra parola della stessa categoria
+function infSimile(cat, parola, pool) {
+    const m = INF_SIMILI[cat] && INF_SIMILI[cat][parola];
+    if (m) return m;
+    const altre = pool.filter(w => w !== parola && radice(w) !== radice(parola));
+    return altre.length ? gPick(altre) : parola;
+}
 const INF = {};
 
 registraGioco({
     id: 'infiltrato', titolo: "L'Infiltrato", emoji: '🕵️', icona: 'infiltrato', colori: ['#e11d48', '#7c3aed'], min: 3,
     sottotitolo: 'Tutti conoscono la parola segreta… tranne uno. Smascheratelo prima che capisca di cosa parlate!',
     regole: `<ul class="rules">
-        <li>Ognuno riceve sul proprio telefono la <b>parola segreta</b>. Uno di voi è l'<b>infiltrato</b>: conosce solo la categoria.</li>
+        <li>Ognuno riceve sul proprio telefono la <b>parola segreta</b>. Uno di voi è l'<b>infiltrato</b>: a seconda della modalità ha una <b>parola simile</b> (es. <i>pizza</i> → <i>focaccia</i>) per depistarvi, oppure conosce solo la categoria. In una modalità non sa nemmeno di essere l'infiltrato!</li>
         <li>A turno ognuno scrive <b>una parola</b> collegata alla parola segreta: abbastanza chiara da farsi riconoscere, ma non troppo da farla capire all'infiltrato.</li>
         <li>Dopo i giri di indizi si <b>vota</b> chi è l'infiltrato. Se nessuno ha più voti degli altri, l'infiltrato la fa franca.</li>
-        <li>Se viene scoperto, l'infiltrato ha <b>un'ultima possibilità</b>: se indovina la parola segreta vince lui!</li>
+        <li>Se viene scoperto, l'infiltrato ha <b>un'ultima possibilità</b>: se indovina la parola degli altri vince lui!</li>
         <li>Punti: vincono i civili → <b>+1</b> a ognuno (<b>+2</b> a chi ha votato l'infiltrato). Vince l'infiltrato → <b>+3</b>.</li>
     </ul>`,
-    cfgDefault: { cat: 'Misto', giri: 2, round: 5, custom: {} },
+    cfgDefault: { cat: 'Misto', giri: 2, round: 5, custom: {}, modo: 'simile' },
     cfgHtml: c => {
         const custom = c.custom || {};
         const tutte = ['Misto'].concat(Object.keys(INF_CAT), Object.keys(custom));
-        return `<div class="hint" style="margin:12px 0 8px">Categoria delle parole</div><div class="chips-wrap">${tutte.map(o => `<button class="chip-cat${c.cat === o ? ' on' : ''}" onclick='gCfgSet("cat", ${JSON.stringify(o)})'>${esc(o)}${custom[o] ? ` <span onclick='event.stopPropagation();infDelCat(${JSON.stringify(o)})' style="margin-left:4px;opacity:.6">✕</span>` : ''}</button>`).join('')}</div>
+        const modi = [['simile', '🎭 Parola simile', "l'infiltrato ha una parola simile e sa di essere l'infiltrato"], ['segreto', '🤫 Parola simile segreta', "l'infiltrato ha una parola simile ma NON sa di esserlo"], ['nessuna', '❓ Senza parola', "l'infiltrato conosce solo la categoria"]];
+        return `<div class="hint" style="margin:4px 0 8px">Modalità</div><div class="inf-modi">${modi.map(([k, t, d]) => `<button class="${(c.modo || 'simile') === k ? 'on' : ''}" onclick="gCfgSet('modo','${k}')"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+            <div class="hint" style="margin:12px 0 8px">Categoria delle parole</div><div class="chips-wrap">${tutte.map(o => `<button class="chip-cat${c.cat === o ? ' on' : ''}" onclick='gCfgSet("cat", ${JSON.stringify(o)})'>${esc(o)}${custom[o] ? ` <span onclick='event.stopPropagation();infDelCat(${JSON.stringify(o)})' style="margin-left:4px;opacity:.6">✕</span>` : ''}</button>`).join('')}</div>
             <details class="inf-new"><summary>➕ Crea una nuova categoria</summary>
                 <input class="inp" id="infCatName" maxlength="24" placeholder="Nome (es. Calciatori, Film Disney…)" autocomplete="off" style="font-size:14px;padding:10px 12px;margin-top:8px">
                 <textarea class="inp" id="infCatWords" rows="3" placeholder="Parole separate da virgola (almeno 5): Totti, Baggio, Maldini…" style="font-size:14px;padding:10px 12px;margin-top:8px;resize:vertical;font-family:inherit"></textarea>
@@ -484,8 +508,8 @@ registraGioco({
             gStepperHtml('Giri di indizi per ogni parola', 'giri', 1, 3, c.giri) +
             gStepperHtml('Numero di manche', 'round', 1, 15, c.round);
     },
-    init: c => ({ cfg: c, cat: c.cat || 'Misto', custom: c.custom || {}, giri: c.giri || 2, rounds: c.round || 5, round: 0, word: '', categoria: '', inf: '', order: [], ready: {}, clues: [], turnIdx: 0, votes: {}, accused: '', guess: '', outcome: '', usedWords: [] }),
-    riassunto: s => `Categoria <b>${esc(s.cat)}</b> · ${s.giri} giri di indizi · ${s.rounds} manche`,
+    init: c => ({ cfg: c, cat: c.cat || 'Misto', custom: c.custom || {}, modo: c.modo || 'simile', word2: '', giri: c.giri || 2, rounds: c.round || 5, round: 0, word: '', categoria: '', inf: '', order: [], ready: {}, clues: [], turnIdx: 0, votes: {}, accused: '', guess: '', outcome: '', usedWords: [] }),
+    riassunto: s => `${{ simile: '🎭 Parola simile', segreto: '🤫 Parola simile segreta', nessuna: '❓ Senza parola' }[s.modo || 'nessuna']} · categoria <b>${esc(s.cat)}</b> · ${s.giri} giri di indizi · ${s.rounds} manche`,
     progresso: s => `Manche ${s.round}/${s.rounds}`,
     start(s) { s.round = 0; s.usedWords = []; this.nuovaManche(s); },
     nuovaManche(s) {
@@ -496,6 +520,7 @@ registraGioco({
         let pool = tutte[cat].filter(w => !s.usedWords.includes(w));
         if (!pool.length) pool = tutte[cat];
         s.word = gPick(pool); s.usedWords.push(s.word); s.categoria = cat;
+        s.word2 = (s.modo === 'simile' || s.modo === 'segreto') ? infSimile(cat, s.word, tutte[cat]) : '';
         const on = gOnline(s).map(p => p.id);
         s.inf = gPick(on);
         s.order = gShuffle(on);
@@ -556,8 +581,9 @@ registraGioco({
             case 'clue': {
                 if (s.phase !== 'clues' || a.from !== this.turnoDi(s)) return false;
                 const v = String(a.text || '').trim().replace(/\s+/g, ' ');
+                const sua = a.from === s.inf && s.word2 ? s.word2 : s.word;
                 const err = !v ? 'Scrivi un indizio' : /\s/.test(v) ? 'Una sola parola!' :
-                    (radice(v) === radice(s.word) || norm(v).includes(norm(s.word))) ? '🚫 Non puoi dire la parola segreta!' :
+                    (radice(v) === radice(sua) || norm(v).includes(norm(sua))) ? '🚫 Non puoi dire la tua parola segreta!' :
                     s.clues.some(c => radice(c.text) === radice(v)) ? '⚠️ Questo indizio è già stato detto, scegline un altro' : '';
                 if (err) { ctx.rifiuta(a.from, err); return false; }
                 s.clues.push({ id: a.from, text: v.slice(0, 30).toLocaleUpperCase('it-IT'), giro: Math.floor(s.turnIdx / s.order.length) + 1 });
@@ -595,9 +621,14 @@ registraGioco({
     },
     render(s, ctx) {
         const io = ctx.me, sonoInf = s.inf === io, inGioco = s.order.includes(io);
-        const carta = () => sonoInf
-            ? `<div class="inf-card inf-bad"><div class="ic-ico">${ICO.infiltrato}</div><div class="wl">Sei l'infiltrato!</div><div class="w">???</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">Ascolta gli indizi e mimetizzati</div></div>`
-            : `<div class="inf-card"><div class="wl">La parola segreta è</div><div class="w">${esc(s.word.toUpperCase())}</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">Uno di voi non la conosce…</div></div>`;
+        const sottoCivile = s.word2 ? 'Uno di voi ha una parola simile, ma diversa…' : 'Uno di voi non la conosce…';
+        const carta = () => {
+            if (sonoInf && s.modo === 'simile') return `<div class="inf-card inf-bad"><div class="ic-ico">${ICO.infiltrato}</div><div class="wl">Sei l'infiltrato! La tua parola è</div><div class="w">${esc(s.word2.toUpperCase())}</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">Gli altri hanno una parola simile: depistali!</div></div>`;
+            if (sonoInf && s.modo === 'segreto') return `<div class="inf-card"><div class="wl">La parola segreta è</div><div class="w">${esc(s.word2.toUpperCase())}</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">${sottoCivile}</div></div>`;
+            if (sonoInf) return `<div class="inf-card inf-bad"><div class="ic-ico">${ICO.infiltrato}</div><div class="wl">Sei l'infiltrato!</div><div class="w">???</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">Ascolta gli indizi e mimetizzati</div></div>`;
+            return `<div class="inf-card"><div class="wl">La parola segreta è</div><div class="w">${esc(s.word.toUpperCase())}</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">${sottoCivile}</div></div>`;
+        };
+        const sapendo = sonoInf && s.modo !== 'segreto';
         const tieni = `onpointerdown="this.classList.add('show')" onpointerup="this.classList.remove('show')" onpointerleave="this.classList.remove('show')" onpointercancel="this.classList.remove('show')" oncontextmenu="return false"`;
         const coperta = `<div class="inf-hold" ${tieni}><div class="inf-card inf-cover"><div class="ic-ico">${ICO.eye2}</div><div class="w" style="font-size:20px">Tieni premuto per vedere</div><div class="inf-sub">Copri lo schermo agli altri!</div></div><div class="inf-real">${carta()}</div></div>`;
         const listaIndizi = () => s.clues.length ? `<div class="box"><div class="lbl">Indizi</div><div class="inf-clues">${s.clues.map(c => `<div class="inf-clue"><b>${esc(c.text)}</b><span>${esc(gNome(s, c.id))}</span></div>`).join('')}</div></div>` : '';
@@ -610,7 +641,7 @@ registraGioco({
         }
         if (s.phase === 'clues') {
             const chi = this.turnoDi(s), giro = Math.floor(s.turnIdx / s.order.length) + 1;
-            const mini = `<div class="inf-hold inf-mini" ${tieni}><div class="inf-cover-mini">👁 Tieni premuto per rivedere ${sonoInf ? 'il tuo ruolo' : 'la parola'}</div><div class="inf-real">${carta()}</div></div>`;
+            const mini = `<div class="inf-hold inf-mini" ${tieni}><div class="inf-cover-mini">👁 Tieni premuto per rivedere ${sapendo ? 'il tuo ruolo' : 'la parola'}</div><div class="inf-real">${carta()}</div></div>`;
             const ordine = `<div class="inf-order">${s.order.map((id, i) => `<span class="${id === chi ? 'on' : ''}${G.present[id] ? '' : ' off'}">${esc(gNome(s, id))}</span>`).join('<i>›</i>')}</div>`;
             const top = `<div class="hint center" style="margin-bottom:8px">Giro ${giro}/${s.giri}</div>` + ordine;
             if (chi === io) return top + `<div class="box"><div class="lbl">Tocca a te! Scrivi una parola</div>
@@ -627,7 +658,7 @@ registraGioco({
                 ${ctx.isArb && fatti && fatti < votanti.length ? `<button class="ghost-btn" onclick="gAction('forcevote')">Conta i voti senza aspettare</button>` : ''}` + listaIndizi();
         }
         if (s.phase === 'last') {
-            if (sonoInf) return `<div class="result-banner" style="background:var(--g1)"><div class="rt">Ti hanno scoperto! 😱</div><div class="rw">Ultima possibilità: indovina la parola segreta (categoria ${esc(s.categoria)})</div></div>
+            if (sonoInf) return `<div class="result-banner" style="background:var(--g1)"><div class="rt">${s.modo === 'segreto' ? 'Eri tu l\'infiltrato! 😱' : 'Ti hanno scoperto! 😱'}</div><div class="rw">${s.word2 ? `La tua parola era <b>${esc(s.word2.toUpperCase())}</b>, quella degli altri è diversa. ` : ''}Ultima possibilità: indovina la parola degli altri (categoria ${esc(s.categoria)})</div></div>
                 <div class="box"><input class="inp upper" autocapitalize="characters" id="infGuess" data-keep="infguess" maxlength="40" placeholder="La parola segreta è…" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('lastguess',{text:gInputVal('infGuess')})">
                 <button class="big-btn" style="margin-top:10px" onclick="gAction('lastguess',{text:gInputVal('infGuess')})">Prova!</button></div>` + listaIndizi();
             return `<div class="result-banner" style="background:var(--ok)"><div class="rt">Scoperto! È ${esc(gNome(s, s.inf))} 🎯</div><div class="rw">Ora ha un'ultima possibilità di indovinare la parola…</div></div>` + listaIndizi();
@@ -643,7 +674,7 @@ registraGioco({
             const voti = Object.entries(s.votes).map(([da, a]) => `<div><span>🗳️</span><b>${esc(gNome(s, da))}</b><span style="color:${a === s.inf ? 'var(--ok)' : '#999'}">→ ${esc(gNome(s, a))}</span></div>`).join('');
             const punti = Object.entries(s.last || {}).filter(([, p]) => p).map(([id, p]) => `<div><span>⭐</span><b>${esc(gNome(s, id))}</b><span style="color:var(--ok);font-weight:900">+${p}</span></div>`).join('');
             return `<div class="result-banner" style="background:${testi[2]}"><div class="rt">${testi[0]}</div><div class="rw">${testi[1]}</div></div>
-                <div class="inf-card" style="padding:18px"><div class="wl">La parola segreta era</div><div class="w" style="font-size:30px">${esc(s.word.toUpperCase())}</div></div>
+                <div class="inf-card" style="padding:18px"><div class="wl">La parola dei civili era</div><div class="w" style="font-size:30px">${esc(s.word.toUpperCase())}</div>${s.word2 ? `<div class="wl" style="margin-top:10px">quella dell'infiltrato</div><div class="w" style="font-size:22px">${esc(s.word2.toUpperCase())}</div>` : ''}</div>
                 ${s.outcome === 'civili' && s.guess && ctx.isArb ? `<div class="center"><button class="link-btn" onclick="gAction('judge')">La risposta di ${infName} era giusta? Dagliela buona</button></div>` : ''}
                 <div class="box"><div class="lbl">Voti</div><div class="history">${voti || '<div>Nessun voto</div>'}</div></div>
                 ${punti ? `<div class="box"><div class="lbl">Punti della manche</div><div class="history">${punti}</div></div>` : ''}` + listaIndizi() +

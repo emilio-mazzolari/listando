@@ -177,6 +177,12 @@
         .inf-hold.show .inf-real { display: block; }
         .inf-hold.show .inf-cover, .inf-hold.show .inf-cover-mini { display: none; }
         .inf-cover-mini { text-align: center; color: #888; font-weight: 800; font-size: 13px; padding: 12px; border: 2px dashed var(--grey); border-radius: 14px; margin-bottom: 12px; cursor: pointer; }
+        .inf-modi { display: flex; flex-direction: column; gap: 6px; }
+        .inf-modi button { text-align: left; padding: 10px 12px; border-radius: 14px; border: 2.5px solid var(--grey); background: #fff; font-family: inherit; cursor: pointer; }
+        .inf-modi button b { display: block; font-size: 14px; }
+        .inf-modi button span { font-size: 12px; color: #888; font-weight: 600; }
+        .inf-modi button.on { border-color: var(--g1); background: color-mix(in srgb, var(--g1) 8%, #fff); }
+        .inf-modi button.on b { color: var(--g1); }
         .inf-new { margin-top: 12px; border: 2px dashed var(--grey); border-radius: 14px; padding: 10px 12px; }
         .inf-new summary { font-weight: 800; font-size: 14px; color: var(--g1); cursor: pointer; }
         .inf-clues { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -563,7 +569,7 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=4"></script>
+<script src="/giochi-multi.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
