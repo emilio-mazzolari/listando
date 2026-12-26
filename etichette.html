@@ -242,8 +242,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <label class="form-label">Periodo / anno</label>
     <input class="form-input" id="fPeriodo" type="text" placeholder="es. 2020 — 2024" oninput="aggiornaPrev()">
 
-    <label class="form-label">Icona</label>
-    <div id="iconPicker" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px"></div>
 
     <label class="form-label">Stile grafico</label>
     <div class="stile-grid" id="stilePicker"></div>
@@ -309,8 +307,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <label class="form-label">Periodo comune</label>
     <input class="form-input" id="seComPer" type="text" placeholder="es. 2024" oninput="aggiornaPrevSerie()">
 
-    <label class="form-label">Icona</label>
-    <div id="seIconPicker" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px"></div>
 
     <label class="form-label">Stile grafico</label>
     <div class="stile-grid" id="seStilePicker"></div>
@@ -798,7 +794,7 @@ function labelHtml(e, W, H) {
   const sf = e.colore_sfondo || '#0f172a';
   const te = e.colore_testo  || '#f8fafc';
   const ac = e.colore_accento|| '#818cf8';
-  const ic = e.icona || '';
+  const ic = ''; // icone non più usate
   const ti = esc(e.titolo || '');
   const su = esc(e.sottotitolo || '');
   const pe = esc(e.periodo || '');
@@ -899,14 +895,10 @@ function buildAllPickers() {
   buildAlignPicker(); buildSizeChips(); buildFormatoPicker();
 }
 
-function buildIconPicker() {
-  const none = `<button onclick="setIcona('')" id="ic_none" style="font-size:11px;font-weight:800;color:#888;padding:3px;border:2.5px solid transparent;border-radius:9px;background:var(--grey-light);cursor:pointer;width:40px;height:40px;line-height:1">Nessuna</button>`;
-  document.getElementById('iconPicker').innerHTML = none + ICONS.map(ic =>
-    `<button onclick="setIcona('${encodeURIComponent(ic)}')" id="ic_${encodeURIComponent(ic)}" style="font-size:22px;padding:3px;border:2.5px solid transparent;border-radius:9px;background:var(--grey-light);cursor:pointer;width:40px;height:40px;line-height:1">${ic}</button>`
-  ).join('');
-}
+// le etichette non hanno più icone
+function buildIconPicker() {}
 function setIcona(enc) {
-  st.icona = enc ? decodeURIComponent(enc) : '';
+  st.icona = '';
   document.querySelectorAll('[id^="ic_"]').forEach(b => { b.style.borderColor='transparent'; b.style.background='var(--grey-light)'; });
   const b = document.getElementById(enc ? 'ic_'+enc : 'ic_none');
   if (b) { b.style.borderColor='var(--accent)'; b.style.background='var(--accent-bg)'; }
@@ -1156,7 +1148,7 @@ async function duplicaAttuale() { if (editId) { chiudi(); await copia(editId); }
 
 // ── SERIE ─────────────────────────────────────────────────────────────
 function apriSerie() {
-  stS = { icona:'📦', stile:'pieno', sfondo:'#0f172a', testo:'#f8fafc', acc:'#818cf8',
+  stS = { icona:'', stile:'pieno', sfondo:'#0f172a', testo:'#f8fafc', acc:'#818cf8',
           font:'sans', allineamento:'centro', grassetto:true, corsivo:false, dim_scala:'m',
           formato:'a4_12', fW:61, fH:67 };
   buildSeAllPickers();
@@ -1167,11 +1159,6 @@ function apriSerie() {
 function chiudiSerie() { document.getElementById('modalSerie').classList.remove('open'); }
 
 function buildSeAllPickers() {
-  // Icon
-  const none = `<button onclick="seSetIcona('')" id="seic_none" style="font-size:11px;font-weight:800;color:#888;padding:3px;border:2.5px solid transparent;border-radius:9px;background:var(--grey-light);cursor:pointer;width:40px;height:40px;line-height:1">Nessuna</button>`;
-  document.getElementById('seIconPicker').innerHTML = none + ICONS.map(ic =>
-    `<button onclick="seSetIcona('${encodeURIComponent(ic)}')" id="seic_${encodeURIComponent(ic)}" style="font-size:22px;padding:3px;border:2.5px solid transparent;border-radius:9px;background:var(--grey-light);cursor:pointer;width:40px;height:40px;line-height:1">${ic}</button>`
-  ).join('');
   // Stile
   document.getElementById('seStilePicker').innerHTML = STILI.map(s =>
     `<button class="stile-btn" id="sestile_${s.id}" onclick="seSetStile('${s.id}')">
@@ -1227,7 +1214,7 @@ function sePopolaForm() {
 }
 
 function seSetIcona(enc) {
-  stS.icona = enc ? decodeURIComponent(enc) : '';
+  stS.icona = '';
   document.querySelectorAll('[id^="seic_"]').forEach(b => { b.style.borderColor='transparent'; b.style.background='var(--grey-light)'; });
   const b = document.getElementById(enc ? 'seic_'+enc : 'seic_none');
   if (b) { b.style.borderColor='var(--accent)'; b.style.background='var(--accent-bg)'; }
