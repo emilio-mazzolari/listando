@@ -39,7 +39,7 @@ function pulisciCfg(c, vecchia) {
         dec: v.dec === 'tutti' || DECENNI.includes(v.dec) ? v.dec : 'tutti',
         hostFuori: modo === 'festa',
         // domande già viste di recente dall'organizzatore, da evitare se possibile
-        evita: (Array.isArray(v.evita) ? v.evita : (vecchia && vecchia.evita) || []).filter(x => typeof x === 'string' && /^q\d{1,4}$/.test(x)).slice(-250)
+        evita: (Array.isArray(v.evita) ? v.evita : (vecchia && vecchia.evita) || []).filter(x => typeof x === 'string' && /^q\d{1,4}$/.test(x)).slice(-500)
     };
 }
 

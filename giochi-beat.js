@@ -184,7 +184,7 @@ const bbAppena = () => Date.now() - (X.stato.cambioAt || 0) < 800;
 function bbViste() { try { return JSON.parse(localStorage.getItem('beat_viste') || '[]'); } catch { return []; } }
 function bbSegnaVista(id) {
     const l = bbViste().filter(x => x !== id); l.push(id);
-    localStorage.setItem('beat_viste', JSON.stringify(l.slice(-250)));
+    localStorage.setItem('beat_viste', JSON.stringify(l.slice(-500)));
 }
 const bbSelez = () => X.stato.sel || (X.stato.sel = {});
 const bbK = v => `k:'${v.k || ''}'`;
