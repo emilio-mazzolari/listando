@@ -7,6 +7,7 @@ const COLL_CAT = {
 };
 const COLL_DIFF = { f: 'Facile', m: 'Medio', d: 'Difficile', e: 'Esperto' };
 const COLL_ICO = ['🧩', '🔗', '🗝️'];
+const COLL_LIVELLI = [['facile', '🟢 Facile'], ['medio', '🟡 Intermedio'], ['difficile', '🟠 Difficile'], ['esperto', '🔴 Esperto'], ['misti', '🎲 Misto']];
 
 function collEnigmiSalvati() { try { return JSON.parse(localStorage.getItem('coll_miei') || '[]'); } catch (e) { return []; } }
 
@@ -35,7 +36,7 @@ xRegistra({
     cfgHtml(c, p) {
         const cats = Object.entries(COLL_CAT).filter(([k]) => !['stanza', 'giocatori'].includes(k));
         const sel = c.cats || [];
-        return (c.modo === 'solo' ? xChips('Bravura dell\'app', 'forza', [['facile', '😴 Distratta'], ['normale', '🙂 Normale'], ['forte', '🧠 Geniale']], c.forza) : '') + xChips('Difficoltà', 'diff', [['misti', 'Mista'], ['facile', 'Facile'], ['medio', 'Media'], ['difficile', 'Difficile'], ['esperto', 'Esperto']], c.diff) +
+        return (c.modo === 'solo' ? xChips('Bravura dell\'app', 'forza', [['facile', '😴 Distratta'], ['normale', '🙂 Normale'], ['forte', '🧠 Geniale']], c.forza) : '') + xChips('Livello', 'diff', COLL_LIVELLI, c.diff) +
             `<div class="k-set col"><span>Categorie</span><div class="chips-wrap">
                 <button class="chip-cat${!sel.length ? ' on' : ''}" onclick="xCfg('cats',[])">Tutte</button>
                 ${cats.map(([k, t]) => `<button class="chip-cat${sel.includes(k) ? ' on' : ''}" onclick='collCat(${JSON.stringify(k)})'>${t}</button>`).join('')}</div></div>` +
@@ -59,6 +60,10 @@ xRegistra({
         const d = { misti: 'difficoltà mista', facile: 'facile', medio: 'media', difficile: 'difficile', esperto: 'esperto' }[c.diff];
         return c.modo === 'lampo' ? `${c.lampo} secondi a sfida · ${c.round} sfide · ${d}`
             : `${c.modo === 'maestro' && c.giro ? 'un enigma a testa' : c.round + ' enigmi'} · ${c.tempo} s ciascuno · indizi ${c.indizi === 'auto' ? 'automatici' : 'su richiesta'} · ${d}${(c.cats || []).length ? ' · ' + c.cats.map(k => COLL_CAT[k]).join(', ') : ''}`;
+    },
+    homeCfg(c) {
+        return xHomeChips('Livello', 'diff', COLL_LIVELLI, c.diff) +
+            (c.modo === 'solo' ? xHomeChips('Bravura dell\'app', 'forza', [['facile', '😴 Distratta'], ['normale', '🙂 Normale'], ['forte', '🧠 Geniale']], c.forza) : '');
     },
     async dopoCreazione() { if (X.pub && X.pub.cfg.modo === 'solo') { await xOp('ready', { v: true }); await xOp('start'); } },
     onApplica(prima, p, v) {
@@ -275,5 +280,5 @@ function collFinale(p, v, msg) {
         xPodio(righe) + collSoluzione(L) + msg +
         `<div class="box"><div class="lbl">Ultimo enigma</div>${collTabellaManche(p, L)}</div>
         <div class="box"><div class="lbl">Classifica finale</div>${collTotali(p)}<div class="hint" style="margin-top:6px;font-size:12px">A pari punti: più enigmi risolti, poi meno tempo.</div></div>
-        ${p.hostId === X.me ? `<button class="big-btn" onclick="xOp('again')">🔁 Gioca ancora con lo stesso gruppo</button>` : `<div class="hint center">L'host può far ripartire la partita.</div>`}`;
+        ${p.cfg.modo === 'solo' ? `<div class="box"><div class="lbl">Gioca ancora contro l'app · scegli il livello</div><div class="chips-wrap">${COLL_LIVELLI.map(([d, t]) => `<button class="chip-cat${p.cfg.diff === d ? ' on' : ''}" onclick="xRigioca({diff:'${d}'})">${t}</button>`).join('')}</div></div>` : p.hostId === X.me ? `<button class="big-btn" onclick="xOp('again')">🔁 Gioca ancora con lo stesso gruppo</button>` : `<div class="hint center">L'host può far ripartire la partita.</div>`}`;
 }

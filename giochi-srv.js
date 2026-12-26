@@ -65,7 +65,7 @@ function xApri(id) {
 }
 function xRenderHome() {
     if (document.getElementById('xAvatars')) document.getElementById('xAvatars').innerHTML = XAVATAR.map(a => `<button class="k-av${a === X.avatar ? ' on' : ''}" aria-label="Avatar ${a}" onclick="X.avatar='${a}';localStorage.setItem('giochi_avatar','${a}');xRenderHome()">${a}</button>`).join('');
-    document.getElementById('xModi').innerHTML = Object.entries(X.def.modi).map(([k, m]) => `<button class="k-modo${X.cfg.modo === k ? ' on' : ''}" onclick="X.cfg.modo='${k}';xRenderHome()"><span class="km-ico">${m.ico}</span><span><b>${m.t}</b><small>${m.d}</small></span></button>`).join('');
+    document.getElementById('xModi').innerHTML = Object.entries(X.def.modi).map(([k, m]) => `<button class="k-modo${X.cfg.modo === k ? ' on' : ''}" onclick="X.cfg.modo='${k}';xRenderHome()"><span class="km-ico">${m.ico}</span><span><b>${m.t}</b><small>${m.d}</small></span></button>`).join('') + (X.def.homeCfg ? `<div class="x-homecfg">${X.def.homeCfg(X.cfg)}</div>` : '');
 }
 function xErr(t) { document.getElementById('xErr').textContent = t; }
 function xNome() {
@@ -325,6 +325,17 @@ function xInizia() {
 // pezzi di impostazioni riutilizzabili
 function xStep(lbl, k, min, max, v, fmt) {
     return `<div class="k-set"><span>${lbl}</span><div class="stepper"><button aria-label="Meno" onclick="xCfg('${k}',${Math.max(min, v - 1)})">−</button><div class="val">${fmt ? fmt(v) : v}</div><button aria-label="Più" onclick="xCfg('${k}',${Math.min(max, v + 1)})">+</button></div></div>`;
+}
+// impostazioni scelte già nella schermata iniziale, prima di creare la stanza
+function xHomeChips(lbl, k, opts, v) {
+    return `<div class="k-set col"><span>${lbl}</span><div class="chips-wrap">${opts.map(([val, t]) => `<button class="chip-cat${v === val ? ' on' : ''}" onclick='X.cfg[${JSON.stringify(k)}]=${JSON.stringify(val)};localStorage.setItem("cfg_"+X.def.id,JSON.stringify(X.cfg));xRenderHome()'>${t}</button>`).join('')}</div></div>`;
+}
+// da soli: si riparte subito con le nuove impostazioni, senza passare dalla sala d'attesa
+async function xRigioca(modifiche) {
+    await xOp('again');
+    if (modifiche) { const c = Object.assign({}, X.pub.cfg, modifiche); localStorage.setItem('cfg_' + X.def.id, JSON.stringify(c)); await xOp('cfg', { cfg: c }); }
+    await xOp('ready', { v: true });
+    await xOp('start');
 }
 function xChips(lbl, k, opts, v) {
     return `<div class="k-set col"><span>${lbl}</span><div class="chips-wrap">${opts.map(([val, t]) => `<button class="chip-cat${v === val ? ' on' : ''}" onclick='xCfg("${k}",${JSON.stringify(val)})'>${t}</button>`).join('')}</div></div>`;

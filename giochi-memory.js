@@ -47,6 +47,10 @@ xRegistra({
         if (!k.length) return '';
         return `<div class="lbl">🏆 I tuoi record da solo</div>${k.slice(0, 8).map(x => { const [g, p, t] = x.split('-'); return `<div class="coll-riga"><b>${MEM_GRIGLIA_T[g] || g} · ${t === 'tempo' ? 'a tempo' : 'allenamento'} · memorizza ${p} s</b><span>${xDurata(r[x].t)} · ${r[x].mosse} mosse</span></div>`; }).join('')}`;
     },
+    homeCfg(c) {
+        return xHomeChips('Griglia', 'griglia', Object.entries(MEM_GRIGLIA_T), c.griglia) +
+            (c.modo === 'solo' ? xHomeChips('Tipo di partita', 'soloTipo', [['pratica', '🧘 Allenamento libero'], ['tempo', '⏱ A tempo']], c.soloTipo) : '');
+    },
     async dopoCreazione() { if (X.pub && X.pub.cfg.modo === 'solo') { await xOp('ready', { v: true }); await xOp('start'); } },
     onApplica(prima, p, v) {
         if (p.phase === 'play' && (!prima || prima.phase !== 'play' || prima.round !== p.round)) X.stato.visti = {};
