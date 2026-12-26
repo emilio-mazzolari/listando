@@ -232,10 +232,9 @@
         .mm-turno span { font-size: 14px; } .mm-turno #xTimer { font-size: 18px; }
         .mm-stat { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: #666; margin-bottom: 10px; }
         .mm-stat b { color: var(--g1); font-size: 16px; }
-        .mm-grid { display: grid; gap: 7px; margin: 0 auto 12px; max-width: 520px; }
-        .mm-grid.g6 { gap: 4px; }
+        .mm-grid { display: grid; gap: 7px; margin: 0 auto 12px; justify-content: center; }
+        .mm-grid.piccole .mm-c { border-radius: 7px; box-shadow: 0 2px 4px rgba(0,0,0,.12); }
         .mm-c { aspect-ratio: 1; border: none; padding: 0; border-radius: 12px; background: #fff; cursor: pointer; overflow: hidden; box-shadow: 0 3px 8px rgba(0,0,0,.12); position: relative; -webkit-tap-highlight-color: transparent; }
-        .mm-grid.g6 .mm-c { border-radius: 8px; }
         .mm-c svg { width: 100%; height: 100%; display: block; }
         .mm-b svg { width: 100%; height: 100%; }
         .mm-c .mm-b, .mm-c .mm-f { position: absolute; inset: 0; display: block; }
@@ -923,7 +922,7 @@
 <script src="/giochi-srv.js?v=4"></script>
 <script src="/giochi-collegamento.js?v=4"></script>
 <script src="/giochi-memory-arte.js?v=1"></script>
-<script src="/giochi-memory.js?v=3"></script>
+<script src="/giochi-memory.js?v=4"></script>
 <script src="/giochi-mondi-carte.js?v=2"></script>
 <script src="/giochi-mondi-arte.js?v=2"></script>
 <script src="/giochi-mondi.js?v=2"></script>

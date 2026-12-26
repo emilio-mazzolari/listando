@@ -80,10 +80,43 @@ xRegistra({
             xRender();
         }
     },
+    dopoRender() { memAdatta(); },
     render(p, v, msg) {
         return ({ play: memPlay, reveal: memReveal, final: memFinale }[p.phase] || (() => ''))(p, v, msg);
     }
 });
+
+// le carte si dimensionano per stare tutte nello schermo, su telefono come su PC
+function memAdatta() {
+    const g = document.querySelector('.mm-grid'); if (!g) return;
+    const n = g.children.length; if (!n) return;
+    // su schermi larghi la griglia può uscire dalla colonna centrale, in modo simmetrico
+    const par = g.parentElement.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const sb = document.querySelector('.ls-sidebar');
+    const sinistra = sb && getComputedStyle(sb).display !== 'none' ? sb.getBoundingClientRect().right : 0;
+    const extra = Math.max(0, Math.min(par.left - sinistra, vw - par.right) - 16);
+    const W = Math.min(par.width + 2 * extra, 1400);
+    const top = g.getBoundingClientRect().top + window.scrollY;
+    const H = Math.max(260, window.innerHeight - Math.min(top, window.innerHeight * .45) - 12);
+    const gap = n > 36 ? 4 : n > 16 ? 6 : 8;
+    let best = { c: 4, s: 0 };
+    for (let c = 2; c <= Math.min(n, 16); c++) {
+        const r = Math.ceil(n / c);
+        const s = Math.min((W - gap * (c - 1)) / c, (H - gap * (r - 1)) / r, 170);
+        if (s > best.s) best = { c, s };
+    }
+    // sotto i 42 px le carte non si riconoscono più: meglio scorrere un po'
+    if (best.s < 42) { best.s = Math.min(42, (W - gap * 2) / 3); best.c = Math.max(3, Math.floor((W + gap) / (best.s + gap))); }
+    const s = Math.floor(best.s), larga = best.c * s + (best.c - 1) * gap;
+    g.style.gridTemplateColumns = `repeat(${best.c}, ${s}px)`;
+    g.style.gap = gap + 'px';
+    g.style.width = larga + 'px';
+    g.style.marginLeft = g.style.marginRight = Math.round((par.width - larga) / 2) + 'px';
+    g.style.borderRadius = '';
+    g.classList.toggle('piccole', best.s < 64);
+}
+window.addEventListener('resize', () => { if (X.def && X.def.id === 'memory') memAdatta(); });
 
 function memCat(k) {
     const c = X.pub.cfg.cats || [];
