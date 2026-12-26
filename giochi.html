@@ -53,6 +53,7 @@
         }
         .game-card .gc-ico { width: 58px; height: 58px; border-radius: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
         .game-card .gc-title { font-size: 18px; font-weight: 900; color: var(--dark); }
+        #sHub .gc-title, .header-title { text-transform: uppercase; }
         .game-card .gc-desc { font-size: 13px; color: #777; font-weight: 600; margin-top: 3px; line-height: 1.35; }
         .game-card .gc-meta { font-size: 11px; font-weight: 800; color: var(--accent); margin-top: 6px; letter-spacing: .3px; }
         .game-soon { border: 2.5px dashed var(--grey); border-radius: 22px; padding: 18px; text-align: center; color: #aaa; font-weight: 700; font-size: 13px; }
@@ -378,12 +379,44 @@
     <!-- HUB -->
     <section class="screen on" id="sHub">
         <p class="hub-intro">Giochi da fare in compagnia: con un solo telefono che passa di mano, oppure ognuno con il proprio.</p>
+        <button class="game-card" onclick="gApri('unisono')" style="border-color:#f59e0b;box-shadow:0 6px 20px rgba(245,158,11,.14)">
+            <div class="gc-ico" data-ico="unisono" style="background:linear-gradient(135deg,#f59e0b,#ec4899)"></div>
+            <div>
+                <div class="gc-title">Allunisono</div>
+                <div class="gc-desc">Tutta la squadra deve dare la stessa risposta nello stesso momento.</div>
+                <div class="gc-meta" style="color:#d97706">A SQUADRE · OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
+            </div>
+        </button>
         <button class="game-card" onclick="vai('dMode')">
             <div class="gc-ico" data-ico="cluesync"></div>
             <div>
                 <div class="gc-title">ClueSync</div>
                 <div class="gc-desc">Una parola segreta, un indizio a testa per farla indovinare… ma vietato scrivere lo stesso indizio di un altro!</div>
                 <div class="gc-meta">3–8 GIOCATORI · 20 MIN</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="kApri()" style="border-color:#0d9488;box-shadow:0 6px 20px rgba(13,148,136,.14)">
+            <div class="gc-ico" data-ico="cassaforte" style="background:linear-gradient(135deg,#0d9488,#eab308)"></div>
+            <div>
+                <div class="gc-title">Il Codice Segreto</div>
+                <div class="gc-desc">Trova il codice di colori segreto. Vince chi lo indovina per primo.</div>
+                <div class="gc-meta" style="color:#0f766e">DA SOLO O IN GRUPPO · 4 MODALITÀ · 1–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="gApri('gregge')" style="border-color:#22c55e;box-shadow:0 6px 20px rgba(34,197,94,.14)">
+            <div class="gc-ico" data-ico="gregge" style="background:linear-gradient(135deg,#22c55e,#65a30d)"></div>
+            <div>
+                <div class="gc-title">Il Gregge</div>
+                <div class="gc-desc">Rispondi come la maggioranza per fare punti… e non restare la pecora nera!</div>
+                <div class="gc-meta" style="color:#16a34a">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="gApri('infiltrato')" style="border-color:#e11d48;box-shadow:0 6px 20px rgba(225,29,72,.12)">
+            <div class="gc-ico" data-ico="infiltrato" style="background:linear-gradient(135deg,#e11d48,#7c3aed)"></div>
+            <div>
+                <div class="gc-title">L'Infiltrato</div>
+                <div class="gc-desc">Tutti conoscono la parola segreta tranne uno. Smascheratelo prima che la indovini!</div>
+                <div class="gc-meta" style="color:#e11d48">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
             </div>
         </button>
         <button class="game-card" onclick="nApri()" style="border-color:#f97316;box-shadow:0 6px 20px rgba(249,115,22,.12)">
@@ -400,38 +433,6 @@
                 <div class="gc-title">Sintonia</div>
                 <div class="gc-desc">Un indizio per centrare un punto nascosto tra due estremi: siete sulla stessa lunghezza d'onda?</div>
                 <div class="gc-meta" style="color:#0891b2">OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="gApri('infiltrato')" style="border-color:#e11d48;box-shadow:0 6px 20px rgba(225,29,72,.12)">
-            <div class="gc-ico" data-ico="infiltrato" style="background:linear-gradient(135deg,#e11d48,#7c3aed)"></div>
-            <div>
-                <div class="gc-title">L'Infiltrato</div>
-                <div class="gc-desc">Tutti conoscono la parola segreta tranne uno. Smascheratelo prima che la indovini!</div>
-                <div class="gc-meta" style="color:#e11d48">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="gApri('gregge')" style="border-color:#22c55e;box-shadow:0 6px 20px rgba(34,197,94,.14)">
-            <div class="gc-ico" data-ico="gregge" style="background:linear-gradient(135deg,#22c55e,#65a30d)"></div>
-            <div>
-                <div class="gc-title">Il Gregge</div>
-                <div class="gc-desc">Rispondi come la maggioranza per fare punti… e non restare la pecora nera!</div>
-                <div class="gc-meta" style="color:#16a34a">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="gApri('unisono')" style="border-color:#f59e0b;box-shadow:0 6px 20px rgba(245,158,11,.14)">
-            <div class="gc-ico" data-ico="unisono" style="background:linear-gradient(135deg,#f59e0b,#ec4899)"></div>
-            <div>
-                <div class="gc-title">All'Unisono</div>
-                <div class="gc-desc">Tutta la squadra deve dare la stessa risposta nello stesso momento. Incassate o rischiate?</div>
-                <div class="gc-meta" style="color:#d97706">A SQUADRE · OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="kApri()" style="border-color:#0d9488;box-shadow:0 6px 20px rgba(13,148,136,.14)">
-            <div class="gc-ico" data-ico="cassaforte" style="background:linear-gradient(135deg,#0d9488,#eab308)"></div>
-            <div>
-                <div class="gc-title">Cassaforte</div>
-                <div class="gc-desc">Scassina il codice di colori segreto: ⚫ colore al posto giusto, ⚪ colore al posto sbagliato. Chi lo apre prima?</div>
-                <div class="gc-meta" style="color:#0f766e">DA SOLO O IN GRUPPO · 4 MODALITÀ · 1–12 GIOCATORI</div>
             </div>
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
@@ -508,8 +509,8 @@
 
     <!-- Cassaforte -->
     <section class="screen gtheme ktheme" id="kHome">
-        <div class="box center"><div class="ico-big" data-ico="cassaforte"></div><div class="who" style="font-size:24px">Cassaforte</div>
-            <div class="hint">Un codice di colori segreto da scassinare: dopo ogni tentativo ricevi gli indizi. ⚫ colore giusto al posto giusto, ⚪ colore giusto al posto sbagliato.</div></div>
+        <div class="box center"><div class="ico-big" data-ico="cassaforte"></div><div class="who" style="font-size:24px">IL CODICE SEGRETO</div>
+            <div class="hint">Trova il codice di colori segreto. Vince chi lo indovina per primo. Dopo ogni tentativo ricevi gli indizi: ⚫ colore giusto al posto giusto, ⚪ colore giusto al posto sbagliato.</div></div>
         <div class="box">
             <div class="lbl">Il tuo nome</div>
             <input class="inp" id="kName" maxlength="16" placeholder="Come ti chiami?" autocomplete="off">
@@ -709,8 +710,8 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=7"></script>
-<script src="/giochi-cassaforte.js?v=2"></script>
+<script src="/giochi-multi.js?v=8"></script>
+<script src="/giochi-cassaforte.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
@@ -762,7 +763,7 @@ function vai(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
     current = id;
     const titolo = id === 'sHub' ? 'Giochi'
-        : id[0] === 'k' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#0d9488">${ICO_PATHS.cassaforte}</svg>Cassaforte`
+        : id[0] === 'k' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#0d9488">${ICO_PATHS.cassaforte}</svg>Il Codice Segreto`
         : id[0] === 'g' && G.def ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:${G.def.colori[0]}">${ICO_PATHS[G.def.icona]}</svg>${esc(G.def.titolo)}`
         : id[0] === 'n' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#f97316">${ICO_PATHS.ncc}</svg>Nomi Cose Città`
         : `<svg class="hdr-logo" viewBox="0 0 24 24">${ICO_PATHS.cluesync}</svg>ClueSync`;

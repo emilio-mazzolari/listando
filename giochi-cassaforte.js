@@ -8,9 +8,9 @@ const KCOL = [
 ];
 const KMODI = {
     solo: { t: 'Uno contro il codice', ico: '🧍', d: 'Da solo, contro un codice generato a caso. Niente stanza.' },
-    tutti: { t: 'Tutti contro il codice', ico: '🎯', d: 'Stesso codice per tutti: ognuno lo scassina dal suo telefono.' },
+    tutti: { t: 'Tutti contro il codice', ico: '🎯', d: 'Stesso codice per tutti: ognuno lo cerca dal suo telefono.' },
     squadre: { t: 'A squadre', ico: '🤝', d: 'Ogni squadra lavora insieme sulla stessa combinazione, il capitano conferma.' },
-    uno: { t: 'Uno contro tutti', ico: '🕵️', d: 'A turno un giocatore inventa il codice, gli altri lo scassinano.' }
+    uno: { t: 'Uno contro tutti', ico: '🕵️', d: 'A turno un giocatore inventa il codice, gli altri lo cercano.' }
 };
 const KAVATAR = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐯', '🐨', '🐵', '🐧', '🦉', '🐢', '🐝', '🦖', '🐳', '🦩'];
 const KSQ_COL = ['#f97316', '#6366f1', '#64748b', '#a16207'];
@@ -191,8 +191,8 @@ async function kChiudiStanza() {
 }
 function kInvita() {
     const url = location.origin + location.pathname + '?gioco=cassaforte&stanza=' + K.code;
-    const testo = `Vieni a scassinare la Cassaforte con me! Stanza ${K.code}`;
-    if (navigator.share) navigator.share({ title: 'Cassaforte', text: testo, url }).catch(() => {});
+    const testo = `Giochiamo a Il Codice Segreto! Stanza ${K.code}`;
+    if (navigator.share) navigator.share({ title: 'Il Codice Segreto', text: testo, url }).catch(() => {});
     else { navigator.clipboard && navigator.clipboard.writeText(testo + ' ' + url); K.msg = '🔗 Link copiato!'; kRender(); setTimeout(() => { K.msg = ''; kRender(); }, 1800); }
 }
 
@@ -396,7 +396,7 @@ function kHtmlTavolo(p) {
     const storia = K.mine.map((t, i) => kRiga(t, i + 1, i === K.mine.length - 1 && K.esitoNuovo)).join('');
     K.esitoNuovo = false;
     let sotto;
-    if (pr.solved) sotto = `<div class="result-banner k-win"><div class="rt">🎉 Cassaforte aperta!</div><div class="rw">${pr.n} tentativ${pr.n === 1 ? 'o' : 'i'} · ${kDurata(pr.t)}</div></div>${p.solo ? '' : '<div class="hint center">Aspettiamo che finiscano gli altri…</div>'}`;
+    if (pr.solved) sotto = `<div class="result-banner k-win"><div class="rt">🎉 Codice trovato!</div><div class="rw">${pr.n} tentativ${pr.n === 1 ? 'o' : 'i'} · ${kDurata(pr.t)}</div></div>${p.solo ? '' : '<div class="hint center">Aspettiamo che finiscano gli altri…</div>'}`;
     else if (pr.out) sotto = `<div class="result-banner" style="background:var(--ko)"><div class="rt">🔒 Tentativi finiti</div><div class="rw">Il codice verrà svelato a fine manche</div></div>`;
     else {
         const sq = p.cfg.modo === 'squadre' ? p.teams[+e.slice(1)] : null;
@@ -411,7 +411,7 @@ function kHtmlTavolo(p) {
             ${puo ? `<button class="big-btn" ${!pieno || K.pending ? 'disabled style="opacity:.5"' : ''} onclick="kConferma()">🔓 Conferma tentativo</button>`
                 : `<div class="k-cap">Conferma il capitano <b>${esc(capNome || '')}</b>: proponete i colori, lui li vede subito.</div>`}`;
     }
-    return (storia ? `<div class="box k-storia">${storia}</div>` : `<div class="hint center" style="margin:4px 0 10px">Scegli i colori e prova ad aprire la cassaforte!<br>⚫ colore giusto al posto giusto · ⚪ colore giusto al posto sbagliato</div>`) + sotto;
+    return (storia ? `<div class="box k-storia">${storia}</div>` : `<div class="hint center" style="margin:4px 0 10px">Scegli i colori e prova a trovare il codice!<br>⚫ colore giusto al posto giusto · ⚪ colore giusto al posto sbagliato</div>`) + sotto;
 }
 function kHtmlStato(p) {
     if (!p.prog) return '';
@@ -444,7 +444,7 @@ async function kConferma() {
 function kHtmlFineSolo(p) {
     const L = p.last, r = L.cl[0];
     return kHtmlTesta(p) + (r.solved
-        ? `<div class="result-banner k-win"><div class="rt">🎉 Cassaforte aperta!</div><div class="rw">${r.n} tentativ${r.n === 1 ? 'o' : 'i'} · ${kDurata(r.t)}${L.nuovoRecord ? '<br>🏆 Nuovo record!' : ''}</div></div>`
+        ? `<div class="result-banner k-win"><div class="rt">🎉 Codice trovato!</div><div class="rw">${r.n} tentativ${r.n === 1 ? 'o' : 'i'} · ${kDurata(r.t)}${L.nuovoRecord ? '<br>🏆 Nuovo record!' : ''}</div></div>`
         : `<div class="result-banner" style="background:var(--ko)"><div class="rt">🔒 Niente da fare</div><div class="rw">${L.scaduto ? 'Tempo scaduto' : 'Tentativi finiti'}</div></div>`) +
         `<div class="box center"><div class="lbl">Il codice segreto era</div><div class="k-pegs big" style="justify-content:center;flex-wrap:wrap">${L.secret.map(x => kPallino(x)).join('')}</div></div>
         <div class="box k-storia">${K.mine.map((t, i) => kRiga(t, i + 1)).join('')}</div>
@@ -460,7 +460,7 @@ function kHtmlFine(p, msg) {
     const tabella = `<div class="k-tab"><div class="k-tr k-th"><span>#</span><span>${p.cfg.modo === 'squadre' ? 'Squadra' : 'Giocatore'}</span><span>Tent.</span><span>Tempo</span><span>Punti</span></div>
         ${L.cl.map(r => `<div class="k-tr${r.e === kMiaEnt(p) ? ' mio' : ''}"><span>${r.place ? medal[r.place - 1] || r.place : '–'}</span><span>${esc(kNomeEnt(p, r.e))}</span><span>${r.solved ? r.n : '✗'}</span><span>${r.solved ? kDurata(r.t) : '—'}</span><span><b>+${r.pts}</b></span></div>`).join('')}</div>`;
     const tot = (p.finale || []).map((f, i) => `<div class="k-tr${f.e === kMiaEnt(p) ? ' mio' : ''}"><span>${medal[i] || i + 1}</span><span>${esc(kNomeEnt(p, f.e))}</span><span>${f.vinte}</span><span>${f.tent}</span><span><b>${f.pts}</b></span></div>`).join('');
-    const banner = vin ? `<div class="result-banner k-win"><div class="rt">🏆 ${esc(kNomeEnt(p, vin.e))}</div><div class="rw">ha aperto la cassaforte in ${vin.n} tentativ${vin.n === 1 ? 'o' : 'i'} · ${kDurata(vin.t)}</div></div>`
+    const banner = vin ? `<div class="result-banner k-win"><div class="rt">🏆 ${esc(kNomeEnt(p, vin.e))}</div><div class="rw">ha trovato il codice in ${vin.n} tentativ${vin.n === 1 ? 'o' : 'i'} · ${kDurata(vin.t)}</div></div>`
         : `<div class="result-banner" style="background:var(--ko)"><div class="rt">🔒 Nessuno ce l'ha fatta</div><div class="rw">${L.scaduto ? 'Tempo scaduto!' : 'Tentativi esauriti'}</div></div>`;
     const cr = L.creatore ? p.players.find(x => x.id === L.creatore) : null;
     let h = kHtmlTesta(p) + (fin ? '' : banner) + `<div class="box center"><div class="lbl">Il codice segreto era${cr ? ' (di ' + esc(cr.name) + ')' : ''}</div><div class="k-pegs big" style="justify-content:center">${(L.secret || []).map(x => kPallino(x)).join('')}</div></div>${msg}`;
@@ -514,7 +514,7 @@ function kSoloRenderCfg() {
     const step = (lbl, k, min, max) => `<div class="k-set"><span>${lbl}</span><div class="stepper"><button onclick="kSoloSet('${k}',${Math.max(min, c[k] - 1)})">−</button><div class="val">${c[k]}</div><button onclick="kSoloSet('${k}',${Math.min(max, c[k] + 1)})">+</button></div></div>`;
     const chips = (lbl, k, opts) => `<div class="k-set col"><span>${lbl}</span><div class="chips-wrap">${opts.map(([v, t]) => `<button class="chip-cat${c[k] === v ? ' on' : ''}" onclick='kSoloSet("${k}",${JSON.stringify(v)})'>${t}</button>`).join('')}</div></div>`;
     const rec = kSoloRecord(c);
-    document.getElementById('kView').innerHTML = `<div class="k-card"><div class="wl">🧍 Uno contro il codice</div><div class="w">Scassina la cassaforte da solo</div><div class="wl" style="margin-top:6px">${rec ? '🏆 Il tuo record con queste regole: ' + rec : 'Nessun record ancora con queste regole'}</div></div>
+    document.getElementById('kView').innerHTML = `<div class="k-card"><div class="wl">🧍 Uno contro il codice</div><div class="w">Trova il codice da solo</div><div class="wl" style="margin-top:6px">${rec ? '🏆 Il tuo record con queste regole: ' + rec : 'Nessun record ancora con queste regole'}</div></div>
         <div class="box"><div class="lbl">Impostazioni</div>
         ${step('Lunghezza codice', 'len', 3, 7)}
         ${step('Colori disponibili', 'ncol', 4, 10)}

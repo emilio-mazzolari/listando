@@ -923,7 +923,7 @@ const UNI_SQUADRE = [['Corallo', '#f43f5e'], ['Menta', '#10b981'], ['Lavanda', '
 const UNI = { revId: -1, t: 0 };
 
 registraGioco({
-    id: 'unisono', titolo: "All'Unisono", emoji: '🎶', icona: 'unisono', colori: ['#f59e0b', '#ec4899'], min: 2,
+    id: 'unisono', titolo: 'Allunisono', emoji: '🎶', icona: 'unisono', colori: ['#f59e0b', '#ec4899'], min: 2,
     sottotitolo: 'Tutta la squadra deve dare la stessa risposta, nello stesso momento. Rischiate o incassate?',
     regole: `<ul class="rules">
         <li>Ci si divide in <b>squadre</b> (o si gioca tutti insieme in una sola). Tocca a una squadra alla volta.</li>
