@@ -104,6 +104,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .print-info{text-align:center;padding:10px;font-size:13px;font-weight:700;color:#555;margin-bottom:12px;}
 .print-pages-wrap{display:flex;flex-direction:column;gap:14px;align-items:center;margin-bottom:16px;}
 .print-page-preview{box-shadow:0 3px 12px rgba(0,0,0,.18);position:relative;}
+.cfg-num{width:64px;padding:6px 8px;border-radius:10px;border:2px solid var(--grey);font-family:inherit;font-weight:700;font-size:13px;}
+.cfg-sub{font-size:12px;color:#888;font-weight:700;}
+.print-warn{background:#fff7ed;color:#9a3412;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:700;margin-bottom:10px;text-align:center;}
+.print-ok{background:#ecfdf5;color:#065f46;}
 .print-page-label{text-align:center;font-size:11px;color:#888;font-weight:700;margin-top:5px;}
 .btn-print-main{width:100%;padding:16px;border-radius:16px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;margin-bottom:10px;}
 .btn-back-sel{width:100%;padding:14px;border-radius:16px;border:2px solid var(--grey);background:var(--white);color:var(--dark);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;}
@@ -208,27 +212,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
 <!-- VISTA STAMPA -->
 <div id="vStampa" class="vista" style="display:none">
-  <div class="print-cfg">
-    <div class="cfg-row">
-      <span class="cfg-label">Foglio</span>
-      <div class="cfg-chips" id="cfgFoglio"></div>
-    </div>
-    <div class="cfg-row">
-      <span class="cfg-label">Orientamento</span>
-      <div class="cfg-chips">
-        <button class="cfg-chip active" id="cfgOrV" onclick="setPrintCfg('orient','V')">▯ Verticale</button>
-        <button class="cfg-chip" id="cfgOrH" onclick="setPrintCfg('orient','H')">▭ Orizzontale</button>
-      </div>
-    </div>
-    <div class="cfg-row">
-      <span class="cfg-label">Margini</span>
-      <div class="cfg-chips" id="cfgMargini"></div>
-    </div>
-    <div class="cfg-row">
-      <span class="cfg-label">Spazio</span>
-      <div class="cfg-chips" id="cfgGap"></div>
-    </div>
-  </div>
+  <div class="print-cfg" id="printCfgBox"></div>
   <div class="print-info" id="printInfo"></div>
   <div class="print-pages-wrap" id="printPagesWrap"></div>
   <button class="btn-print-main" onclick="eseguiStampaFinale()">🖨️ STAMPA / SALVA PDF</button>
@@ -435,7 +419,7 @@ const DIM_LABELS = { xs:'XS', s:'S', m:'M', l:'L', xl:'XL' };
 // ── Stato ────────────────────────────────────────────────────────────
 let items = [];
 let selezione = []; // [{id, copie}]
-let printCfg = { foglio:'a4', orient:'V', margini:10, gap:3 };
+let printCfg = { foglio:'a4', orient:'V', margini:7, gap:3, modo:'auto', cols:3, rows:8, inizio:1, guide:false, fogW:210, fogH:297 };
 let vistaCorrente = 'catalogo';
 let sortMode = 'recenti';
 let searchQ = '';
@@ -640,121 +624,149 @@ function renderSelezione() {
 }
 
 // ── STAMPA ────────────────────────────────────────────────────────────
+// Come per i frontalini: più etichette sullo stesso foglio. Le etichette però hanno misure libere,
+// quindi ci sono due modi: "Automatico" le mette una dopo l'altra con la loro misura (anche diverse
+// tra loro), "Griglia" divide il foglio in colonne × righe uguali e adatta ogni etichetta alla casella
+// (utile per i fogli di etichette adesive già pretagliati).
+const FOGLI_STAMPA = [
+  { id:'a4', label:'A4', w:210, h:297 },
+  { id:'a3', label:'A3', w:297, h:420 },
+  { id:'a5', label:'A5', w:148, h:210 },
+  { id:'letter', label:'Letter', w:215.9, h:279.4 },
+  { id:'custom', label:'Su misura', w:null, h:null },
+];
+const MARGINI_STAMPA = [0, 5, 7, 10, 15];
+const GAP_STAMPA = [0, 2, 3, 5, 8];
+const MM = 3.7795;
+const PRINT_DEF = { foglio:'a4', orient:'V', margini:7, gap:3, modo:'auto', cols:3, rows:8, inizio:1, guide:false, fogW:210, fogH:297 };
+
+function _num(v, a, b, d) { v = parseFloat(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }
+function _foglioMm() {
+  const f = FOGLI_STAMPA.find(x => x.id === printCfg.foglio) || FOGLI_STAMPA[0];
+  let w = f.w, h = f.h;
+  if (f.id === 'custom') { w = _num(printCfg.fogW, 30, 1000, 210); h = _num(printCfg.fogH, 30, 1000, 297); }
+  return printCfg.orient === 'H' ? { w: h, h: w, label: f.label } : { w, h, label: f.label };
+}
+function _chips(key, opts, fmt) {
+  return opts.map(v => `<button class="cfg-chip${printCfg[key] === v ? ' active' : ''}" onclick="setPrintCfg('${key}',${typeof v === 'string' ? `'${v}'` : v})">${fmt ? fmt(v) : v}</button>`).join('');
+}
 function buildPrintConfigUI() {
-  document.getElementById('cfgFoglio').innerHTML = FOGLI.map(f =>
-    `<button class="cfg-chip${printCfg.foglio===f.id?' active':''}" id="cfgF_${f.id}" onclick="setPrintCfg('foglio','${f.id}')">${f.label}</button>`
-  ).join('');
-  document.getElementById('cfgMargini').innerHTML = MARGINI_OPT.map(m =>
-    `<button class="cfg-chip${printCfg.margini===m?' active':''}" id="cfgM_${m}" onclick="setPrintCfg('margini',${m})">${m}mm</button>`
-  ).join('');
-  document.getElementById('cfgGap').innerHTML = GAP_OPT.map(g =>
-    `<button class="cfg-chip${printCfg.gap===g?' active':''}" id="cfgG_${g}" onclick="setPrintCfg('gap',${g})">${g}mm</button>`
-  ).join('');
-  _syncPrintCfgUI();
+  printCfg = Object.assign({}, PRINT_DEF, printCfg);
+  if (!FOGLI_STAMPA.some(f => f.id === printCfg.foglio)) printCfg.foglio = 'a4';
+  const box = document.getElementById('printCfgBox'); if (!box) return;
+  const grid = printCfg.modo === 'griglia';
+  box.innerHTML = `
+    <div class="cfg-row"><span class="cfg-label">Foglio</span><div class="cfg-chips">${FOGLI_STAMPA.map(f => `<button class="cfg-chip${printCfg.foglio === f.id ? ' active' : ''}" onclick="setPrintCfg('foglio','${f.id}')">${f.label}</button>`).join('')}</div></div>
+    ${printCfg.foglio === 'custom' ? `<div class="cfg-row"><span class="cfg-label">Misura</span>
+      <input class="cfg-num" type="number" min="30" max="1000" value="${printCfg.fogW}" onchange="setPrintCfg('fogW',+this.value)"> <span class="cfg-sub">×</span>
+      <input class="cfg-num" type="number" min="30" max="1000" value="${printCfg.fogH}" onchange="setPrintCfg('fogH',+this.value)"> <span class="cfg-sub">mm</span></div>` : ''}
+    <div class="cfg-row"><span class="cfg-label">Orientamento</span><div class="cfg-chips">
+      <button class="cfg-chip${printCfg.orient !== 'H' ? ' active' : ''}" onclick="setPrintCfg('orient','V')">▯ Verticale</button>
+      <button class="cfg-chip${printCfg.orient === 'H' ? ' active' : ''}" onclick="setPrintCfg('orient','H')">▭ Orizzontale</button></div></div>
+    <div class="cfg-row"><span class="cfg-label">Disposizione</span><div class="cfg-chips">
+      <button class="cfg-chip${!grid ? ' active' : ''}" onclick="setPrintCfg('modo','auto')">✨ Automatica</button>
+      <button class="cfg-chip${grid ? ' active' : ''}" onclick="setPrintCfg('modo','griglia')">▦ Griglia fissa</button></div></div>
+    <div class="cfg-row"><span class="cfg-sub">${grid ? 'Il foglio è diviso in caselle uguali e ogni etichetta si adatta alla casella: comodo per i fogli adesivi pretagliati.' : 'Ogni etichetta mantiene la sua misura; vengono affiancate finché c\'è spazio, poi si va a capo.'}</span></div>
+    ${grid ? `<div class="cfg-row"><span class="cfg-label">Griglia</span>
+      <input class="cfg-num" type="number" min="1" max="20" value="${printCfg.cols}" onchange="setPrintCfg('cols',+this.value)"> <span class="cfg-sub">colonne ×</span>
+      <input class="cfg-num" type="number" min="1" max="40" value="${printCfg.rows}" onchange="setPrintCfg('rows',+this.value)"> <span class="cfg-sub">righe</span></div>
+      <div class="cfg-row"><span class="cfg-label">Inizia da</span><input class="cfg-num" type="number" min="1" max="${printCfg.cols * printCfg.rows}" value="${printCfg.inizio}" onchange="setPrintCfg('inizio',+this.value)"> <span class="cfg-sub">casella (per riusare un foglio adesivo già iniziato)</span></div>` : ''}
+    <div class="cfg-row"><span class="cfg-label">Margini</span><div class="cfg-chips">${_chips('margini', MARGINI_STAMPA, v => v + 'mm')}</div></div>
+    <div class="cfg-row"><span class="cfg-label">Spazio</span><div class="cfg-chips">${_chips('gap', GAP_STAMPA, v => v + 'mm')}</div></div>
+    <div class="cfg-row"><span class="cfg-label">Taglio</span><div class="cfg-chips">
+      <button class="cfg-chip${printCfg.guide ? ' active' : ''}" onclick="setPrintCfg('guide',${!printCfg.guide})">✂️ ${printCfg.guide ? 'Linee di taglio sì' : 'Linee di taglio no'}</button></div></div>`;
 }
 
 function setPrintCfg(key, val) {
   printCfg[key] = val;
+  if (key === 'cols') printCfg.cols = _num(val, 1, 20, 3);
+  if (key === 'rows') printCfg.rows = _num(val, 1, 40, 8);
+  if (key === 'fogW' || key === 'fogH') printCfg[key] = _num(val, 30, 1000, key === 'fogW' ? 210 : 297);
+  printCfg.inizio = _num(printCfg.inizio, 1, printCfg.cols * printCfg.rows, 1);
   savePrintCfg();
-  _syncPrintCfgUI();
+  buildPrintConfigUI();
   if (vistaCorrente === 'stampa') renderStampa();
 }
+function _syncPrintCfgUI() { buildPrintConfigUI(); }
 
-function _syncPrintCfgUI() {
-  FOGLI.forEach(f => document.getElementById('cfgF_'+f.id)?.classList.toggle('active', printCfg.foglio===f.id));
-  document.getElementById('cfgOrV')?.classList.toggle('active', printCfg.orient !== 'H');
-  document.getElementById('cfgOrH')?.classList.toggle('active', printCfg.orient === 'H');
-  MARGINI_OPT.forEach(m => document.getElementById('cfgM_'+m)?.classList.toggle('active', printCfg.margini===m));
-  GAP_OPT.forEach(g => document.getElementById('cfgG_'+g)?.classList.toggle('active', printCfg.gap===g));
-}
-
+// impagina: restituisce le pagine con la posizione (in mm) di ogni etichetta
 function _buildPages() {
   const expanded = [];
   for (const s of selezione) {
     const e = items.find(x => x.id === s.id); if (!e) continue;
     for (let i = 0; i < s.copie; i++) expanded.push(e);
   }
-  if (!expanded.length) return { expanded:[], pages:[], cols:0, rows:0, pgWpx:0, pgHpx:0, marginPx:0, gapPx:0, maxWpx:0, maxHpx:0 };
+  const fg = _foglioMm();
+  const m = printCfg.margini, gap = printCfg.gap;
+  const cw = fg.w - 2 * m, ch = fg.h - 2 * m;
+  const out = { expanded, pages: [], fg, avvisi: [], perPagina: 0 };
+  if (!expanded.length) return out;
+  if (cw < 10 || ch < 10) { out.avvisi.push('I margini sono troppo grandi per questo foglio.'); return out; }
 
-  const PX = 3.779;
-  const foglio = FOGLI.find(f => f.id === printCfg.foglio) || FOGLI[0];
-  const isLand = printCfg.orient === 'H';
-  const pgWmm = isLand ? foglio.h : foglio.w;
-  const pgHmm = isLand ? foglio.w : foglio.h;
-  const pgWpx = pgWmm * PX;
-  const pgHpx = pgHmm * PX;
-  const marginPx = printCfg.margini * PX;
-  const gapPx = printCfg.gap * PX;
-  const contentW = pgWpx - 2 * marginPx;
-  const contentH = pgHpx - 2 * marginPx;
+  if (printCfg.modo === 'griglia') {
+    const cols = printCfg.cols, rows = printCfg.rows;
+    const w = (cw - gap * (cols - 1)) / cols, h = (ch - gap * (rows - 1)) / rows;
+    if (w < 8 || h < 5) { out.avvisi.push(`La griglia ${cols}×${rows} non ci sta nel foglio: caselle troppo piccole.`); return out; }
+    out.perPagina = cols * rows; out.cella = { w, h };
+    let cella = printCfg.inizio - 1, pag = [];
+    for (const e of expanded) {
+      if (cella >= cols * rows) { out.pages.push(pag); pag = []; cella = 0; }
+      const c = cella % cols, r = Math.floor(cella / cols);
+      pag.push({ e, x: m + c * (w + gap), y: m + r * (h + gap), w, h });
+      cella++;
+    }
+    out.pages.push(pag);
+    const diverse = expanded.some(e => Math.abs((e.larghezza_mm || 190) / (e.altezza_mm || 136) - w / h) > 0.25);
+    if (diverse) out.avvisi.push(`Le caselle misurano ${w.toFixed(0)}×${h.toFixed(0)} mm: le etichette con proporzioni diverse verranno ridisegnate a questa misura.`);
+    return out;
+  }
 
-  const maxWpx = Math.max(...expanded.map(e => (e.larghezza_mm || 190) * PX));
-  const maxHpx = Math.max(...expanded.map(e => (e.altezza_mm || 136) * PX));
+  // automatica: a righe, ogni etichetta con la sua misura; se è più grande del foglio si riduce
+  let pag = [], x = 0, y = 0, hRiga = 0, ridotte = 0;
+  for (const e of expanded) {
+    let w = e.larghezza_mm || 190, h = e.altezza_mm || 136;
+    const k = Math.min(1, cw / w, ch / h);
+    if (k < 1) { w *= k; h *= k; ridotte++; }
+    if (x > 0 && x + w > cw + 0.01) { x = 0; y += hRiga + gap; hRiga = 0; }
+    if (y + h > ch + 0.01 && pag.length) { out.pages.push(pag); pag = []; x = 0; y = 0; hRiga = 0; }
+    pag.push({ e, x: m + x, y: m + y, w, h });
+    x += w + gap; hRiga = Math.max(hRiga, h);
+  }
+  out.pages.push(pag);
+  out.perPagina = Math.max(...out.pages.map(p => p.length));
+  if (ridotte) out.avvisi.push(`${ridotte} etichett${ridotte === 1 ? 'a è più grande' : 'e sono più grandi'} del foglio: ${ridotte === 1 ? 'è stata ridotta' : 'sono state ridotte'} per starci.`);
+  return out;
+}
 
-  const cols = Math.max(1, Math.floor((contentW + gapPx) / (maxWpx + gapPx)));
-  const rows = Math.max(1, Math.floor((contentH + gapPx) / (maxHpx + gapPx)));
-  const perPage = cols * rows;
-
-  const pages = [];
-  for (let i = 0; i < expanded.length; i += perPage) pages.push(expanded.slice(i, i + perPage));
-
-  return { expanded, pages, cols, rows, pgWpx, pgHpx, marginPx, gapPx, maxWpx, maxHpx };
+function _paginaHtml(pg, fg) {
+  return `<div class="pg-stampa" style="width:${fg.w}mm;height:${fg.h}mm;position:relative;background:#fff;overflow:hidden">${pg.map(c =>
+    `<div style="position:absolute;left:${c.x.toFixed(2)}mm;top:${c.y.toFixed(2)}mm;width:${c.w.toFixed(2)}mm;height:${c.h.toFixed(2)}mm;${printCfg.guide ? 'outline:0.2mm dashed #9ca3af;' : ''}">${labelHtml(c.e, +c.w.toFixed(2), +c.h.toFixed(2))}</div>`).join('')}</div>`;
 }
 
 function renderStampa() {
-  if (!selezione.length) {
-    document.getElementById('printInfo').textContent = 'Nessuna etichetta nella selezione.';
-    document.getElementById('printPagesWrap').innerHTML = '';
-    return;
-  }
-  const { pages, cols, rows, pgWpx, pgHpx, marginPx, gapPx, maxWpx, maxHpx, expanded } = _buildPages();
-  const foglio = FOGLI.find(f => f.id === printCfg.foglio) || FOGLI[0];
-  document.getElementById('printInfo').textContent = `${expanded.length} etichett${expanded.length===1?'a':'e'} · ${pages.length} pag${pages.length===1?'ina':'ine'} · ${cols}×${rows} per foglio (${foglio.label})`;
-
-  const targetW = Math.min(320, window.innerWidth - 32);
-  const scale = targetW / pgWpx;
-  const scaledH = Math.round(pgHpx * scale);
-
-  const wrap = document.getElementById('printPagesWrap');
-  wrap.innerHTML = pages.map((pg, pi) => {
-    const cells = pg.map(e => {
-      const W = e.larghezza_mm || 190;
-      const H = e.altezza_mm || 136;
-      const Wpx = W * 3.779;
-      const Hpx = H * 3.779;
-      return `<div style="width:${maxWpx.toFixed(1)}px;height:${maxHpx.toFixed(1)}px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${labelHtml(e, W, H)}</div>`;
-    }).join('');
-    const pageHtml = `<div style="width:${pgWpx.toFixed(1)}px;height:${pgHpx.toFixed(1)}px;background:#fff;padding:${marginPx.toFixed(1)}px;box-sizing:border-box">
-      <div style="display:grid;grid-template-columns:repeat(${cols},${maxWpx.toFixed(1)}px);gap:${gapPx.toFixed(1)}px;align-content:start">${cells}</div>
-    </div>`;
-    return `<div>
-      <div class="print-page-preview" style="width:${targetW}px;height:${scaledH}px;overflow:hidden">
-        <div style="transform:scale(${scale.toFixed(4)});transform-origin:top left;position:absolute">${pageHtml}</div>
+  buildPrintConfigUI();
+  const info = document.getElementById('printInfo'), wrap = document.getElementById('printPagesWrap');
+  if (!selezione.length) { info.textContent = 'Nessuna etichetta nella selezione.'; wrap.innerHTML = ''; return; }
+  const { pages, fg, expanded, avvisi, perPagina, cella } = _buildPages();
+  info.innerHTML = (avvisi.length ? avvisi.map(a => `<div class="print-warn">⚠️ ${esc(a)}</div>`).join('') : '') +
+    (pages.length ? `${expanded.length} etichett${expanded.length === 1 ? 'a' : 'e'} · ${pages.length} pagin${pages.length === 1 ? 'a' : 'e'} · ${printCfg.modo === 'griglia' ? `${printCfg.cols}×${printCfg.rows} caselle da ${cella.w.toFixed(0)}×${cella.h.toFixed(0)} mm` : `fino a ${perPagina} per foglio`} · ${fg.label} ${fg.w.toFixed(0)}×${fg.h.toFixed(0)} mm` : '');
+  const targetW = Math.min(360, window.innerWidth - 32);
+  const scale = targetW / (fg.w * MM);
+  wrap.innerHTML = pages.map((pg, pi) => `<div>
+      <div class="print-page-preview" style="width:${targetW}px;height:${Math.round(fg.h * MM * scale)}px;overflow:hidden">
+        <div style="transform:scale(${scale.toFixed(4)});transform-origin:top left;position:absolute">${_paginaHtml(pg, fg)}</div>
       </div>
-      <div class="print-page-label">Pag. ${pi+1} / ${pages.length}</div>
-    </div>`;
-  }).join('');
+      <div class="print-page-label">Pag. ${pi + 1} / ${pages.length}</div>
+    </div>`).join('');
 }
 
 function eseguiStampaFinale() {
   if (!selezione.length) { toast('Aggiungi etichette alla selezione'); return; }
-  const { pages, cols, pgWpx, pgHpx, marginPx, gapPx, maxWpx, maxHpx } = _buildPages();
-  const foglio = FOGLI.find(f => f.id === printCfg.foglio) || FOGLI[0];
-  const isLand = printCfg.orient === 'H';
-
-  let pagesHtml = pages.map((pg, pi) => {
-    const cells = pg.map(e => {
-      const W = e.larghezza_mm || 190;
-      const H = e.altezza_mm || 136;
-      return `<div style="width:${maxWpx.toFixed(1)}px;height:${maxHpx.toFixed(1)}px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${labelHtml(e, W, H)}</div>`;
-    }).join('');
-    return `<div style="width:${pgWpx.toFixed(1)}px;height:${pgHpx.toFixed(1)}px;background:#fff;padding:${marginPx.toFixed(1)}px;box-sizing:border-box;page-break-after:${pi<pages.length-1?'always':'auto'}">
-      <div style="display:grid;grid-template-columns:repeat(${cols},${maxWpx.toFixed(1)}px);gap:${gapPx.toFixed(1)}px;align-content:start">${cells}</div>
-    </div>`;
-  }).join('');
-
-  _setPrintStyle(`@media print{@page{size:${foglio.label} ${isLand?'landscape':'portrait'};margin:0;}}`);
-  document.getElementById('printLayer').innerHTML = pagesHtml;
+  const { pages, fg } = _buildPages();
+  if (!pages.length) { toast('Controlla le impostazioni del foglio'); return; }
+  // pagine in millimetri esatti, con il formato del foglio scelto
+  _setPrintStyle(`@media print{@page{size:${fg.w}mm ${fg.h}mm;margin:0;} .pg-stampa{page-break-after:always;break-after:page;} .pg-stampa:last-child{page-break-after:auto;break-after:auto;}}`);
+  document.getElementById('printLayer').innerHTML = pages.map(pg => _paginaHtml(pg, fg)).join('');
   requestAnimationFrame(() => window.print());
 }
 
