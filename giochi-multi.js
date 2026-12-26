@@ -828,3 +828,226 @@ function greTocca(i) {
     const a = GRE.sel; GRE.sel = -1;
     gAction('merge', { a, b: i });
 }
+
+
+// ═════════════════════════════════════════════════════════════════════════════
+// ALL'UNISONO — tutta la squadra deve dare la stessa risposta, nello stesso momento
+// ═════════════════════════════════════════════════════════════════════════════
+const UNI_DOMANDE = [
+    // Nomina…
+    'Nomina un frutto rosso', 'Nomina un animale domestico', 'Nomina una città italiana', 'Nomina un colore caldo', 'Nomina un gusto di gelato',
+    'Nomina un supereroe', 'Nomina uno sport con la palla', 'Nomina un mezzo di trasporto', 'Nomina un dolce di Natale', 'Nomina un animale della savana',
+    'Nomina un formaggio', 'Nomina un pianeta', 'Nomina uno strumento musicale', 'Nomina un tipo di pasta', 'Nomina un fiore',
+    'Nomina una stagione', 'Nomina un giorno della settimana', 'Nomina un insetto', 'Nomina un elettrodomestico', 'Nomina una bevanda calda',
+    'Nomina un personaggio delle fiabe', 'Nomina un ingrediente della pizza', 'Nomina un capo d\'abbigliamento', 'Nomina una nazione europea', 'Nomina un mare',
+    'Nomina un uccello', 'Nomina un cartone animato', 'Nomina un mobile', 'Nomina una verdura verde', 'Nomina un animale marino',
+    'Nomina un cibo da colazione', 'Nomina una cosa che si mette in valigia', 'Nomina un gioco da tavolo', 'Nomina un mestiere', 'Nomina una parte del viso',
+    'Nomina un social network', 'Nomina un dinosauro', 'Nomina una festa', 'Nomina un attrezzo da cucina', 'Nomina una montagna',
+    'Nomina un frutto giallo', 'Nomina un animale lento', 'Nomina un condimento', 'Nomina un genere musicale', 'Nomina una cosa che vola',
+    'Nomina un cocktail', 'Nomina una cosa rotonda', 'Nomina un accessorio', 'Nomina un oggetto della scrivania', 'Nomina una cosa che si trova in spiaggia',
+    'Nomina un numero da 1 a 10', 'Nomina una lettera dell\'alfabeto', 'Nomina un mese dell\'anno', 'Nomina un segno zodiacale', 'Nomina un pesce che si mangia',
+    'Nomina un piatto della cucina giapponese', 'Nomina una marca di auto', 'Nomina un videogioco', 'Nomina un personaggio dei fumetti', 'Nomina un animale con le corna',
+    // Se dico… voi dite…
+    'Se dico "sale", voi dite…', 'Se dico "Natale", voi dite…', 'Se dico "mare", voi dite…', 'Se dico "notte", voi dite…', 'Se dico "Italia", voi dite…',
+    'Se dico "scuola", voi dite…', 'Se dico "inverno", voi dite…', 'Se dico "caffè", voi dite…', 'Se dico "amore", voi dite…', 'Se dico "cane", voi dite…',
+    'Se dico "pioggia", voi dite…', 'Se dico "festa", voi dite…', 'Se dico "rosso", voi dite…', 'Se dico "Parigi", voi dite…', 'Se dico "compleanno", voi dite…',
+    'Se dico "spaghetti", voi dite…', 'Se dico "luna", voi dite…', 'Se dico "ospedale", voi dite…', 'Se dico "calcio", voi dite…', 'Se dico "vacanza", voi dite…',
+    'Se dico "gatto", voi dite…', 'Se dico "fuoco", voi dite…', 'Se dico "montagna", voi dite…', 'Se dico "musica", voi dite…', 'Se dico "pane", voi dite…',
+    'Se dico "estate", voi dite…', 'Se dico "cioccolato", voi dite…', 'Se dico "Halloween", voi dite…', 'Se dico "treno", voi dite…', 'Se dico "lunedì", voi dite…',
+    // Completa…
+    'Completa: "Acqua e…"', 'Completa: "Sale e…"', 'Completa: "Pane e…"', 'Completa: "Cane e…"', 'Completa: "Bianco e…"',
+    'Completa: "Romeo e…"', 'Completa: "Sole e…"', 'Completa: "Pasta e…"', 'Completa: "Carta, forbice e…"', 'Completa: "Olio, sale e…"',
+    'Completa: "Tom e…"', 'Completa: "Notte e…"', 'Completa: "Caffè e…"', 'Completa: "Rock and…"', 'Completa: "Gianni e…"',
+    'Completa: "Fragole e…"', 'Completa: "Prosciutto e…"', 'Completa: "Su e…"', 'Completa: "Cappuccino e…"', 'Completa: "Pizza e…"',
+    // Il più… / La cosa che…
+    'L\'animale più fedele', 'La cosa più bella del weekend', 'Il regalo che tutti vorrebbero', 'Il superpotere più utile', 'La cosa che si dimentica sempre a casa',
+    'Il posto migliore per un primo appuntamento', 'Il cibo più buono del mondo', 'La cosa più fastidiosa al mattino', 'Il colore del cielo al tramonto', 'Il frutto dell\'estate',
+    'La prima cosa che fai appena sveglio', 'La cosa che non può mancare a una festa', 'Il dolce della domenica', 'L\'animale più elegante', 'Il lavoro più bello del mondo',
+    'La città più romantica', 'La materia scolastica più odiata', 'Il miglior condimento per le patatine', 'Il rumore più fastidioso', 'L\'oggetto più utile in casa',
+    'La cosa che si mangia al cinema', 'Il primo cartone animato che ti viene in mente', 'L\'emoji più usata', 'La stanza più importante della casa', 'Il simbolo dell\'Italia'
+];
+const UNI_PUNTI = [1, 3, 6, 10, 15, 21];
+const UNI_SQUADRE = [['Corallo', '#f43f5e'], ['Menta', '#10b981'], ['Lavanda', '#8b5cf6']];
+const UNI = { revId: -1, t: 0 };
+
+registraGioco({
+    id: 'unisono', titolo: "All'Unisono", emoji: '🎶', icona: 'unisono', colori: ['#f59e0b', '#ec4899'], min: 2,
+    sottotitolo: 'Tutta la squadra deve dare la stessa risposta, nello stesso momento. Rischiate o incassate?',
+    regole: `<ul class="rules">
+        <li>Ci si divide in <b>squadre</b> (o si gioca tutti insieme in una sola). Tocca a una squadra alla volta.</li>
+        <li>Esce una carta (es. "Nomina un frutto rosso", "Se dico <i>mare</i>, voi dite…"). Ogni componente scrive la sua risposta sul proprio telefono, <b>senza mettersi d'accordo</b>.</li>
+        <li>Quando tutti hanno risposto, le risposte compaiono <b>tutte insieme</b>: se sono uguali la serie continua!</li>
+        <li>Ogni risposta in sintonia fa salire il premio: <b>1 → 3 → 6 → 10 → 15 → 21</b> punti.</li>
+        <li>Dopo ogni successo la squadra sceglie: <b>incassare</b> i punti o <b>rischiare</b> con un'altra carta. Basta una risposta diversa per perdere tutto il premio della serie!</li>
+        <li>Vince la prima squadra che raggiunge l'obiettivo. Con una sola squadra: fate il massimo dei punti nelle serie a disposizione.</li>
+    </ul>`,
+    cfgDefault: { squadre: 2, target: 30, serie: 6 },
+    cfgHtml: c => `<div class="hint" style="margin:12px 0 8px">Squadre</div><div class="chips-wrap">${[1, 2, 3].map(n => `<button class="chip-cat${c.squadre === n ? ' on' : ''}" onclick="gCfgSet('squadre',${n})">${n === 1 ? 'Tutti insieme' : n + ' squadre'}</button>`).join('')}</div>` +
+        (c.squadre === 1 ? gStepperHtml('Numero di serie', 'serie', 3, 15, c.serie) : gChipsHtml('Punti per vincere', 'target', [20, 30, 40, 50], c.target)),
+    init: c => ({ cfg: c, nSq: c.squadre || 2, target: c.target || 30, maxSerie: c.serie || 6, teams: [], turnTeam: 0, serie: 0, streak: 0, pending: 0, card: '', answers: {}, usedQ: [], esito: '', revId: 0, storia: [] }),
+    riassunto: s => s.nSq === 1 ? `Tutti in una squadra · <b>${s.maxSerie}</b> serie` : `<b>${s.nSq}</b> squadre · vince chi arriva a <b>${s.target}</b> punti`,
+    progresso: s => s.nSq === 1 ? `Serie ${s.serie}/${s.maxSerie}` : `Obiettivo ${s.target} punti`,
+    start(s) {
+        const on = gShuffle(gOnline(s).map(p => p.id));
+        const n = Math.max(1, Math.min(s.nSq, Math.floor(on.length / 2)));
+        s.teams = UNI_SQUADRE.slice(0, n).map(([name, col]) => ({ name, col, members: [], score: 0 }));
+        on.forEach((id, i) => s.teams[i % n].members.push(id));
+        s.turnTeam = Math.floor(Math.random() * n) - 1; s.serie = 0; s.usedQ = []; s.storia = [];
+        this.nuovaSerie(s);
+    },
+    team(s) { return s.teams[s.turnTeam]; },
+    teamDi(s, id) { return s.teams.find(t => t.members.includes(id)); },
+    carta(s) {
+        let libere = UNI_DOMANDE.map((_, i) => i).filter(i => !s.usedQ.includes(i));
+        if (!libere.length) { s.usedQ = []; libere = UNI_DOMANDE.map((_, i) => i); }
+        const i = gPick(libere); s.usedQ.push(i);
+        s.card = UNI_DOMANDE[i]; s.answers = {}; s.esito = ''; s.phase = 'answer';
+    },
+    nuovaSerie(s) {
+        if (s.nSq === 1 && s.serie >= s.maxSerie) return this.fine(s);
+        s.turnTeam = (s.turnTeam + 1) % s.teams.length;
+        s.serie++; s.streak = 0; s.pending = 0;
+        this.carta(s);
+    },
+    fine(s) {
+        const best = Math.max(...s.teams.map(t => t.score));
+        s.vincenti = s.teams.map((t, i) => t.score === best ? i : -1).filter(i => i >= 0);
+        s.phase = 'final';
+    },
+    sync(s) { s.teams.forEach(t => t.members.forEach(id => s.scores[id] = t.score)); },
+    rispondenti(s) { return this.team(s).members.filter(id => G.present[id] || s.answers[id] != null); },
+    forse(s) {
+        if (s.phase !== 'answer') return false;
+        const r = this.rispondenti(s);
+        if (r.length && r.every(id => s.answers[id] != null)) { this.rivela(s); return true; }
+        return false;
+    },
+    rivela(s) {
+        const vals = Object.values(s.answers).filter(Boolean);
+        const uguali = vals.length >= 2 && vals.every(v => radice(v) === radice(vals[0]));
+        s.revId++; s.phase = 'reveal';
+        if (uguali) this.successo(s); else s.esito = 'ko';
+    },
+    successo(s) {
+        s.streak++; s.pending = UNI_PUNTI[Math.min(s.streak, UNI_PUNTI.length) - 1]; s.esito = 'ok';
+        if (s.streak >= UNI_PUNTI.length) this.incassa(s, true);
+    },
+    incassa(s, max) {
+        const t = this.team(s);
+        t.score += s.pending; this.sync(s);
+        s.storia.push({ team: s.turnTeam, punti: s.pending, serie: s.streak });
+        s.esito = max ? 'max' : 'bank';
+        s.phase = 'reveal';
+        s.banked = true;
+    },
+    presenze(s) {
+        let ch = false;
+        if (s.teams && s.teams.length) {
+            s.players.forEach(p => {
+                if (G.present[p.id] && !this.teamDi(s, p.id)) {
+                    const t = s.teams.slice().sort((a, b) => a.members.length - b.members.length)[0];
+                    t.members.push(p.id); s.scores[p.id] = t.score; ch = true;
+                }
+            });
+        }
+        return this.forse(s) || ch;
+    },
+    azione(s, a, ctx) {
+        const mioTeam = this.team(s) && this.team(s).members.includes(a.from);
+        switch (a.type) {
+            case 'answer': {
+                if (s.phase !== 'answer' || !mioTeam) return false;
+                const v = String(a.text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+                if (!v) { ctx.rifiuta(a.from, 'Scrivi una risposta'); return false; }
+                s.answers[a.from] = v; this.forse(s); return true;
+            }
+            case 'unanswer':
+                if (s.phase !== 'answer' || !mioTeam) return false;
+                delete s.answers[a.from]; return true;
+            case 'reveal':
+                if (s.phase !== 'answer' || a.from !== ctx.arbId || Object.keys(s.answers).length < 2) return false;
+                this.rivela(s); return true;
+            case 'accept':
+                // risposte diverse ma con lo stesso senso: la squadra le dà buone
+                if (s.phase !== 'reveal' || s.esito !== 'ko' || !(mioTeam || a.from === ctx.arbId)) return false;
+                this.successo(s); return true;
+            case 'go':
+                if (s.phase !== 'reveal' || s.esito !== 'ok' || !mioTeam) return false;
+                this.carta(s); return true;
+            case 'bank':
+                if (s.phase !== 'reveal' || s.esito !== 'ok' || !mioTeam) return false;
+                this.incassa(s); return true;
+            case 'next': {
+                if (s.phase !== 'reveal' || !['ko', 'bank', 'max'].includes(s.esito) || !(mioTeam || a.from === ctx.arbId)) return false;
+                if (s.esito === 'ko') s.storia.push({ team: s.turnTeam, punti: 0, serie: s.streak, persi: s.pending });
+                s.banked = false;
+                const t = this.team(s);
+                if (s.nSq > 1 && t.score >= s.target) { this.fine(s); return true; }
+                this.nuovaSerie(s); return true;
+            }
+            case 'again':
+                if (s.phase !== 'final' || a.from !== ctx.arbId) return false;
+                Object.assign(s, this.init(s.cfg || {}), { phase: 'lobby', scores: {} });
+                return true;
+        }
+        return false;
+    },
+    scala(s) {
+        return `<div class="uni-ladder">${UNI_PUNTI.map((p, i) => `<div class="${i < s.streak ? 'done' : ''}${i === s.streak && s.phase === 'answer' ? ' next' : ''}">${p}</div>`).join('')}</div>`;
+    },
+    tabellone(s) {
+        if (s.nSq === 1) return `<div class="box center"><div class="lbl">Punti della squadra</div><div class="final-score" style="font-size:48px">${s.teams[0].score}</div></div>`;
+        return `<div class="uni-teams">${s.teams.map((t, i) => `<div class="uni-team${i === s.turnTeam ? ' on' : ''}" style="--tc:${t.col}">
+            <div class="ut-name">${esc(t.name)}</div><div class="ut-score">${t.score}<small>/${s.target}</small></div>
+            <div class="ut-bar"><i style="width:${Math.min(100, t.score / s.target * 100)}%"></i></div>
+            <div class="ut-mem">${t.members.map(id => esc(gNome(s, id))).join(', ')}</div></div>`).join('')}</div>`;
+    },
+    render(s, ctx) {
+        const io = ctx.me, t = this.team(s), mio = t && t.members.includes(io);
+        if (s.phase === 'final') {
+            const v = s.vincenti || [];
+            const titolo = s.nSq === 1 ? `${s.teams[0].score} punti!` : v.length > 1 ? 'Pareggio!' : `Vince la squadra ${esc(s.teams[v[0]].name)}!`;
+            const rec = s.nSq === 1 ? (() => { const k = 'unisono_record', r = +localStorage.getItem(k) || 0; if (s.teams[0].score > r) localStorage.setItem(k, s.teams[0].score); return s.teams[0].score > r ? '🎉 Nuovo record!' : `Record: ${r} punti`; })() : '';
+            return `<div class="box center"><div class="emoji-big">🏆</div><div class="who" style="font-size:24px">${titolo}</div><div class="hint">${rec}</div></div>` + this.tabellone(s) +
+                (ctx.isArb ? `<button class="big-btn" onclick="gAction('again')">🔁 Gioca ancora</button>` : '');
+        }
+        const head = `<div class="uni-turn" style="--tc:${t.col}">Tocca alla squadra <b>${esc(t.name)}</b></div>`;
+        const carta = `<div class="uni-card"><div class="wl">Carta ${s.phase === 'answer' || s.esito === 'ko' ? s.streak + 1 : s.streak} della serie</div><div class="w">${esc(s.card)}</div></div>`;
+        if (s.phase === 'answer') {
+            const r = this.rispondenti(s), fatti = r.filter(id => s.answers[id] != null).length;
+            let body;
+            if (!mio) body = `<div class="box center"><div class="hint">La squadra ${esc(t.name)} sta scrivendo…</div><div class="who" style="font-size:22px">${fatti}/${r.length}</div><div class="hint">Le risposte appariranno tutte insieme</div></div>`;
+            else if (s.answers[io] != null) body = `<div class="box center"><div class="hint">La tua risposta</div><div class="who" style="font-size:26px">${esc(s.answers[io])}</div><div class="hint">Aspettiamo i compagni: <b>${fatti}/${r.length}</b></div><button class="link-btn" onclick="gAction('unanswer')">✏️ Cambia risposta</button></div>`;
+            else body = `<div class="box"><div class="lbl">Pensa come i tuoi compagni!</div>
+                <input class="inp" id="uniAns" data-keep="uni${s.revId}" maxlength="40" placeholder="La tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('answer',{text:gInputVal('uniAns')})">
+                <button class="big-btn" style="margin-top:10px" onclick="gAction('answer',{text:gInputVal('uniAns')})">Invia</button>
+                <div class="hint center" style="margin-top:8px">Hanno risposto: ${fatti}/${r.length} · niente suggerimenti! 🤫</div></div>`;
+            return head + this.scala(s) + carta + body +
+                (ctx.isArb && fatti >= 2 && fatti < r.length ? `<button class="ghost-btn" onclick="gAction('reveal')">Rivela senza aspettare</button>` : '') + this.tabellone(s);
+        }
+        if (s.phase === 'reveal') {
+            if (UNI.revId !== s.revId) { UNI.revId = s.revId; UNI.t = Date.now(); }
+            const el = Date.now() - UNI.t;
+            if (el < 2400 && !s.banked) {
+                setTimeout(() => { if (current === 'gPlay') gRender(); }, 800 - (el % 800) + 10);
+                return head + carta + `<div class="uni-count">${3 - Math.floor(el / 800)}</div><div class="hint center">Tutti insieme…</div>`;
+            }
+            const risposte = `<div class="uni-answers">${Object.entries(s.answers).map(([id, v]) => `<div class="${s.esito === 'ko' ? 'ko' : 'ok'}"><b>${esc(v || '—')}</b><span>${esc(gNome(s, id))}</span></div>`).join('')}</div>`;
+            let esito = '', azioni = '';
+            if (s.esito === 'ok') {
+                esito = `<div class="result-banner" style="background:var(--ok)"><div class="rt">🎶 All'unisono!</div><div class="rw">Premio della serie: <b>${s.pending}</b> punti</div></div>`;
+                azioni = mio
+                    ? `<div class="uni-choice"><button class="res-btn res-ok" onclick="gAction('bank')">💰 Incassa ${s.pending}</button><button class="res-btn" style="background:linear-gradient(135deg,var(--g1),var(--g2))" onclick="gAction('go')">🎲 Rischia per ${UNI_PUNTI[s.streak]}</button></div>`
+                    : `<div class="hint center">La squadra ${esc(t.name)} decide se incassare o rischiare…</div>`;
+            } else if (s.esito === 'ko') {
+                esito = `<div class="result-banner" style="background:var(--ko)"><div class="rt">💥 Stonati!</div><div class="rw">${s.pending ? `Persi ${s.pending} punti della serie` : 'Nessun punto questa volta'}</div></div>`;
+                azioni = (mio || ctx.isArb) ? `<button class="big-btn" onclick="gAction('next')">Passa il turno →</button><div class="center"><button class="link-btn" onclick="gAction('accept')">Ma erano uguali! (sinonimi, plurali…)</button></div>` : `<div class="hint center">In attesa della squadra ${esc(t.name)}…</div>`;
+            } else {
+                esito = `<div class="result-banner" style="background:linear-gradient(135deg,var(--g1),var(--g2))"><div class="rt">💰 ${s.esito === 'max' ? 'Serie perfetta!' : 'Punti incassati!'}</div><div class="rw">+${s.pending} alla squadra ${esc(t.name)}</div></div>`;
+                azioni = (mio || ctx.isArb) ? `<button class="big-btn" onclick="gAction('next')">${s.nSq > 1 && t.score >= s.target ? '🏆 Vittoria!' : 'Passa il turno →'}</button>` : `<div class="hint center">In attesa della squadra ${esc(t.name)}…</div>`;
+            }
+            return head + this.scala(s) + carta + risposte + esito + azioni + this.tabellone(s);
+        }
+        return '';
+    }
+});

@@ -203,6 +203,33 @@
         .gg-who i { font-weight: 600; color: #999; }
         .gg-who button { border: none; background: none; cursor: pointer; font-size: 12px; padding: 0 0 0 2px; }
         .gre-black { background: linear-gradient(180deg, #f1f5f9, #fff); }
+        /* All'Unisono */
+        .uni-turn { text-align: center; font-size: 14px; font-weight: 800; color: #666; margin-bottom: 10px; }
+        .uni-turn b { color: var(--tc); }
+        .uni-ladder { display: flex; gap: 6px; margin-bottom: 12px; }
+        .uni-ladder div { flex: 1; text-align: center; padding: 8px 0; border-radius: 12px; background: var(--grey-light); font-weight: 900; color: #aaa; font-size: 15px; }
+        .uni-ladder div.done { background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; }
+        .uni-ladder div.next { background: #fff; border: 2.5px dashed var(--g1); color: var(--g1); }
+        .uni-card { border-radius: 24px; padding: 26px 18px; text-align: center; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 12px 30px rgba(236,72,153,.22); margin-bottom: 14px; }
+        .uni-card .wl { font-size: 12px; font-weight: 800; opacity: .85; text-transform: uppercase; letter-spacing: .8px; }
+        .uni-card .w { font-size: 25px; font-weight: 900; margin-top: 4px; line-height: 1.2; }
+        .uni-count { font-size: 110px; font-weight: 900; text-align: center; line-height: 1.1; background: linear-gradient(135deg, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: pop .8s ease infinite; }
+        @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+        .uni-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .uni-answers div { border-radius: 16px; padding: 14px 10px; text-align: center; background: #ecfdf5; border: 2.5px solid #a7f3d0; animation: pop .45s ease; }
+        .uni-answers div.ko { background: #fff1f2; border-color: #fecdd3; }
+        .uni-answers b { display: block; font-size: 19px; word-break: break-word; }
+        .uni-answers span { font-size: 12px; font-weight: 800; color: #999; }
+        .uni-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .uni-choice .res-btn { padding: 16px 6px; font-size: 15px; }
+        .uni-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+        .uni-team { background: #fff; border-radius: 18px; padding: 12px 14px; border: 3px solid transparent; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+        .uni-team.on { border-color: var(--tc); }
+        .ut-name { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px; color: var(--tc); }
+        .ut-score { font-size: 28px; font-weight: 900; } .ut-score small { font-size: 13px; color: #aaa; }
+        .ut-bar { height: 8px; background: var(--grey-light); border-radius: 6px; overflow: hidden; margin: 4px 0 6px; }
+        .ut-bar i { display: block; height: 100%; background: var(--tc); }
+        .ut-mem { font-size: 12px; font-weight: 700; color: #888; }
         .err { color: var(--ko); font-size: 13px; font-weight: 800; margin-top: 8px; min-height: 18px; }
 
         @media (min-width: 1024px) {
@@ -265,6 +292,14 @@
                 <div class="gc-title">Il Gregge</div>
                 <div class="gc-desc">Rispondi come la maggioranza per fare punti… e non restare la pecora nera!</div>
                 <div class="gc-meta" style="color:#16a34a">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="gApri('unisono')" style="border-color:#f59e0b;box-shadow:0 6px 20px rgba(245,158,11,.14)">
+            <div class="gc-ico" data-ico="unisono" style="background:linear-gradient(135deg,#f59e0b,#ec4899)"></div>
+            <div>
+                <div class="gc-title">All'Unisono</div>
+                <div class="gc-desc">Tutta la squadra deve dare la stessa risposta nello stesso momento. Incassate o rischiate?</div>
+                <div class="gc-meta" style="color:#d97706">A SQUADRE · OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
             </div>
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
@@ -518,7 +553,7 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=1"></script>
+<script src="/giochi-multi.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
@@ -533,6 +568,8 @@ const ICO_PATHS = {
     infiltrato: '<path d="M2.5 11.5h19"/><path d="M5.5 11.5l1.6-6a1.2 1.2 0 0 1 1.6-.8L12 6l3.3-1.3a1.2 1.2 0 0 1 1.6.8l1.6 6"/><circle cx="7.7" cy="16.3" r="2.8"/><circle cx="16.3" cy="16.3" r="2.8"/><path d="M10.5 16.3c1-.8 2-.8 3 0"/>',
     // pecorella
     gregge: '<path d="M6.6 17.2a3 3 0 0 1-1.7-5.4 3 3 0 0 1 3.3-4.3 3.2 3.2 0 0 1 5.6-.4 3 3 0 0 1 4 3.2 2.9 2.9 0 0 1-1 5.3 3 3 0 0 1-3.6 1.6 3 3 0 0 1-3.6.1 3 3 0 0 1-3 .1z"/><path d="M17.2 10.2c1.6-.9 3.6-.2 4 1.4.4 1.5-.7 2.9-2.3 3"/><path d="M8.5 17.6v2.6"/><path d="M14 17.6v2.6"/><path d="M19.6 11.6h.01"/>',
+    // due fumetti che dicono la stessa cosa
+    unisono: '<path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h7A2.5 2.5 0 0 1 15 6.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-3.5 3v-3A2.5 2.5 0 0 1 3 10.5z"/><path d="M15 9h3.5A2.5 2.5 0 0 1 21 11.5v4a2.5 2.5 0 0 1-2.5 2.5V21l-3.5-3h-4a2.5 2.5 0 0 1-2.5-2.5"/><path d="M6.5 7.6h5"/><path d="M6.5 10h5"/><path d="M12.5 13.6h5"/><path d="M12.5 16h5"/>',
     eye2: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     phones: '<rect x="3" y="5" width="8" height="15" rx="2"/><rect x="13" y="3" width="8" height="15" rx="2"/><path d="M6.3 17h1.4"/><path d="M16.3 15h1.4"/><path d="M9 2.5c1-.8 2.2-1 3-1"/>',
