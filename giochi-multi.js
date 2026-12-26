@@ -560,7 +560,7 @@ registraGioco({
                     (radice(v) === radice(s.word) || norm(v).includes(norm(s.word))) ? '🚫 Non puoi dire la parola segreta!' :
                     s.clues.some(c => radice(c.text) === radice(v)) ? '⚠️ Questo indizio è già stato detto, scegline un altro' : '';
                 if (err) { ctx.rifiuta(a.from, err); return false; }
-                s.clues.push({ id: a.from, text: v.slice(0, 30), giro: Math.floor(s.turnIdx / s.order.length) + 1 });
+                s.clues.push({ id: a.from, text: v.slice(0, 30).toLocaleUpperCase('it-IT'), giro: Math.floor(s.turnIdx / s.order.length) + 1 });
                 this.avanza(s); return true;
             }
             case 'skip':
@@ -575,7 +575,7 @@ registraGioco({
             case 'lastguess': {
                 if (s.phase !== 'last' || a.from !== s.inf) return false;
                 const v = String(a.text || '').trim(); if (!v) return false;
-                s.guess = v.slice(0, 40);
+                s.guess = v.slice(0, 40).toLocaleUpperCase('it-IT');
                 this.chiudi(s, (norm(v) === norm(s.word) || radice(v) === radice(s.word)) ? 'indovina' : 'civili');
                 return true;
             }
@@ -614,7 +614,7 @@ registraGioco({
             const ordine = `<div class="inf-order">${s.order.map((id, i) => `<span class="${id === chi ? 'on' : ''}${G.present[id] ? '' : ' off'}">${esc(gNome(s, id))}</span>`).join('<i>›</i>')}</div>`;
             const top = `<div class="hint center" style="margin-bottom:8px">Giro ${giro}/${s.giri}</div>` + ordine;
             if (chi === io) return top + `<div class="box"><div class="lbl">Tocca a te! Scrivi una parola</div>
-                <input class="inp" id="infClue" data-keep="infclue${s.turnIdx}" maxlength="30" placeholder="Una sola parola" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')gAction('clue',{text:gInputVal('infClue')})">
+                <input class="inp upper" autocapitalize="characters" id="infClue" data-keep="infclue${s.turnIdx}" maxlength="30" placeholder="Una sola parola" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')gAction('clue',{text:gInputVal('infClue')})">
                 <button class="big-btn" style="margin-top:10px" onclick="gAction('clue',{text:gInputVal('infClue')})">Invia</button></div>` + mini + listaIndizi();
             return top + `<div class="box center"><div class="hint">Sta scrivendo</div><div class="who" style="font-size:26px">${esc(gNome(s, chi))}</div>
                 ${ctx.isArb && !G.present[chi] ? `<button class="ghost-btn" onclick="gAction('skip')">Salta (non è collegato)</button>` : ''}</div>` + listaIndizi() + mini;
@@ -628,7 +628,7 @@ registraGioco({
         }
         if (s.phase === 'last') {
             if (sonoInf) return `<div class="result-banner" style="background:var(--g1)"><div class="rt">Ti hanno scoperto! 😱</div><div class="rw">Ultima possibilità: indovina la parola segreta (categoria ${esc(s.categoria)})</div></div>
-                <div class="box"><input class="inp" id="infGuess" data-keep="infguess" maxlength="40" placeholder="La parola segreta è…" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('lastguess',{text:gInputVal('infGuess')})">
+                <div class="box"><input class="inp upper" autocapitalize="characters" id="infGuess" data-keep="infguess" maxlength="40" placeholder="La parola segreta è…" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('lastguess',{text:gInputVal('infGuess')})">
                 <button class="big-btn" style="margin-top:10px" onclick="gAction('lastguess',{text:gInputVal('infGuess')})">Prova!</button></div>` + listaIndizi();
             return `<div class="result-banner" style="background:var(--ok)"><div class="rt">Scoperto! È ${esc(gNome(s, s.inf))} 🎯</div><div class="rw">Ora ha un'ultima possibilità di indovinare la parola…</div></div>` + listaIndizi();
         }

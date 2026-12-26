@@ -74,6 +74,8 @@
         .link-btn { background: none; border: none; color: #999; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; padding: 8px; }
         .inp { width: 100%; padding: 13px 14px; border-radius: 14px; border: 2.5px solid var(--grey); font-size: 16px; font-family: inherit; outline: none; background: var(--white); font-weight: 700; }
         .inp:focus { border-color: var(--accent); }
+        .inp.upper { text-transform: uppercase; }
+        .inp.upper::placeholder { text-transform: none; }
 
         .players { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
         .player-row { display: flex; gap: 8px; align-items: center; }
@@ -179,7 +181,7 @@
         .inf-new summary { font-weight: 800; font-size: 14px; color: var(--g1); cursor: pointer; }
         .inf-clues { display: flex; flex-wrap: wrap; gap: 8px; }
         .inf-clue { background: var(--grey-light); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; }
-        .inf-clue b { font-size: 17px; } .inf-clue span { font-size: 11px; font-weight: 800; color: #999; }
+        .inf-clue b { font-size: 17px; text-transform: uppercase; } .inf-clue span { font-size: 11px; font-weight: 800; color: #999; }
         .inf-order { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-bottom: 12px; font-size: 13px; font-weight: 800; color: #999; }
         .inf-order span.on { background: var(--g1); color: #fff; padding: 4px 10px; border-radius: 20px; }
         .inf-order span.off { text-decoration: line-through; opacity: .6; }
@@ -561,7 +563,7 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=3"></script>
+<script src="/giochi-multi.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
@@ -1542,7 +1544,7 @@ function nForseRevisione() {
 }
 function nRaccogli() {
     const s = N.state, out = {};
-    if (N.draftRound === s.round) s.cats.forEach((c, i) => { out[i] = String(N.draft[i] || '').trim().slice(0, 40); });
+    if (N.draftRound === s.round) s.cats.forEach((c, i) => { out[i] = String(N.draft[i] || '').trim().slice(0, 40).toLocaleUpperCase('it-IT'); });
     return out;
 }
 function nInviaRisposte() { nAction('answers', { round: N.state.round, answers: nRaccogli() }); }
@@ -1668,7 +1670,7 @@ function nRender() {
             h = `<div class="ncc-top"><div class="ncc-letter">${esc(s.letter)}</div><div><div class="hint">Lettera del turno</div><div class="ncc-timer" id="nTimer">–:––</div></div></div>
                  <div class="box" style="padding:14px">${s.cats.map((c, i) => {
                     const v = N.draft[i] || '', ok = v.trim() && norm(v)[0] === norm(s.letter);
-                    return `<label class="ncc-field"><span>${esc(c)}</span><input class="inp${ok ? ' ok' : v.trim() ? ' bad' : ''}" id="nIn${i}" value="${esc(v)}" placeholder="${esc(s.letter)}…" autocomplete="off" spellcheck="false" maxlength="40" oninput="nInput(${i},this)" onkeydown="if(event.key==='Enter'){event.preventDefault();const n=document.getElementById('nIn${i + 1}');n?n.focus():this.blur();}"></label>`;
+                    return `<label class="ncc-field"><span>${esc(c)}</span><input class="inp upper${ok ? ' ok' : v.trim() ? ' bad' : ''}" autocapitalize="characters" id="nIn${i}" value="${esc(v)}" placeholder="${esc(s.letter)}…" autocomplete="off" spellcheck="false" maxlength="40" oninput="nInput(${i},this)" onkeydown="if(event.key==='Enter'){event.preventDefault();const n=document.getElementById('nIn${i + 1}');n?n.focus():this.blur();}"></label>`;
                  }).join('')}</div>
                  <button class="big-btn ncc-stop" id="nStopBtn" ${nCompleto() ? '' : 'disabled'} onclick="nAction('stop')">✋ STOP!</button>
                  <div class="hint center" style="margin-top:8px">Si può dire STOP quando tutte le caselle sono compilate</div>`;
@@ -1682,7 +1684,7 @@ function nRender() {
                         const v = ((s.answers[p.id] || {})[ci] || '').trim();
                         const inv = !!s.invalid[p.id + '|' + ci], pt = pts[p.id].cell[ci] || 0;
                         return `<div class="clue${(!v || pt === 0) ? ' bad' : ''}" ${v ? `onclick="nAction('toggle',{pid:'${p.id}',ci:${ci}})"` : 'style="cursor:default"'}>
-                            <span class="cw" style="font-size:16px">${v ? esc(v) : '—'}</span><span class="cp">${esc(p.name)}</span><span class="ncc-pt">${pt}</span></div>`;
+                            <span class="cw" style="font-size:16px">${v ? esc(v.toLocaleUpperCase('it-IT')) : '—'}</span><span class="cp">${esc(p.name)}</span><span class="ncc-pt">${pt}</span></div>`;
                     }).join('') + `</div></div>`).join('') +
                 (nSonoArb() ? `<button class="big-btn" onclick="nAction('confirm')">✓ Conferma punteggi</button>` : `<div class="hint center">${esc((s.players.find(p => p.id === arbitroDi(s, N.present)) || {}).name || '')} confermerà i punteggi</div>`);
         } else if (s.phase === 'scores' || s.phase === 'end') {
