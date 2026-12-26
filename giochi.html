@@ -178,6 +178,59 @@
         .inf-hold.show .inf-real { display: block; }
         .inf-hold.show .inf-cover, .inf-hold.show .inf-cover-mini { display: none; }
         .inf-cover-mini { text-align: center; color: #888; font-weight: 800; font-size: 13px; padding: 12px; border: 2px dashed var(--grey); border-radius: 14px; margin-bottom: 12px; cursor: pointer; }
+        /* Memory Match */
+        .k-lose { background: linear-gradient(135deg, #64748b, #94a3b8) !important; }
+        .mm-prev { text-align: center; background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; border-radius: 16px; padding: 10px; font-weight: 900; font-size: 20px; margin-bottom: 10px; animation: pulse 1s infinite; }
+        .mm-turno { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 16px; padding: 10px 14px; font-weight: 900; font-size: 17px; margin-bottom: 10px; color: #777; }
+        .mm-turno.mio { background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; }
+        .mm-turno.mio #xTimer { color: #fff; }
+        .mm-turno span { font-size: 14px; } .mm-turno #xTimer { font-size: 18px; }
+        .mm-stat { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: #666; margin-bottom: 10px; }
+        .mm-stat b { color: var(--g1); font-size: 16px; }
+        .mm-grid { display: grid; gap: 7px; margin: 0 auto 12px; max-width: 520px; }
+        .mm-grid.g6 { gap: 4px; }
+        .mm-c { aspect-ratio: 1; border: none; padding: 0; border-radius: 12px; background: #fff; cursor: pointer; overflow: hidden; box-shadow: 0 3px 8px rgba(0,0,0,.12); position: relative; -webkit-tap-highlight-color: transparent; }
+        .mm-grid.g6 .mm-c { border-radius: 8px; }
+        .mm-c svg { width: 100%; height: 100%; display: block; }
+        .mm-b svg { width: 100%; height: 100%; }
+        .mm-c .mm-b, .mm-c .mm-f { position: absolute; inset: 0; display: block; }
+        .mm-c:not(.su):active { transform: scale(.94); }
+        .mm-c.flip .mm-f { animation: mmflip .3s ease-out; }
+        .mm-c.ok { box-shadow: 0 0 0 3px #22c55e; opacity: .78; cursor: default; }
+        .mm-c.ok.flip { animation: mmok .5s; }
+        .mm-c.ko { box-shadow: 0 0 0 3px #ef4444; animation: mmko .35s; }
+        .mm-c.ap { box-shadow: 0 0 0 3px var(--g1); }
+        @keyframes mmflip { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+        @keyframes mmok { 50% { transform: scale(1.1); } }
+        @keyframes mmko { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+        /* Mondi Segreti */
+        .mg-c { border: none; padding: 0; background: none; border-radius: 12px; overflow: hidden; cursor: pointer; position: relative; display: block; width: 100%; aspect-ratio: 2/3; box-shadow: 0 4px 12px rgba(0,0,0,.18); transition: transform .15s; }
+        .mg-c svg { width: 100%; height: 100%; display: block; }
+        .mg-c.sel { box-shadow: 0 0 0 4px var(--g2), 0 8px 20px rgba(0,0,0,.25); transform: translateY(-4px); }
+        .mg-c.gioc, .mg-c.mia { box-shadow: 0 0 0 3px #22c55e; }
+        .mg-c.no { opacity: .35; cursor: default; }
+        .mg-badge { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; font-weight: 900; border-radius: 8px; padding: 2px 6px; }
+        .mg-mano { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .mg-tavolo { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+        @media (min-width: 560px) { .mg-tavolo { grid-template-columns: repeat(3, 1fr); } }
+        .mg-tv.narr .mg-c { box-shadow: 0 0 0 4px #facc15, 0 8px 20px rgba(0,0,0,.25); }
+        .mg-di { text-align: center; font-weight: 900; font-size: 13px; margin-top: 5px; }
+        .mg-voti { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin-top: 3px; }
+        .mg-voti span { background: #f5f3ff; color: #6d28d9; border-radius: 8px; padding: 2px 6px; font-size: 11px; font-weight: 800; }
+        .mg-voti span.vuoto { background: none; color: #aaa; }
+        .mg-ind { text-align: center; border-radius: 20px; padding: 14px; margin-bottom: 12px; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2)); }
+        .mg-ind .wl { font-size: 12px; font-weight: 800; text-transform: uppercase; opacity: .85; letter-spacing: .5px; }
+        .mg-ind .w { font-size: 24px; font-weight: 900; margin-top: 4px; line-height: 1.2; }
+        .mg-una { max-width: 200px; margin: 0 auto 10px; }
+        .mg-zoom { max-width: 360px; margin: 0 auto 10px; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+        .mg-zoom svg { width: 100%; display: block; }
+        .mg-prop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .mg-prop b { display: block; font-size: 12px; text-align: center; margin-top: 3px; }
+        .mg-prop small { display: block; font-size: 11px; text-align: center; color: #777; }
+        .mg-delta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .mg-delta span { background: var(--grey-light); border-radius: 10px; padding: 4px 9px; font-size: 13px; font-weight: 700; color: #888; }
+        .mg-delta span.pos { background: #ecfdf5; color: #047857; }
+        @media (prefers-reduced-motion: reduce) { .mm-c, .mm-c .mm-f, .mm-prev { animation: none !important; } }
         /* motore comune + Collegamento */
         .x-count { font-size: 130px; font-weight: 900; line-height: 1.1; background: linear-gradient(135deg, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: pop .5s; }
         .x-podio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; align-items: end; margin: 4px 0 14px; }
@@ -470,6 +523,22 @@
                 <div class="gc-title">L'Infiltrato</div>
                 <div class="gc-desc">Tutti conoscono la parola segreta tranne uno. Smascheratelo prima che la indovini!</div>
                 <div class="gc-meta" style="color:#e11d48">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="xApri('memory')" style="border-color:#8b5cf6;box-shadow:0 6px 20px rgba(0,0,0,.08)">
+            <div class="gc-ico" data-ico="memory" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)"></div>
+            <div>
+                <div class="gc-title">Memory Match</div>
+                <div class="gc-desc">Gira le carte e trova le coppie di illustrazioni uguali, da solo o in sfida.</div>
+                <div class="gc-meta" style="color:#7c3aed">DA SOLO O IN GRUPPO · 5 MODALITÀ · 1–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="xApri('mondi')" style="border-color:#6d28d9;box-shadow:0 6px 20px rgba(0,0,0,.08)">
+            <div class="gc-ico" data-ico="mondi" style="background:linear-gradient(135deg,#6d28d9,#db2777)"></div>
+            <div>
+                <div class="gc-title">Mondi Segreti</div>
+                <div class="gc-desc">Un indizio, tante carte illustrate: trova quella del narratore senza farti ingannare.</div>
+                <div class="gc-meta" style="color:#9d174d">6 MODALITÀ · 3–8 GIOCATORI O ALLENAMENTO DA SOLO</div>
             </div>
         </button>
         <button class="game-card" onclick="nApri()" style="border-color:#f97316;box-shadow:0 6px 20px rgba(249,115,22,.12)">
@@ -800,6 +869,11 @@
 <script src="/giochi-cassaforte.js?v=3"></script>
 <script src="/giochi-srv.js?v=3"></script>
 <script src="/giochi-collegamento.js?v=3"></script>
+<script src="/giochi-memory-arte.js?v=1"></script>
+<script src="/giochi-memory.js?v=1"></script>
+<script src="/giochi-mondi-carte.js?v=1"></script>
+<script src="/giochi-mondi-arte.js?v=1"></script>
+<script src="/giochi-mondi.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
@@ -815,6 +889,8 @@ const ICO_PATHS = {
     // pecorella
     gregge: '<path d="M6.6 17.2a3 3 0 0 1-1.7-5.4 3 3 0 0 1 3.3-4.3 3.2 3.2 0 0 1 5.6-.4 3 3 0 0 1 4 3.2 2.9 2.9 0 0 1-1 5.3 3 3 0 0 1-3.6 1.6 3 3 0 0 1-3.6.1 3 3 0 0 1-3 .1z"/><path d="M17.2 10.2c1.6-.9 3.6-.2 4 1.4.4 1.5-.7 2.9-2.3 3"/><path d="M8.5 17.6v2.6"/><path d="M14 17.6v2.6"/><path d="M19.6 11.6h.01"/>',
     // due fumetti che dicono la stessa cosa
+    memory: '<rect x="2.5" y="4" width="8" height="11" rx="1.5"/><rect x="13.5" y="9" width="8" height="11" rx="1.5"/><path d="M6.5 7.5v4M4.5 9.5h4"/><path d="M15.5 12.5h4"/>',
+    mondi: '<rect x="4" y="2.5" width="11" height="15" rx="1.5" transform="rotate(-8 9.5 10)"/><rect x="9" y="6" width="11" height="15" rx="1.5"/><path d="M17.5 10.5a3 3 0 1 1-2.6-1.9 2.4 2.4 0 0 0 2.6 1.9z"/><path d="M11.5 18.5l2-2.5 1.5 1.5 2-3 1.5 4"/>',
     collegamento: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M7.2 7.4l3.6 9.3"/><path d="M16.8 7.4l-3.6 9.3"/><path d="M7.5 6h9"/><circle cx="12" cy="10.5" r="1.6" fill="currentColor"/>',
     cassaforte: '<rect x="3" y="3.5" width="18" height="16" rx="2.5"/><circle cx="12" cy="11.5" r="4"/><path d="M12 7.5v1.6"/><path d="M12 13.9v1.6"/><path d="M8 11.5h1.6"/><path d="M14.4 11.5H16"/><path d="M6.5 19.5V21"/><path d="M17.5 19.5V21"/>',
     unisono: '<path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h7A2.5 2.5 0 0 1 15 6.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-3.5 3v-3A2.5 2.5 0 0 1 3 10.5z"/><path d="M15 9h3.5A2.5 2.5 0 0 1 21 11.5v4a2.5 2.5 0 0 1-2.5 2.5V21l-3.5-3h-4a2.5 2.5 0 0 1-2.5-2.5"/><path d="M6.5 7.6h5"/><path d="M6.5 10h5"/><path d="M12.5 13.6h5"/><path d="M12.5 16h5"/>',
