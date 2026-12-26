@@ -1,5 +1,5 @@
-const CACHE_NAME = "lista-spesa-cache-v332";
-const API_CACHE  = "lista-spesa-api-v332";
+const CACHE_NAME = "lista-spesa-cache-v333";
+const API_CACHE  = "lista-spesa-api-v333";
 
 const FILES = [
   "/manifest.json",
@@ -126,7 +126,29 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // File locali: cache first + aggiornamento in background
+  // Pagine e codice dell'app (html, js, css, json): prima la rete, così si vede sempre l'ultima versione.
+  // Se la rete non risponde entro 4 secondi o manca la connessione, si usa la copia salvata.
+  const codice = event.request.mode === 'navigate' || /\.(html|js|css|json)$/.test(url.pathname) || url.pathname === '/';
+  if (codice) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(cache => {
+        const rete = fetch(event.request).then(response => {
+          if (response.ok) cache.put(event.request, response.clone());
+          return response;
+        });
+        const attesa = new Promise(res => setTimeout(res, 4000));
+        return Promise.race([rete.catch(() => null), attesa.then(() => null)]).then(r => {
+          if (r) return r;
+          return cache.match(event.request, { ignoreSearch: false })
+            .then(c => c || cache.match(url.pathname))
+            .then(c => c || rete.catch(() => Response.error()));
+        });
+      })
+    );
+    return;
+  }
+
+  // Immagini e altri file: cache first + aggiornamento in background
   event.respondWith(
     caches.open(CACHE_NAME).then(cache =>
       cache.match(event.request).then(cached => {
