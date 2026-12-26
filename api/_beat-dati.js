@@ -2,9 +2,8 @@
 // senza soluzioni, che arrivano solo alla rivelazione.
 //
 // DOMANDE: originali, su fatti musicali verificabili. d = difficoltà 1-3, g = genere, dec = decennio di riferimento.
-// BRANI: composizioni originali create per Beat Battle. Titoli e artisti sono inventati; la melodia
-// viene generata dal server in modo deterministico (stesso brano = stessa musica) e suonata sul telefono
-// con un sintetizzatore. Nessun audio commerciale.
+// CANZONI: titoli di canzoni famose, usati solo come testo (mimica e parole). La musica non passa dall'app:
+// nell'ascolto dal vivo la fa partire un giocatore dal proprio telefono o dalla propria cassa.
 
 const GENERI = [['pop', 'Pop'], ['rock', 'Rock'], ['dance', 'Dance ed elettronica'], ['jazz', 'Jazz e swing'], ['cantautori', 'Cantautori e folk'], ['mondo', 'Ritmi dal mondo'], ['classica', 'Classica e lirica']];
 const DECENNI = ['50', '60', '70', '80', '90', '00', '10', '20'];
@@ -89,155 +88,140 @@ const D = [
 ];
 const DOMANDE = D.map((x, i) => ({ id: 'q' + (i + 1), q: x[0], opts: x[1], spieg: x[2], d: x[3], g: x[4], dec: x[5], cat: x[6] }));
 
-// ─── brani originali ───
-// [id, titolo, artista, genere, stile del decennio, lingua, difficoltà, parole chiave, varianti accettate]
-const B = [
-    ['b01', 'Onde di Settembre', 'I Fari Spenti', 'pop', '80', 'it', 1, ['mare', 'estate', 'onde'], []],
-    ['b02', 'Lampioni in Fila', 'Nina Vela', 'cantautori', '70', 'it', 2, ['notte', 'città', 'strada'], ['lampioni']],
-    ['b03', 'Girasole Elettrico', 'Orchestra Nebbiolina', 'dance', '90', 'it', 1, ['sole', 'estate', 'fiore'], ['girasole']],
-    ['b04', 'Treno per Domani', 'I Passi Lenti', 'rock', '70', 'it', 1, ['viaggio', 'strada', 'sogno'], []],
-    ['b05', 'Pioggia sul Tetto', 'Duo Ciliegia', 'jazz', '50', 'it', 2, ['pioggia', 'casa'], []],
-    ['b06', 'Cuore a Pedali', 'Mister Ottobre', 'pop', '60', 'it', 1, ['cuore', 'strada', 'amore'], []],
-    ['b07', 'Vento di Ponente', 'Le Vele Rosse', 'cantautori', '70', 'it', 2, ['vento', 'mare'], []],
-    ['b08', 'Notte Fosforescente', 'DJ Pistacchio', 'dance', '00', 'it', 1, ['notte', 'città', 'ballo'], []],
-    ['b09', 'Sabbia nelle Tasche', 'I Gabbiani Elettrici', 'mondo', '80', 'it', 2, ['estate', 'mare', 'sole'], []],
-    ['b10', 'Tetti di Rame', 'Nina Vela', 'cantautori', '80', 'it', 3, ['città', 'sole', 'casa'], []],
-    ['b11', 'Midnight Bicycle', 'Lemon Satellites', 'pop', '80', 'en', 2, ['notte', 'strada', 'viaggio'], ['bicicletta di mezzanotte']],
-    ['b12', 'Sogno di Cartone', 'Banda Merlino', 'pop', '60', 'it', 2, ['sogno', 'casa'], []],
-    ['b13', 'Temporale d\'Agosto', 'I Passi Lenti', 'rock', '90', 'it', 2, ['pioggia', 'estate', 'vento'], ['temporale di agosto']],
-    ['b14', 'Giostre al Chiaro di Luna', 'Orchestra Nebbiolina', 'jazz', '50', 'it', 2, ['luna', 'notte', 'sogno', 'città'], ['giostre al chiaro di luna']],
-    ['b15', 'Stelle a Colazione', 'Duo Ciliegia', 'pop', '00', 'it', 1, ['stelle', 'notte', 'sogno'], []],
-    ['b16', 'Neve sul Lungomare', 'Le Vele Rosse', 'cantautori', '80', 'it', 3, ['neve', 'mare', 'inverno'], []],
-    ['b17', 'Fuoco di Bambù', 'Mister Ottobre', 'mondo', '90', 'it', 2, ['fuoco', 'amore', 'ballo'], ['fuoco di bambu']],
-    ['b18', 'La Casa sull\'Albero', 'Banda Merlino', 'cantautori', '70', 'it', 1, ['casa', 'sogno'], ['casa sull albero']],
-    ['b19', 'Valzer del Lampionaio', 'Orchestra Nebbiolina', 'classica', '50', 'it', 3, ['notte', 'strada', 'ballo'], []],
-    ['b20', 'Rally di Mezzanotte', 'DJ Pistacchio', 'dance', '10', 'it', 2, ['notte', 'strada', 'viaggio'], []],
-    ['b21', 'Cielo in Bicicletta', 'Nina Vela', 'pop', '10', 'it', 1, ['sole', 'strada', 'vento'], []],
-    ['b22', 'Amore in Ritardo', 'I Fari Spenti', 'pop', '90', 'it', 1, ['amore', 'cuore', 'tempo'], []],
-    ['b23', 'Orologio di Sabbia', 'Le Vele Rosse', 'rock', '80', 'it', 3, ['tempo', 'mare'], ['orologio']],
-    ['b24', 'Fiori di Gesso', 'Duo Ciliegia', 'jazz', '60', 'it', 3, ['fiore', 'amore'], []],
-    ['b25', 'Summer Postcard', 'Lemon Satellites', 'rock', '60', 'en', 2, ['estate', 'mare', 'sole'], ['cartolina d estate']],
-    ['b26', 'Danza della Pioggia Gentile', 'I Gabbiani Elettrici', 'mondo', '80', 'it', 3, ['pioggia', 'ballo'], ['danza della pioggia']],
-    ['b27', 'Polvere di Luna Blu', 'Mister Ottobre', 'jazz', '50', 'it', 2, ['luna', 'notte', 'sogno'], ['polvere di luna']],
-    ['b28', 'Strade di Neon', 'DJ Pistacchio', 'dance', '80', 'it', 2, ['città', 'notte', 'strada'], []],
-    ['b29', 'Il Mio Vento', 'Banda Merlino', 'cantautori', '00', 'it', 2, ['vento', 'casa'], ['mio vento']],
-    ['b30', 'Ultimo Ballo d\'Estate', 'I Fari Spenti', 'dance', '00', 'it', 1, ['ballo', 'estate', 'notte'], ['ultimo ballo']],
-    ['b31', 'Scintille sul Mare', 'I Gabbiani Elettrici', 'mondo', '10', 'it', 2, ['fuoco', 'mare', 'estate'], []],
-    ['b32', 'Tempo di Ciliegie', 'Duo Ciliegia', 'jazz', '60', 'it', 1, ['tempo', 'estate', 'fiore'], []],
-    ['b33', 'Inverno a Vapore', 'I Passi Lenti', 'rock', '10', 'it', 3, ['inverno', 'neve', 'viaggio', 'casa'], []],
-    ['b34', 'Notturno per Gatti', 'Orchestra Nebbiolina', 'classica', '20', 'it', 2, ['notte', 'luna', 'casa'], ['notturno']],
-    ['b35', 'Cuori di Carta Velina', 'Nina Vela', 'cantautori', '20', 'it', 3, ['cuore', 'amore', 'vento'], ['cuori di carta']],
-    ['b36', 'Marea Alta', 'Lemon Satellites', 'dance', '20', 'it', 2, ['mare', 'notte', 'ballo'], []]
+// ─── canzoni famose (solo titoli, per mimica e parole: nessun audio, nessun testo delle canzoni) ───
+// [titolo, artista, anno, lingua, parole chiave]
+const C = [
+    ['Nel blu dipinto di blu', 'Domenico Modugno', 1958, 'it', ['cielo', 'sogno']],
+    ['Azzurro', 'Adriano Celentano', 1968, 'it', ['estate', 'cielo']],
+    ['Il cielo in una stanza', 'Mina', 1960, 'it', ['cielo', 'amore', 'casa']],
+    ['Albachiara', 'Vasco Rossi', 1979, 'it', ['amore']],
+    ['Vita spericolata', 'Vasco Rossi', 1983, 'it', ['viaggio', 'strada']],
+    ['La canzone del sole', 'Lucio Battisti', 1971, 'it', ['sole', 'mare', 'amore']],
+    ['Emozioni', 'Lucio Battisti', 1970, 'it', ['strada', 'cielo']],
+    ['Caruso', 'Lucio Dalla', 1986, 'it', ['mare', 'notte', 'amore']],
+    ['L\'anno che verrà', 'Lucio Dalla', 1979, 'it', ['tempo']],
+    ['Sapore di sale', 'Gino Paoli', 1963, 'it', ['mare', 'estate', 'sole']],
+    ['Il ragazzo della via Gluck', 'Adriano Celentano', 1966, 'it', ['città', 'casa', 'strada']],
+    ['Felicità', 'Al Bano e Romina Power', 1982, 'it', ['amore']],
+    ['L\'italiano', 'Toto Cutugno', 1983, 'it', ['città']],
+    ['Una lunga storia d\'amore', 'Gino Paoli', 1984, 'it', ['amore']],
+    ['La solitudine', 'Laura Pausini', 1993, 'it', ['amore']],
+    ['Certe notti', 'Ligabue', 1995, 'it', ['notte', 'strada']],
+    ['Il mare d\'inverno', 'Loredana Bertè', 1983, 'it', ['mare', 'inverno']],
+    ['Sere nere', 'Tiziano Ferro', 2003, 'it', ['notte', 'amore']],
+    ['Zitti e buoni', 'Måneskin', 2021, 'it', []],
+    ['Soldi', 'Mahmood', 2019, 'it', []],
+    ['Ti amo', 'Umberto Tozzi', 1977, 'it', ['amore']],
+    ['Gloria', 'Umberto Tozzi', 1979, 'it', []],
+    ['Bella senz\'anima', 'Riccardo Cocciante', 1974, 'it', ['amore']],
+    ['Margherita', 'Riccardo Cocciante', 1976, 'it', ['fiore', 'amore']],
+    ['Notte prima degli esami', 'Antonello Venditti', 1984, 'it', ['notte']],
+    ['La donna cannone', 'Francesco De Gregori', 1983, 'it', ['cielo', 'amore']],
+    ['Il pescatore', 'Fabrizio De André', 1970, 'it', ['mare', 'sole']],
+    ['Bocca di rosa', 'Fabrizio De André', 1967, 'it', ['fiore', 'amore']],
+    ['Più bella cosa', 'Eros Ramazzotti', 1996, 'it', ['amore']],
+    ['Mi sono innamorato di te', 'Luigi Tenco', 1962, 'it', ['amore']],
+    ['Senza fine', 'Gino Paoli', 1961, 'it', ['amore', 'tempo']],
+    ['Un\'estate al mare', 'Giuni Russo', 1982, 'it', ['estate', 'mare', 'sole']],
+    ['Vamos a la playa', 'Righeira', 1983, 'it', ['estate', 'mare', 'sole']],
+    ['L\'estate sta finendo', 'Righeira', 1985, 'it', ['estate', 'tempo']],
+    ['Sarà perché ti amo', 'Ricchi e Poveri', 1981, 'it', ['amore']],
+    ['Cuore', 'Rita Pavone', 1963, 'it', ['cuore', 'amore']],
+    ['Il cuore è uno zingaro', 'Nicola Di Bari', 1971, 'it', ['cuore', 'viaggio']],
+    ['Sotto questo sole', 'Francesco Baccini e Ladri di Biciclette', 1990, 'it', ['sole', 'estate']],
+    ['Mare mare', 'Luca Carboni', 1992, 'it', ['mare', 'estate']],
+    ['Ci vuole un fiore', 'Sergio Endrigo', 1974, 'it', ['fiore']],
+    ['Il tempo se ne va', 'Adriano Celentano', 1980, 'it', ['tempo']],
+    ['Strada facendo', 'Claudio Baglioni', 1981, 'it', ['strada', 'viaggio']],
+    ['Questo piccolo grande amore', 'Claudio Baglioni', 1972, 'it', ['amore']],
+    ['Città vuota', 'Mina', 1963, 'it', ['città', 'notte']],
+    ['Grande grande grande', 'Mina', 1972, 'it', ['amore']],
+    ['Vento d\'estate', 'Max Gazzè e Niccolò Fabi', 1998, 'it', ['vento', 'estate']],
+    ['Buonanotte fiorellino', 'Francesco De Gregori', 1975, 'it', ['notte', 'fiore']],
+    ['Sogna ragazzo sogna', 'Roberto Vecchioni', 1999, 'it', ['sogno']],
+    ['Luna', 'Gianni Togni', 1980, 'it', ['luna', 'notte']],
+    ['Fuoco nel fuoco', 'Eros Ramazzotti', 2000, 'it', ['fuoco', 'amore']],
+    ['La casa in riva al mare', 'Lucio Dalla', 1971, 'it', ['casa', 'mare']],
+    ['Ballo ballo', 'Raffaella Carrà', 1980, 'it', ['ballo']],
+    ['La pioggia', 'Gigliola Cinquetti', 1969, 'it', ['pioggia']],
+    ['Estate', 'Bruno Martino', 1960, 'it', ['estate']],
+    ['Inverno', 'Fabrizio De André', 1968, 'it', ['inverno']],
+    ['Gli ostacoli del cuore', 'Elisa', 2006, 'it', ['cuore']],
+    ['Yesterday', 'The Beatles', 1965, 'en', ['tempo']],
+    ['Let It Be', 'The Beatles', 1970, 'en', []],
+    ['Here Comes the Sun', 'The Beatles', 1969, 'en', ['sole']],
+    ['Hey Jude', 'The Beatles', 1968, 'en', []],
+    ['Yellow Submarine', 'The Beatles', 1966, 'en', ['mare']],
+    ['Bohemian Rhapsody', 'Queen', 1975, 'en', []],
+    ['We Will Rock You', 'Queen', 1977, 'en', []],
+    ['Don\'t Stop Me Now', 'Queen', 1978, 'en', []],
+    ['Imagine', 'John Lennon', 1971, 'en', ['sogno', 'cielo']],
+    ['Billie Jean', 'Michael Jackson', 1983, 'en', ['ballo']],
+    ['Thriller', 'Michael Jackson', 1982, 'en', ['notte']],
+    ['Like a Virgin', 'Madonna', 1984, 'en', ['amore']],
+    ['Dancing Queen', 'ABBA', 1976, 'en', ['ballo']],
+    ['Waterloo', 'ABBA', 1974, 'en', ['amore']],
+    ['Hotel California', 'Eagles', 1976, 'en', ['notte', 'strada', 'viaggio']],
+    ['Stairway to Heaven', 'Led Zeppelin', 1971, 'en', ['cielo']],
+    ['Smells Like Teen Spirit', 'Nirvana', 1991, 'en', []],
+    ['Purple Rain', 'Prince', 1984, 'en', ['pioggia']],
+    ['Wonderwall', 'Oasis', 1995, 'en', []],
+    ['Africa', 'Toto', 1982, 'en', ['pioggia', 'viaggio']],
+    ['I Will Survive', 'Gloria Gaynor', 1978, 'en', []],
+    ['Stayin\' Alive', 'Bee Gees', 1977, 'en', ['ballo', 'città']],
+    ['Night Fever', 'Bee Gees', 1977, 'en', ['notte', 'ballo']],
+    ['Hallelujah', 'Leonard Cohen', 1984, 'en', []],
+    ['Shape of You', 'Ed Sheeran', 2017, 'en', ['amore', 'ballo']],
+    ['Rolling in the Deep', 'Adele', 2010, 'en', ['cuore']],
+    ['Someone Like You', 'Adele', 2011, 'en', ['amore']],
+    ['Despacito', 'Luis Fonsi', 2017, 'es', ['ballo', 'estate']],
+    ['Macarena', 'Los del Río', 1993, 'es', ['ballo', 'estate']],
+    ['La Bamba', 'Ritchie Valens', 1958, 'es', ['ballo']],
+    ['Summer of \'69', 'Bryan Adams', 1984, 'en', ['estate']],
+    ['Walking on Sunshine', 'Katrina and the Waves', 1985, 'en', ['sole']],
+    ['Singin\' in the Rain', 'Gene Kelly', 1952, 'en', ['pioggia']],
+    ['November Rain', 'Guns N\' Roses', 1991, 'en', ['pioggia']],
+    ['Blowin\' in the Wind', 'Bob Dylan', 1963, 'en', ['vento']],
+    ['Wind of Change', 'Scorpions', 1990, 'en', ['vento']],
+    ['Fly Me to the Moon', 'Frank Sinatra', 1964, 'en', ['luna', 'stelle']],
+    ['Strangers in the Night', 'Frank Sinatra', 1966, 'en', ['notte', 'amore']],
+    ['New York, New York', 'Frank Sinatra', 1980, 'en', ['città']],
+    ['Moon River', 'Henry Mancini', 1961, 'en', ['luna']],
+    ['Highway to Hell', 'AC/DC', 1979, 'en', ['strada', 'viaggio']],
+    ['Hit the Road Jack', 'Ray Charles', 1961, 'en', ['strada', 'viaggio']],
+    ['A Sky Full of Stars', 'Coldplay', 2014, 'en', ['stelle', 'cielo']],
+    ['Viva la Vida', 'Coldplay', 2008, 'en', []],
+    ['Firework', 'Katy Perry', 2010, 'en', ['fuoco']],
+    ['Girl on Fire', 'Alicia Keys', 2012, 'en', ['fuoco']],
+    ['Last Christmas', 'Wham!', 1984, 'en', ['inverno', 'cuore']],
+    ['Dream On', 'Aerosmith', 1973, 'en', ['sogno']],
+    ['Sweet Dreams (Are Made of This)', 'Eurythmics', 1983, 'en', ['sogno']],
+    ['Heart of Glass', 'Blondie', 1979, 'en', ['cuore']],
+    ['Time After Time', 'Cyndi Lauper', 1984, 'en', ['tempo']],
+    ['Dancing in the Dark', 'Bruce Springsteen', 1984, 'en', ['ballo', 'notte']],
+    ['Sweet Home Alabama', 'Lynyrd Skynyrd', 1974, 'en', ['casa']],
+    ['Our House', 'Madness', 1982, 'en', ['casa']],
+    ['Beyond the Sea', 'Bobby Darin', 1959, 'en', ['mare']],
+    ['Love Me Tender', 'Elvis Presley', 1956, 'en', ['amore']],
+    ['Can\'t Help Falling in Love', 'Elvis Presley', 1961, 'en', ['amore']],
+    ['Flowers', 'Miley Cyrus', 2023, 'en', ['fiore']]
 ];
-const PROVENIENZA = 'Composizione originale creata per Beat Battle (Listando): melodia e arrangiamento generati dal programma. Uso libero nell\'app.';
-const BRANI = B.map(x => ({ id: x[0], titolo: x[1], artista: x[2], genere: x[3], dec: x[4], lingua: x[5], d: x[6], parole: x[7], varianti: x[8], anno: 2026, provenienza: PROVENIENZA, estratti: [3, 6, 10] }));
-const ARTISTI = [...new Set(BRANI.map(b => b.artista))];
-
-const PAROLE = ['sole', 'notte', 'mare', 'cuore', 'strada', 'sogno', 'estate', 'pioggia', 'città', 'vento', 'luna', 'stelle', 'amore', 'viaggio', 'fuoco', 'neve', 'casa', 'tempo', 'ballo', 'fiore', 'inverno']
-    .filter(p => BRANI.filter(b => b.parole.includes(p)).length >= 1 && BRANI.filter(b => !b.parole.includes(p)).length >= 3);
-
-// ─── generatore di musica ───
-// Ogni genere ha tempo, scala, giro di accordi, strumenti e ritmo; il seme del brano decide la melodia.
-const STILI = {
-    pop: { bpm: [100, 120], scala: [0, 2, 4, 5, 7, 9, 11], giri: [[0, 4, 5, 3], [0, 5, 3, 4], [5, 3, 0, 4]], misura: 4, lead: 'square', basso: 'ottave', batt: 'pop', acc: 'pad' },
-    rock: { bpm: [120, 145], scala: [0, 2, 3, 5, 7, 8, 10], giri: [[0, 6, 5, 6], [0, 3, 4, 3], [0, 5, 6, 4]], misura: 4, lead: 'sawtooth', basso: 'otto', batt: 'rock', acc: 'power' },
-    dance: { bpm: [122, 128], scala: [0, 2, 3, 5, 7, 8, 10], giri: [[0, 5, 2, 6], [0, 3, 5, 6], [5, 3, 0, 6]], misura: 4, lead: 'square', basso: 'contro', batt: 'dance', acc: 'stab' },
-    jazz: { bpm: [96, 132], scala: [0, 2, 4, 5, 7, 9, 10], giri: [[1, 4, 0, 5], [0, 5, 1, 4], [3, 2, 1, 0]], misura: 4, lead: 'sine', basso: 'walking', batt: 'swing', acc: 'jazz', swing: true },
-    cantautori: { bpm: [84, 104], scala: [0, 2, 4, 5, 7, 9, 11], giri: [[0, 3, 4, 0], [0, 5, 3, 4], [5, 4, 3, 4]], misura: 4, lead: 'triangle', basso: 'tonica', batt: 'leggera', acc: 'arpeggio' },
-    mondo: { bpm: [76, 96], scala: [0, 2, 4, 5, 7, 9, 10], giri: [[0, 3, 4, 3], [0, 4, 3, 4], [5, 3, 0, 4]], misura: 4, lead: 'triangle', basso: 'reggae', batt: 'reggae', acc: 'levare' },
-    classica: { bpm: [138, 168], scala: [0, 2, 4, 5, 7, 9, 11], giri: [[0, 4, 4, 0], [0, 3, 4, 0], [5, 1, 4, 0]], misura: 3, lead: 'triangle', basso: 'valzer', batt: 'nessuna', acc: 'valzer' }
+const CANZONI = C.map((x, i) => ({ id: 'c' + (i + 1), titolo: x[0], artista: x[1], anno: x[2], lingua: x[3], parole: x[4] }));
+const PAROLE = ['sole', 'notte', 'mare', 'cuore', 'strada', 'sogno', 'estate', 'pioggia', 'città', 'vento', 'luna', 'stelle', 'amore', 'viaggio', 'fuoco', 'casa', 'tempo', 'ballo', 'fiore', 'inverno', 'cielo']
+    .filter(p => CANZONI.some(c => c.parole.includes(p)));
+// forme della parola accettate in un titolo scritto (anche in inglese)
+const FORME = {
+    sole: ['sole', 'soli', 'sun', 'sunshine', 'sol'], notte: ['notte', 'notti', 'night', 'nights', 'noche'], mare: ['mare', 'mari', 'sea', 'ocean', 'mar', 'playa'],
+    cuore: ['cuore', 'cuori', 'heart', 'hearts', 'corazon'], strada: ['strada', 'strade', 'via', 'road', 'street', 'highway'], sogno: ['sogno', 'sogni', 'sogna', 'sognare', 'dream', 'dreams', 'sueno'],
+    estate: ['estate', 'estati', 'summer', 'verano'], pioggia: ['pioggia', 'piove', 'rain', 'lluvia'], città: ['citta', 'city', 'town', 'ciudad'], vento: ['vento', 'venti', 'wind', 'viento'],
+    luna: ['luna', 'moon'], stelle: ['stelle', 'stella', 'star', 'stars', 'estrella'], amore: ['amore', 'amori', 'amo', 'love', 'amor'], viaggio: ['viaggio', 'viaggi', 'viaggiare', 'travel', 'journey', 'trip'],
+    fuoco: ['fuoco', 'fuochi', 'fire', 'fuego'], casa: ['casa', 'case', 'home', 'house'], tempo: ['tempo', 'time', 'tiempo'], ballo: ['ballo', 'balli', 'ballare', 'balla', 'dance', 'dancing', 'baila', 'bailar'],
+    fiore: ['fiore', 'fiori', 'fiorellino', 'flower', 'flowers', 'flor'], inverno: ['inverno', 'winter', 'invierno'], cielo: ['cielo', 'cieli', 'sky', 'heaven']
 };
-// generatore pseudo-casuale con seme (deterministico)
-function semeDi(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-function rng(seme) { let s = seme || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 8) / 16777216; }; }
-
-// ritmi di due battute: durate in ottavi (somma = 2 × misura × 2)
-const RITMI4 = [[2, 2, 1, 1, 2, 2, 2, 2, 2], [1, 1, 2, 1, 1, 2, 2, 1, 1, 4], [3, 1, 2, 2, 3, 1, 4], [2, 1, 1, 2, 2, 2, 1, 1, 4], [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 1, 1, 1, 1, 4], [4, 2, 2, 3, 1, 4], [1, 2, 1, 2, 2, 1, 2, 1, 4]];
-const RITMI3 = [[2, 2, 2, 4, 2], [4, 1, 1, 2, 2, 2], [2, 1, 1, 2, 4, 2], [3, 1, 2, 6]];
-
-function componi(brano) {
-    const st = STILI[brano.genere];
-    const r = rng(semeDi(brano.id + brano.titolo));
-    const pick = a => a[Math.floor(r() * a.length)];
-    const bpm = Math.round(st.bpm[0] + r() * (st.bpm[1] - st.bpm[0]));
-    const radice = 55 + Math.floor(r() * 9); // tonalità tra sol e mi♭ della quarta ottava
-    const giro = pick(st.giri);
-    const sc = st.scala;
-    const ott = 60 / bpm / 2; // durata di un ottavo
-    const misura = st.misura;
-    const nota = grado => { const o = Math.floor(grado / 7); return radice + 12 * o + sc[((grado % 7) + 7) % 7]; };
-    const accordo = g => [nota(g), nota(g + 2), nota(g + 4)];
-    // motivo: due battute; la melodia cammina sui gradi, con salti piccoli e finale su una nota dell'accordo
-    const motivo = (base) => {
-        const ritmo = pick(misura === 3 ? RITMI3 : RITMI4);
-        const note = []; let g = base;
-        ritmo.forEach((d, i) => {
-            if (i > 0) { const passo = pick([-2, -1, -1, 0, 1, 1, 2, 3, -3]); g = Math.max(base - 4, Math.min(base + 6, g + passo)); }
-            note.push([g, d, r() < .1 && i > 0 && i < ritmo.length - 1]);
-        });
-        return note;
-    };
-    const A = motivo(giro[0] + 7 * 0 + 2), B = motivo(giro[2] + 4);
-    const varia = (m, fin) => m.map((x, i) => i === m.length - 1 ? [fin, x[1], false] : x);
-    const frasi = [A, varia(A, giro[0] + 0), B, varia(A, giro[0])];
-    const m = [], bs = [], c = [], d = [];
-    const battuta = misura * 2 * ott; // in secondi
-    let t = 0, bat = 0;
-    const totBattute = Math.max(8, Math.ceil(15 / battuta / 2) * 2);
-    for (let k = 0; bat < totBattute; k++) {
-        const frase = frasi[k % 4];
-        let tt = t;
-        for (const [g, dur, pausa] of frase) {
-            const sw = st.swing && Math.round(tt / ott) % 2 === 0 && dur === 1 ? ott * .33 : 0;
-            if (!pausa) m.push([+tt.toFixed(3), nota(g + 7), +(dur * ott * .92 + sw).toFixed(3)]);
-            tt += dur * ott;
-        }
-        for (let b = 0; b < 2; b++) {
-            const tb = t + b * battuta, gr = giro[(bat + b) % giro.length];
-            const acc = accordo(gr);
-            const fond = acc[0] - 24;
-            // basso
-            if (st.basso === 'ottave') for (let i = 0; i < misura * 2; i++) bs.push([+(tb + i * ott).toFixed(3), i % 2 ? fond + 12 : fond, +(ott * .9).toFixed(3)]);
-            else if (st.basso === 'otto') for (let i = 0; i < misura * 2; i++) bs.push([+(tb + i * ott).toFixed(3), fond, +(ott * .85).toFixed(3)]);
-            else if (st.basso === 'contro') for (let i = 0; i < misura; i++) bs.push([+(tb + i * 2 * ott + ott).toFixed(3), fond + 12, +(ott * .8).toFixed(3)]);
-            else if (st.basso === 'walking') for (let i = 0; i < misura; i++) bs.push([+(tb + i * 2 * ott).toFixed(3), [acc[0], acc[1], acc[2], acc[1] + 1][i] - 24, +(ott * 1.8).toFixed(3)]);
-            else if (st.basso === 'tonica') { bs.push([+tb.toFixed(3), fond, +(ott * 3.6).toFixed(3)]); bs.push([+(tb + 4 * ott).toFixed(3), acc[2] - 24, +(ott * 3.6).toFixed(3)]); }
-            else if (st.basso === 'reggae') { bs.push([+tb.toFixed(3), fond, +(ott * 1.5).toFixed(3)]); bs.push([+(tb + 3 * ott).toFixed(3), fond + 7, +(ott).toFixed(3)]); bs.push([+(tb + 5 * ott).toFixed(3), fond + 12, +(ott * 1.5).toFixed(3)]); }
-            else if (st.basso === 'valzer') bs.push([+tb.toFixed(3), fond, +(ott * 1.8).toFixed(3)]);
-            // accordi
-            if (st.acc === 'pad') c.push([+tb.toFixed(3), acc, +(battuta * .95).toFixed(3)]);
-            else if (st.acc === 'power') c.push([+tb.toFixed(3), [acc[0] - 12, acc[0] - 5], +(battuta * .95).toFixed(3)]);
-            else if (st.acc === 'stab') for (let i = 0; i < misura; i++) c.push([+(tb + i * 2 * ott + ott).toFixed(3), acc, +(ott * .5).toFixed(3)]);
-            else if (st.acc === 'jazz') { c.push([+tb.toFixed(3), [acc[0], acc[1], acc[2], acc[0] + 10], +(ott * 1.5).toFixed(3)]); c.push([+(tb + 5 * ott).toFixed(3), [acc[0], acc[1], acc[2], acc[0] + 10], +(ott * 1).toFixed(3)]); }
-            else if (st.acc === 'arpeggio') for (let i = 0; i < misura * 2; i++) c.push([+(tb + i * ott).toFixed(3), [[acc[0], acc[1], acc[2], acc[1]][i % 4] - 12], +(ott * 1.6).toFixed(3)]);
-            else if (st.acc === 'levare') for (let i = 0; i < misura; i++) c.push([+(tb + i * 2 * ott + ott).toFixed(3), acc, +(ott * .4).toFixed(3)]);
-            else if (st.acc === 'valzer') for (let i = 1; i < 3; i++) c.push([+(tb + i * 2 * ott).toFixed(3), acc, +(ott * .8).toFixed(3)]);
-            // batteria: k cassa, s rullante, h charleston
-            for (let i = 0; i < misura * 2; i++) {
-                const ti = +(tb + i * ott).toFixed(3);
-                const bt = st.batt;
-                if (bt === 'pop') { if (i === 0 || i === 4 || i === 5) d.push([ti, 'k']); if (i === 2 || i === 6) d.push([ti, 's']); d.push([ti, 'h']); }
-                else if (bt === 'rock') { if (i === 0 || i === 3 || i === 4) d.push([ti, 'k']); if (i === 2 || i === 6) d.push([ti, 's']); d.push([ti, 'h']); }
-                else if (bt === 'dance') { if (i % 2 === 0) d.push([ti, 'k']); else d.push([ti, 'h']); if (i === 2 || i === 6) d.push([ti, 's']); }
-                else if (bt === 'swing') { if (i % 2 === 0) d.push([ti, 'h']); if (i === 2 || i === 6) d.push([ti, 'h']); if (i === 0) d.push([ti, 'k']); }
-                else if (bt === 'leggera') { if (i === 0) d.push([ti, 'k']); if (i === 4) d.push([ti, 's']); if (i % 2 === 0) d.push([ti, 'h']); }
-                else if (bt === 'reggae') { if (i === 4) { d.push([ti, 'k']); d.push([ti, 's']); } if (i % 2 === 1) d.push([ti, 'h']); }
-            }
-        }
-        t += 2 * battuta; bat += 2;
-    }
-    return { bpm, gen: brano.genere, dur: +t.toFixed(2), m, b: bs, c, d };
-}
-// estratto: solo gli eventi che partono entro "sec" secondi
-function estratto(arr, sec) {
-    const f = a => a.filter(x => x[0] < sec);
-    return { bpm: arr.bpm, gen: arr.gen, dur: Math.min(sec, arr.dur), m: f(arr.m), b: f(arr.b), c: f(arr.c), d: f(arr.d) };
-}
-const _cache = {};
-function musica(id, sec) {
-    const br = BRANI.find(b => b.id === id); if (!br) return null;
-    const a = _cache[id] || (_cache[id] = componi(br));
-    return sec ? estratto(a, sec) : a;
+function contieneParola(testo, parola) {
+    const parole = String(testo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+    const forme = FORME[parola] || [parola];
+    return parole.some(w => forme.includes(w));
 }
 
 // confronto tolleranto delle risposte scritte: maiuscole, accenti, spazi, articoli, un errore di battitura
@@ -260,4 +244,4 @@ function simile(scritto, giusti) {
     return giusti.some(g => { const x = norma(g); if (!x) return false; if (s === x) return true; const tol = x.length > 10 ? 2 : x.length > 4 ? 1 : 0; return distanza(s, x) <= tol; });
 }
 
-module.exports = { GENERI, DECENNI, DOMANDE, BRANI, ARTISTI, PAROLE, STILI, musica, simile, norma, componi };
+module.exports = { GENERI, DECENNI, DOMANDE, CANZONI, PAROLE, simile, norma, contieneParola };

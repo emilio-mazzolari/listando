@@ -614,6 +614,12 @@
         .bb .x-podio .x-pod-n { color: var(--bb-ink); }
         .bb .x-pod-b { background: linear-gradient(180deg, var(--bb-viola), #14b8a6); }
         .bb-fine { margin-top: 12px; }
+        .bb-live-r { background: rgba(255,255,255,.06); border-radius: 16px; padding: 8px 10px; margin-top: 10px; }
+        .bb-lr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; }
+        .bb-lr:last-child { border-bottom: none; }
+        .bb-lr b { min-width: 70px; } .bb-lr span { margin-left: auto; font-weight: 900; color: var(--bb-oro); }
+        .bb-lr button { border: none; border-radius: 10px; padding: 5px 9px; font-family: inherit; font-weight: 800; font-size: 13px; color: #fff; cursor: pointer; max-width: 100%; text-align: left; }
+        .bb-lr button.ok { background: rgba(34,197,94,.35); } .bb-lr button.ko { background: rgba(244,63,94,.3); } .bb-lr button:disabled { cursor: default; }
         .bb-barra { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
         .bb-barra button { flex: 1 1 40%; border: none; background: var(--grey-light); border-radius: 12px; padding: 9px 4px; font-family: inherit; font-weight: 800; font-size: 12.5px; color: #555; cursor: pointer; }
         .bb.tv { min-height: 80vh; }
@@ -655,7 +661,7 @@
             <div class="gc-ico" data-ico="beat" style="background:linear-gradient(135deg,#1e1b4b,#7c3aed 60%,#14b8a6)"></div>
             <div>
                 <div class="gc-title">Beat Battle</div>
-                <div class="gc-desc">Il party game musicale: quiz, ascolto dei brani, tararea o mima e sfida al buzzer.</div>
+                <div class="gc-desc">Il party game musicale: quiz, ascolto dal vivo di canzoni vere, tararea o mima e sfida al buzzer.</div>
                 <div class="gc-meta" style="color:#6d28d9">DA SOLO, TUTTI CONTRO TUTTI O A SQUADRE · CONDUTTORE · 1–12 GIOCATORI</div>
             </div>
         </button>
@@ -1049,7 +1055,7 @@
 <script src="/giochi-mondi-arte.js?v=2"></script>
 <script src="/giochi-mondi.js?v=2"></script>
 <script src="/giochi-tombola.js?v=1"></script>
-<script src="/giochi-beat.js?v=3"></script>
+<script src="/giochi-beat.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════

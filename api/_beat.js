@@ -1,21 +1,23 @@
-// Beat Battle: party game musicale in quattro manche (quiz, ascolto, tararea o mima, canta con la parola).
-// Il server sceglie domande e brani, tiene le soluzioni in priv, decide l'ordine del buzzer e calcola i punti.
+// Beat Battle: party game musicale in quattro manche (quiz, ascolto dal vivo, tararea o mima, canta con la parola).
+// Il server sceglie domande e canzoni, tiene le soluzioni in priv, decide l'ordine del buzzer e calcola i punti.
+// La musica non passa dall'app: nell'ascolto dal vivo il DJ di turno la fa partire dal suo telefono o dalla sua cassa.
 const { mescola, nome, squadraDi } = require('./_srvgiochi');
 const DATI = require('./_beat-dati');
-const { DOMANDE, BRANI, ARTISTI, PAROLE, GENERI, DECENNI, musica, simile } = DATI;
+const { DOMANDE, CANZONI, PAROLE, GENERI, DECENNI, simile, contieneParola } = DATI;
 
-const T_INTRO = 5000, T_RIVELA = 7000, T_CLASS = 9000, T_PREP = 15000, T_BUZZ = 15000, T_AUDIO_PRIMA = 2500;
-const MANCHE = { 1: 'Quiz musicale', 2: 'Ascolta e indovina', 3: 'Tararea o mima', 4: 'Canta con la parola', 5: 'Spareggio' };
-const ESTRATTI = [3, 6, 10];
+const T_INTRO = 5000, T_RIVELA = 7000, T_CLASS = 9000, T_PREP = 15000, T_BUZZ = 15000, T_SCEGLI = 90000, T_LIVE_RIVELA = 12000;
+const MANCHE = { 1: 'Quiz musicale', 2: 'Ascolto dal vivo', 3: 'Tararea o mima', 4: 'Canta con la parola', 5: 'Spareggio' };
 
 function pulisciCfg(c, vecchia) {
-    const v = Object.assign({ modo: 'squadre', squadre: 2, maxPl: 12, manche: [1, 2, 3, 4], nQuiz: 10, tQuiz: 15, nAudio: 8, variante: 'scelta', chiedi: 'titolo', nMima: 4, tMima: 30, stile: 'libera', nParole: 8, tBuzz: 10, diff: 'misto', generi: [], dec: 'tutti' }, vecchia || {}, c || {});
+    const v = Object.assign({ modo: 'squadre', squadre: 2, maxPl: 12, manche: [1, 2, 3, 4], nQuiz: 10, tQuiz: 15, nAudio: 8, tAscolto: 30, chiedi: 'titolo', nMima: 4, tMima: 30, stile: 'libera', nParole: 8, tBuzz: 10, diff: 'misto', generi: [], dec: 'tutti' }, vecchia || {}, c || {});
     const num = (x, a, b, d) => { x = parseInt(x, 10); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
     const tra = (x, l, d) => l.includes(x) ? x : d;
     const modo = tra(v.modo, ['solo', 'tutti', 'squadre', 'festa'], 'squadre');
     let manche = (Array.isArray(v.manche) ? v.manche : []).map(Number).filter(n => [1, 2, 3, 4].includes(n));
     manche = [...new Set(manche)].sort();
-    if (!manche.length) manche = [1, 2, 3, 4];
+    // da soli l'ascolto dal vivo non si può fare: la canzone la sceglierebbe chi deve indovinarla
+    if (modo === 'solo') manche = manche.filter(n => n !== 2);
+    if (!manche.length) manche = modo === 'solo' ? [1, 3, 4] : [1, 2, 3, 4];
     const generi = (Array.isArray(v.generi) ? v.generi : []).filter(g => GENERI.some(x => x[0] === g));
     return {
         modo,
@@ -25,7 +27,7 @@ function pulisciCfg(c, vecchia) {
         nQuiz: num(v.nQuiz, 3, 20, 10),
         tQuiz: tra(+v.tQuiz, [10, 15, 20, 30], 15),
         nAudio: num(v.nAudio, 3, 12, 8),
-        variante: tra(v.variante, ['scelta', 'scritta', 'indizio'], 'scelta'),
+        tAscolto: tra(+v.tAscolto, [20, 30, 45, 60, 90], 30),
         chiedi: tra(v.chiedi, ['titolo', 'artista', 'entrambi'], 'titolo'),
         nMima: num(v.nMima, 1, 6, 4),
         tMima: tra(+v.tMima, [20, 30, 45, 60], 30),
@@ -93,7 +95,14 @@ function preparaManche(pub, priv, mn) {
     const c = pub.cfg;
     priv.items = [];
     if (mn === 1) priv.items = scegli(DOMANDE, c, c.nQuiz, priv.usateQ, 'dec').map(q => ({ q: q.id }));
-    else if (mn === 2) priv.items = scegli(BRANI, c, c.nAudio, priv.usateB, 'dec').map(b => ({ b: b.id }));
+    else if (mn === 2) {
+        // il DJ cambia a ogni prova; nella festa è sempre il conduttore
+        let giro;
+        if (festa(pub)) giro = [pub.hostId];
+        else if (aSquadre(pub)) { const sq = pub.teams.filter(t => t.members.length); giro = []; const max = Math.max(...sq.map(t => t.members.length)); for (let k = 0; k < max; k++) for (const t of sq) giro.push(t.members[k % t.members.length]); }
+        else giro = mescola(pub.players.map(p => p.id));
+        priv.items = Array.from({ length: c.nAudio }, (_, i) => ({ dj: giro[i % giro.length] }));
+    }
     else if (mn === 3) {
         const prove = [];
         if (c.modo === 'solo') prove.push({ pe: pub.players[0].id, pr: pub.players[0].id }, { pe: pub.players[0].id, pr: pub.players[0].id });
@@ -105,8 +114,8 @@ function preparaManche(pub, priv, mn) {
             const ord = mescola(pub.players.map(p => p.id));
             for (let k = 0; k < n; k++) prove.push({ pe: ord[k % ord.length], pr: ord[k % ord.length] });
         }
-        const brani = scegli(BRANI, c, prove.length, priv.usateB, 'dec');
-        priv.items = prove.map((p, i) => Object.assign(p, { b: brani[i].id }));
+        const canz = scegliCanzoni(prove.length, priv.usateB);
+        priv.items = prove.map((p, i) => Object.assign(p, { b: canz[i].id }));
     } else if (mn === 4) priv.items = mescola(PAROLE).slice(0, c.nParole).map(p => ({ parola: p }));
     else if (mn === 5) priv.items = scegli(DOMANDE, Object.assign({}, c, { diff: 'misto' }), 3, priv.usateQ, 'dec').map(q => ({ q: q.id }));
     pub.ni = priv.items.length;
@@ -118,17 +127,32 @@ function iniziaManche(pub, priv, t) {
     pub.T = { end: t + T_INTRO };
 }
 
-// opzioni di risposta: la giusta più tre diverse; in facile da generi diversi, in difficile dello stesso genere
-function opzioniTitoli(br, cfg, n = 4) {
-    const altri = BRANI.filter(x => x.id !== br.id);
-    let pool = cfg.diff === 'difficile' ? altri.filter(x => x.genere === br.genere) : cfg.diff === 'facile' ? altri.filter(x => x.genere !== br.genere) : altri;
-    if (pool.length < n - 1) pool = altri;
-    const scelte = [];
-    for (const x of mescola(pool)) { if (scelte.length >= n - 1) break; if (cfg.diff === 'facile' && scelte.some(s => s.genere === x.genere)) continue; scelte.push(x); }
-    for (const x of mescola(altri)) { if (scelte.length >= n - 1) break; if (!scelte.includes(x)) scelte.push(x); }
-    return mescola([br].concat(scelte));
+function scegliCanzoni(n, usate) {
+    let libere = mescola(CANZONI.filter(c => !usate.includes(c.id)));
+    if (libere.length < n) libere = libere.concat(mescola(CANZONI.filter(c => !libere.includes(c))));
+    const scelte = libere.slice(0, n);
+    scelte.forEach(c => usate.push(c.id));
+    return scelte;
 }
-function opzioniArtisti(br) { return mescola([br.artista].concat(mescola(ARTISTI.filter(a => a !== br.artista)).slice(0, 3))); }
+// opzioni: la giusta più altre canzoni a caso
+function opzioniTitoli(br, n = 4) {
+    return mescola([br].concat(mescola(CANZONI.filter(x => x.id !== br.id)).slice(0, n - 1)));
+}
+const canzone = id => CANZONI.find(x => x.id === id);
+// chi può rispondere: nell'ascolto dal vivo il DJ no (e da solo nella sua squadra conferma un compagno)
+function entitaRispondono(pub) {
+    const ents = pub.mn === 5 ? pub.spar.ents : entitaTutte(pub);
+    if (pub.item && pub.item.tipo === 'live' && !aSquadre(pub)) return ents.filter(e => e !== pub.item.dj);
+    if (pub.item && pub.item.tipo === 'live' && aSquadre(pub)) return ents.filter(e => { const t = pub.teams[+e.slice(1)]; return t.members.some(m => m !== pub.item.dj); });
+    return ents;
+}
+function confermaPer(pub, id) {
+    if (!aSquadre(pub)) return true;
+    const t = pub.teams.find(x => x.members.includes(id)); if (!t) return false;
+    const dj = pub.item && pub.item.tipo === 'live' ? pub.item.dj : null;
+    const cap = t.cap !== dj ? t.cap : t.members.find(m => m !== dj);
+    return cap === id;
+}
 
 function iniziaItem(pub, priv, t) {
     const c = pub.cfg, it = priv.items[pub.ii];
@@ -141,27 +165,19 @@ function iniziaItem(pub, priv, t) {
         priv.cur = { giusta: ord.indexOf(0), spieg: q.spieg };
         pub.T = { q0: t, end: t + c.tQuiz * 1000 };
     } else if (pub.mn === 2) {
-        const br = BRANI.find(x => x.id === it.b);
-        const item = { tipo: 'audio', var: c.variante, chiedi: c.chiedi };
-        priv.cur = { b: br.id };
-        if (c.variante !== 'scritta') {
-            if (c.chiedi !== 'artista') { const o = opzioniTitoli(br, c); item.optsT = o.map(x => x.titolo); priv.cur.t = o.indexOf(br); }
-            if (c.chiedi !== 'titolo') { const o = opzioniArtisti(br); item.optsA = o; priv.cur.a = o.indexOf(br.artista); }
-        }
-        if (c.diff === 'facile') item.genere = (GENERI.find(g => g[0] === br.genere) || [])[1];
-        pub.item = item;
-        const risposta = c.variante === 'scritta' ? 30 : c.variante === 'indizio' ? 22 : 20;
-        pub.T = { play: t + T_AUDIO_PRIMA, q0: t + T_AUDIO_PRIMA, end: t + T_AUDIO_PRIMA + (c.variante === 'indizio' ? 3 : 10) * 1000 + risposta * 1000 };
+        pub.item = { tipo: 'live', dj: it.dj, chiedi: c.chiedi, fase: 'scegli' };
+        priv.cur = {};
+        pub.T = { end: t + T_SCEGLI };
     } else if (pub.mn === 3) {
-        const br = BRANI.find(x => x.id === it.b);
-        const opz = opzioniTitoli(br, Object.assign({}, c, { diff: 'medio' }), c.stile === 'mima' ? 6 : 4);
+        const br = canzone(it.b);
+        const opz = opzioniTitoli(br, c.stile === 'mima' ? 6 : 4);
         pub.item = { tipo: 'mima', pe: it.pe, pr: it.pr, stile: c.stile, fase: 'prep', tent: {}, allena: c.modo === 'solo' };
         if (!festa(pub) && c.modo !== 'solo') pub.item.opts = opz.map(x => x.titolo);
         priv.cur = { b: br.id, opz: opz.map(x => x.id) };
         pub.T = { end: t + T_PREP };
     } else if (pub.mn === 4) {
         pub.item = { tipo: 'parola', parola: it.parola, fase: 'buzz', coda: [], chi: null, falliti: [] };
-        priv.cur = { validi: BRANI.filter(b => b.parole.includes(it.parola)).map(b => b.id) };
+        priv.cur = { validi: CANZONI.filter(b => b.parole.includes(it.parola)).map(b => b.id) };
         pub.T = { end: t + T_BUZZ };
         if (c.modo === 'solo') daiTurno(pub, priv, pub.players[0].id, t, 5000);
     }
@@ -175,8 +191,10 @@ function daiTurno(pub, priv, e, t, extra) {
     if (!festa(pub)) {
         const giusto = mescola(priv.cur.validi)[0];
         const gia = Object.values(priv.opz).flat();
-        let altri = mescola(BRANI.filter(b => !priv.cur.validi.includes(b.id) && !gia.includes(b.id)));
-        if (altri.length < 3) altri = mescola(BRANI.filter(b => !priv.cur.validi.includes(b.id)));
+        // le sbagliate non devono contenere la parola nemmeno nel titolo
+        const no = b => !priv.cur.validi.includes(b.id) && !contieneParola(b.titolo, it.parola);
+        let altri = mescola(CANZONI.filter(b => no(b) && !gia.includes(b.id)));
+        if (altri.length < 3) altri = mescola(CANZONI.filter(no));
         priv.opz[e] = mescola([giusto].concat(altri.slice(0, 3).map(b => b.id)));
     }
 }
@@ -203,16 +221,18 @@ function rispostaDi(pub, priv, e) {
     if (e[0] === 't' && aSquadre(pub) && priv.prop[e]) { const m = maggioranza(priv.prop[e]); if (m) return Object.assign({ at: pub.T.end, auto: true }, m); }
     return null;
 }
-function valutaAudio(pub, priv, r) {
-    const br = BRANI.find(x => x.id === priv.cur.b), c = pub.cfg;
-    const tOk = c.chiedi === 'artista' ? null : c.variante === 'scritta' ? simile(r.t, [br.titolo].concat(br.varianti)) : +r.t === priv.cur.t;
-    const aOk = c.chiedi === 'titolo' ? null : c.variante === 'scritta' ? simile(r.a, [br.artista]) : +r.a === priv.cur.a;
+// titolo 100, artista 50, +50 se tutto ciò che è chiesto è giusto nei primi 10 secondi
+function puntiLive(chiedi, tOk, aOk, presto) {
     let pts = (tOk ? 100 : 0) + (aOk ? 50 : 0);
-    const tutto = tOk !== false && aOk !== false && pts > 0;
-    const liv = r.liv || 1;
-    if (tutto && liv === 1 && (c.variante === 'indizio' || c.chiedi === 'entrambi')) pts += 50;
-    if (liv === 3) pts = Math.round(pts / 2);
-    return { tOk, aOk, pts, liv };
+    if (pts && tOk !== false && aOk !== false && presto) pts += 50;
+    return pts;
+}
+function valutaLive(pub, priv, r) {
+    const c = pub.cfg;
+    const tOk = c.chiedi === 'artista' ? null : simile(r.t, [priv.cur.titolo]);
+    const aOk = c.chiedi === 'titolo' ? null : !!priv.cur.artista && simile(r.a, [priv.cur.artista]);
+    const presto = r.at - pub.T.q0 <= 10000;
+    return { tOk, aOk, presto, pts: puntiLive(c.chiedi, tOk, aOk, presto) };
 }
 function chiudiItem(pub, priv, t) {
     const it = pub.item, mn = pub.mn;
@@ -232,26 +252,28 @@ function chiudiItem(pub, priv, t) {
         }
         pub.esito = { giusta: priv.cur.giusta, spieg: priv.cur.spieg, res };
         if (mn === 5 && primo) pub.spar.vincitore = primo.e;
-    } else if (it.tipo === 'audio') {
-        const br = BRANI.find(x => x.id === priv.cur.b);
-        for (const e of entitaTutte(pub)) {
-            const r = rispostaDi(pub, priv, e);
-            if (!r) { res[e] = { pts: 0, nr: true }; segna(pub, e, false); continue; }
-            const v = valutaAudio(pub, priv, r);
-            res[e] = Object.assign({ t: r.t, a: r.a }, v);
-            punti(pub, e, v.pts, 2); segna(pub, e, v.pts > 0);
+    } else if (it.tipo === 'live') {
+        if (!priv.cur.titolo) pub.esito = { saltato: true, dj: it.dj, res: {} };
+        else {
+            for (const e of entitaRispondono(pub)) {
+                const r = rispostaDi(pub, priv, e);
+                if (!r) { res[e] = { pts: 0, nr: true }; segna(pub, e, false); continue; }
+                const v = valutaLive(pub, priv, r);
+                res[e] = Object.assign({ t: r.t, a: r.a }, v);
+                punti(pub, e, v.pts, 2); segna(pub, e, v.pts > 0);
+            }
+            pub.esito = { titolo: priv.cur.titolo, artista: priv.cur.artista, dj: it.dj, res };
         }
-        pub.esito = { titolo: br.titolo, artista: br.artista, genere: (GENERI.find(g => g[0] === br.genere) || [])[1], dec: br.dec, giustaT: priv.cur.t, giustaA: priv.cur.a, res };
     } else if (it.tipo === 'mima') {
-        const br = BRANI.find(x => x.id === priv.cur.b);
-        pub.esito = { titolo: br.titolo, artista: br.artista, ok: !!it.vinto, chi: it.vinto || null, pe: it.pe, pr: it.pr, giusta: (it.opts || []).indexOf(br.titolo) };
+        const br = canzone(priv.cur.b);
+        pub.esito = { titolo: br.titolo, artista: br.artista, anno: br.anno, ok: !!it.vinto, chi: it.vinto || null, pe: it.pe, pr: it.pr, giusta: (it.opts || []).indexOf(br.titolo) };
         if (!it.vinto && !it.allena) segna(pub, it.pe, false);
     } else if (it.tipo === 'parola') {
-        pub.esito = { parola: it.parola, ok: !!it.vinto, chi: it.vinto || null, scelto: it.scelto || null, validi: priv.cur.validi.map(id => BRANI.find(b => b.id === id).titolo) };
+        pub.esito = { parola: it.parola, ok: !!it.vinto, chi: it.vinto || null, scelto: it.scelto || null, validi: priv.cur.validi.map(id => canzone(id)).map(b => b.titolo + ' · ' + b.artista) };
         if (pub.cfg.modo === 'solo' && !it.vinto) segna(pub, pub.players[0].id, false);
     }
     pub.stato = 'rivela';
-    pub.T = { end: t + (it.tipo === 'audio' ? T_RIVELA + 3000 : T_RIVELA) };
+    pub.T = { end: t + (it.tipo === 'live' ? T_LIVE_RIVELA : T_RIVELA) };
 }
 
 // ─── avanzamento a tempo ───
@@ -302,8 +324,7 @@ function fine(pub, t) {
 
 // tutti hanno risposto: si chiude subito
 function forseChiudi(pub, priv, t) {
-    const ents = pub.mn === 5 ? pub.spar.ents : entitaTutte(pub);
-    if (ents.every(e => priv.risp[e])) chiudiItem(pub, priv, t);
+    if (entitaRispondono(pub).every(e => priv.risp[e])) chiudiItem(pub, priv, t);
 }
 
 const def = {
@@ -311,6 +332,7 @@ const def = {
     pulisciCfg,
     usaSquadre: c => c.modo === 'squadre' || c.modo === 'festa',
     minGiocatori: c => ({ solo: 1, tutti: 2, squadre: 4, festa: 3 }[c.modo] || 2),
+    fasiSenzaPausa: [],
     pausabile: pub => pub.phase === 'play',
     azzera(pub, priv) {
         pub.item = null; pub.esito = null; pub.finale = null; pub.spar = null; pub.stat = {}; pub.stato = null; pub.vincitore = null; pub.migliori = null;
@@ -350,31 +372,72 @@ const def = {
                 if (pub.stato === 'q') { chiudiItem(pub, priv, now); return {}; }
                 avanza(pub, priv, now);
                 return {};
-            case 'ripeti':
-                if (!host) return no('Solo chi conduce', 403);
-                if (pub.stato !== 'q' || it.tipo !== 'audio') return no('Non c\'è un ascolto da ripetere');
-                priv.risp = {}; priv.prop = {}; priv.liv = {}; pub.risposto = [];
-                { const durata = pub.T.end - pub.T.play; pub.T.play = now + T_AUDIO_PRIMA; pub.T.q0 = pub.T.play; pub.T.end = pub.T.play + durata; }
-                pub.ripetuto = (pub.ripetuto || 0) + 1;
+            case 'brano': {
+                // il DJ scrive la canzone che fa ascoltare: la vede solo il server fino alla rivelazione
+                if (pub.stato !== 'q' || it.tipo !== 'live' || it.fase !== 'scegli') return no('Non ora');
+                if (id !== it.dj && !host) return no('La canzone la sceglie il DJ', 403);
+                const titolo = String(b.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+                const artista = String(b.artista || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+                if (!titolo) return no('Scrivi il titolo della canzone');
+                if (pub.cfg.chiedi !== 'titolo' && !artista) return no('Scrivi anche l\'artista');
+                priv.cur = { titolo, artista };
+                it.fase = 'ascolta';
+                pub.T = { q0: now, end: now + pub.cfg.tAscolto * 1000 };
                 return {};
+            }
+            case 'ripeti':
+                if (pub.stato !== 'q' || it.tipo !== 'live' || it.fase !== 'ascolta') return no('Non c\'è un ascolto da ripetere');
+                if (id !== it.dj && !host) return no('Solo il DJ o chi conduce', 403);
+                priv.risp = {}; priv.prop = {}; pub.risposto = [];
+                pub.T = { q0: now, end: now + pub.cfg.tAscolto * 1000 };
+                return {};
+            case 'correggi': {
+                // in rivelazione il DJ o chi conduce può accettare una risposta scritta in modo diverso, o annullarla
+                if (pub.stato !== 'rivela' || !pub.esito) return no('Non ora');
+                if (it.tipo === 'live') {
+                    if (id !== it.dj && !host) return no('Solo il DJ o chi conduce', 403);
+                    const r = pub.esito.res[b.e];
+                    if (!r || r.nr || !['t', 'a'].includes(b.campo)) return no('Dati non validi');
+                    const k = b.campo === 't' ? 'tOk' : 'aOk';
+                    if (r[k] === null) return no('Dati non validi');
+                    const prima = r.pts;
+                    r[k] = !r[k];
+                    r.pts = puntiLive(pub.cfg.chiedi, r.tOk, r.aOk, r.presto);
+                    punti(pub, b.e, r.pts - prima, 2);
+                    if (!prima && r.pts) { statDi(pub, b.e).ok++; statDi(pub, b.e).ko--; } else if (prima && !r.pts) { statDi(pub, b.e).ok--; statDi(pub, b.e).ko++; }
+                    pub.T.end = Math.max(pub.T.end, now + 6000);
+                    return {};
+                }
+                if (it.tipo === 'parola') {
+                    if (!host) return no('Solo chi conduce', 403);
+                    if (!pub.esito.ok || pub.esito.annullato) return no('Niente da annullare');
+                    punti(pub, pub.esito.chi, -150, 4); statDi(pub, pub.esito.chi).ok--; statDi(pub, pub.esito.chi).ko++;
+                    pub.esito.ok = false; pub.esito.annullato = true;
+                    pub.T.end = Math.max(pub.T.end, now + 5000);
+                    return {};
+                }
+                return no('Non ora');
+            }
             case 'proponi': case 'rispondi': {
                 if (pub.stato !== 'q') return no('Tempo scaduto');
                 if (now > pub.T.end) return no('Tempo scaduto');
-                if (it.tipo === 'quiz' || it.tipo === 'audio') {
+                if (it.tipo === 'quiz' || it.tipo === 'live') {
                     if (!e) return no('Non giochi in questa partita', 403);
                     if (pub.mn === 5 && !pub.spar.ents.includes(e)) return no('Lo spareggio è tra i primi in classifica');
-                    if (it.tipo === 'audio' && now < pub.T.play) return no('Aspetta l\'ascolto');
+                    if (it.tipo === 'live') {
+                        if (it.fase !== 'ascolta') return no('Aspetta che parta la canzone');
+                        if (id === it.dj) return no('Sei il DJ: la canzone la conosci già!');
+                        if (!entitaRispondono(pub).includes(e)) return no('Non puoi rispondere a questa prova');
+                    }
                     if (priv.risp[e]) return { err: 'Risposta già inviata', status: 409, doppio: true };
-                    const r = it.tipo === 'quiz' ? { s: parseInt(b.s, 10) } : { t: b.t, a: b.a, liv: priv.liv[e] || 1 };
+                    const r = it.tipo === 'quiz' ? { s: parseInt(b.s, 10) } : { t: String(b.t || '').trim().slice(0, 80), a: String(b.a || '').trim().slice(0, 60) };
                     if (it.tipo === 'quiz' && !(r.s >= 0 && r.s < 4)) return no('Scelta non valida');
-                    if (it.tipo === 'audio') {
-                        if (pub.cfg.variante === 'scritta') { r.t = String(r.t || '').slice(0, 80); r.a = String(r.a || '').slice(0, 80); }
-                        else { r.t = r.t == null ? null : parseInt(r.t, 10); r.a = r.a == null ? null : parseInt(r.a, 10); }
-                        if (pub.cfg.chiedi !== 'artista' && (r.t === null || r.t === '')) return no('Scegli il titolo');
-                        if (pub.cfg.chiedi !== 'titolo' && (r.a === null || r.a === '')) return no('Scegli l\'artista');
+                    if (it.tipo === 'live') {
+                        if (pub.cfg.chiedi !== 'artista' && !r.t) return no('Scrivi il titolo');
+                        if (pub.cfg.chiedi !== 'titolo' && !r.a) return no('Scrivi l\'artista');
                     }
                     // a squadre propongono tutti, conferma il capitano
-                    if (b.op === 'proponi' || !capitano(pub, id)) {
+                    if (b.op === 'proponi' || !confermaPer(pub, id)) {
                         if (!aSquadre(pub)) return no('Operazione non valida');
                         (priv.prop[e] = priv.prop[e] || {})[id] = it.tipo === 'quiz' ? { s: r.s } : { t: r.t, a: r.a };
                         return { esito: { proposta: true } };
@@ -395,8 +458,8 @@ const def = {
                     const chi = e;
                     const tent = it.tent[chi] || 0;
                     if (tent >= 2) return no('Hai già usato i tuoi 2 tentativi');
-                    const br = BRANI.find(x => x.id === priv.cur.b);
-                    const ok = b.testo != null ? simile(String(b.testo).slice(0, 80), [br.titolo].concat(br.varianti)) : (it.opts || [])[parseInt(b.s, 10)] === br.titolo;
+                    const br = canzone(priv.cur.b);
+                    const ok = b.testo != null ? simile(String(b.testo).slice(0, 80), [br.titolo]) : (it.opts || [])[parseInt(b.s, 10)] === br.titolo;
                     it.tent[chi] = tent + 1;
                     if (!ok) { segna(pub, chi, false); return { esito: { ok: false, rimasti: 1 - tent } }; }
                     it.vinto = chi; it.chiId = id;
@@ -409,23 +472,19 @@ const def = {
                     if (it.fase !== 'risp' || it.chi !== e) return no('Non è il tuo turno');
                     if (festa(pub)) return no('Conferma il conduttore');
                     let ok = false, scelto = null;
-                    if (b.testo != null) { const tx = String(b.testo).slice(0, 80); const v = BRANI.filter(x => priv.cur.validi.includes(x.id)).find(x => simile(tx, [x.titolo].concat(x.varianti))); ok = !!v; scelto = v ? v.titolo : tx; }
-                    else { const idb = (priv.opz[e] || [])[parseInt(b.s, 10)]; if (!idb) return no('Scelta non valida'); ok = priv.cur.validi.includes(idb); scelto = BRANI.find(x => x.id === idb).titolo; }
+                    if (b.testo != null) {
+                        // scritta: vale una canzone legata alla parola o un titolo che la contiene (chi conduce può annullare)
+                        const tx = String(b.testo).replace(/\s+/g, ' ').trim().slice(0, 80);
+                        if (tx.length < 2) return no('Scrivi un titolo');
+                        const v = CANZONI.filter(x => priv.cur.validi.includes(x.id)).find(x => simile(tx, [x.titolo]));
+                        ok = !!v || contieneParola(tx, it.parola); scelto = v ? v.titolo : tx;
+                    } else { const idb = (priv.opz[e] || [])[parseInt(b.s, 10)]; if (!idb) return no('Scelta non valida'); ok = priv.cur.validi.includes(idb); scelto = canzone(idb).titolo; }
                     if (ok) { it.vinto = e; it.scelto = scelto; punti(pub, e, 150, 4); segna(pub, e, true); chiudiItem(pub, priv, now); return { esito: { ok: true } }; }
                     it.falliti.push(e); it.ultimoErrore = { e, scelto }; segna(pub, e, false);
                     prossimoTurno(pub, priv, now);
                     return { esito: { ok: false } };
                 }
                 return no('Operazione non valida');
-            }
-            case 'estendi': {
-                if (pub.stato !== 'q' || it.tipo !== 'audio' || pub.cfg.variante !== 'indizio') return no('Non disponibile');
-                if (!e) return no('Non giochi in questa partita', 403);
-                if (priv.risp[e]) return no('Hai già risposto');
-                const l = priv.liv[e] || 1;
-                if (l >= 3) return no('Hai già ascoltato tutto l\'estratto');
-                priv.liv[e] = l + 1;
-                return { esito: { liv: l + 1 } };
             }
             case 'buzz': {
                 if (pub.stato !== 'q' || it.tipo !== 'parola') return no('Il buzzer non è attivo');
@@ -482,23 +541,22 @@ const def = {
         if (pub.stato === 'q') {
             if (e && priv.risp[e]) v.mia = priv.risp[e];
             if (e && aSquadre(pub) && priv.prop[e]) v.proposte = Object.entries(priv.prop[e]).map(([pid, x]) => Object.assign({ chi: nome(pub, pid) }, x));
-            if (it.tipo === 'audio') {
-                const liv = (e && priv.liv[e]) || 1;
-                v.liv = liv;
-                v.brano = musica(priv.cur.b, pub.cfg.variante === 'indizio' ? ESTRATTI[liv - 1] : 10);
+            if (it.tipo === 'live') {
+                if (id === it.dj && priv.cur.titolo) v.mioBrano = priv.cur;
+                v.confermo = confermaPer(pub, id) && id !== it.dj;
             }
             if (it.tipo === 'mima') {
                 if (id === it.pr || (festa(pub) && id === pub.hostId)) {
-                    const br = BRANI.find(x => x.id === priv.cur.b);
-                    v.segreto = { titolo: br.titolo, artista: br.artista, genere: (GENERI.find(g => g[0] === br.genere) || [])[1] };
-                    v.brano = musica(br.id, 12);
-                } else if (it.opts && it.stile !== 'mima' && it.fase === 'mima') v.opzBrani = priv.cur.opz.map(x => musica(x, 8));
+                    const br = canzone(priv.cur.b);
+                    v.segreto = { titolo: br.titolo, artista: br.artista, anno: br.anno };
+                }
             }
             if (it.tipo === 'parola') {
-                if (e && it.chi === e && priv.opz[e]) v.opz = priv.opz[e].map(x => BRANI.find(b => b.id === x).titolo);
-                if (festa(pub) && id === pub.hostId) v.esempi = priv.cur.validi.map(x => BRANI.find(b => b.id === x).titolo);
+                if (e && it.chi === e && priv.opz[e]) v.opz = priv.opz[e].map(x => canzone(x).titolo);
+                if (festa(pub) && id === pub.hostId) v.esempi = priv.cur.validi.map(x => canzone(x)).map(b => b.titolo + ' · ' + b.artista);
             }
-        } else if (pub.stato === 'rivela' && (it.tipo === 'audio' || it.tipo === 'mima')) v.brano = musica(priv.cur.b);
+            if (it.tipo === 'quiz') v.confermo = confermaPer(pub, id);
+        }
         return v;
     },
     entra(pub, priv, id) {
