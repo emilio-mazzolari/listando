@@ -5,7 +5,7 @@ const PROJECT_REF  = 'eejdpophfxsrqdvsucye';
 
 const CASSAFORTE = require('./_cassaforte');
 const SRV = require('./_srvgiochi');
-const GIOCHI_SRV = { collegamento: () => require('./_collegamento').def, memory: () => require('./_memory').def, mondi: () => require('./_mondi').def };
+const GIOCHI_SRV = { collegamento: () => require('./_collegamento').def, memory: () => require('./_memory').def, mondi: () => require('./_mondi').def, tombola: () => require('./_tombola').def };
 
 const STATEMENTS = [
     CASSAFORTE.SQL,
