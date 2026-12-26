@@ -132,6 +132,22 @@
         .ico-big svg { width: 42px; height: 42px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
         .gc-ico svg { width: 34px; height: 34px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
         .hdr-logo { width: 22px; height: 22px; vertical-align: -4px; margin-right: 6px; stroke: var(--accent); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+        .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip-cat { padding: 8px 13px; border-radius: 20px; border: 2px solid var(--grey); background: var(--white); font-family: inherit; font-size: 13px; font-weight: 800; color: #888; cursor: pointer; }
+        .chip-cat.on { border-color: #f97316; background: #fff3e8; color: #c2410c; }
+        #nView .big-btn:not(.ncc-stop), .ncc-btn { background: linear-gradient(135deg, #f97316, #facc15) !important; box-shadow: 0 8px 22px rgba(249,115,22,.3) !important; }
+        .ncc-top { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+        .ncc-letter { width: 84px; height: 84px; flex-shrink: 0; border-radius: 24px; background: linear-gradient(135deg, #f97316, #facc15); color: #fff; font-size: 52px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(249,115,22,.3); }
+        .ncc-timer { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
+        .ncc-timer.urgent { color: var(--ko); animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: .45; } }
+        .ncc-field { display: block; margin-bottom: 10px; }
+        .ncc-field span { display: block; font-size: 12px; font-weight: 900; color: #999; text-transform: uppercase; letter-spacing: .4px; margin: 0 0 4px 4px; }
+        .inp.ok { border-color: var(--ok); background: #f0fdf8; }
+        .inp.bad { border-color: #fca5a5; }
+        .ncc-stop { background: linear-gradient(135deg, #ef4444, #f97316) !important; font-size: 22px !important; }
+        .ncc-pt { font-weight: 900; font-size: 15px; min-width: 26px; text-align: right; color: var(--ok); }
+        .clue.bad .ncc-pt { color: #c9a0a0; }
         .err { color: var(--ko); font-size: 13px; font-weight: 800; margin-top: 8px; min-height: 18px; }
 
         @media (min-width: 1024px) {
@@ -162,6 +178,14 @@
                 <div class="gc-title">ClueSync</div>
                 <div class="gc-desc">Una parola segreta, un indizio a testa per farla indovinare… ma vietato scrivere lo stesso indizio di un altro!</div>
                 <div class="gc-meta">COOPERATIVO · 3–8 GIOCATORI · 20 MIN</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="nApri()" style="border-color:#f97316;box-shadow:0 6px 20px rgba(249,115,22,.12)">
+            <div class="gc-ico" data-ico="ncc" style="background:linear-gradient(135deg,#f97316,#facc15)"></div>
+            <div>
+                <div class="gc-title">Nomi Cose Città</div>
+                <div class="gc-desc">Il grande classico: esce una lettera e via a riempire le categorie prima che qualcuno gridi STOP!</div>
+                <div class="gc-meta" style="color:#f97316">OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
             </div>
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
@@ -209,6 +233,49 @@
 
     <!-- MULTI: partita (vista generata dallo stato) -->
     <section class="screen" id="mPlay"><div id="mView"></div></section>
+
+    <!-- NCC: crea / entra -->
+    <section class="screen" id="nHome">
+        <div class="box">
+            <div class="lbl">Il tuo nome</div>
+            <input class="inp" id="nName" maxlength="16" placeholder="Come ti chiami?" autocomplete="off">
+        </div>
+        <div class="box" id="nResumeBox" style="display:none"></div>
+        <div class="box">
+            <div class="lbl">Entra in una stanza</div>
+            <div style="display:flex;gap:8px">
+                <input class="inp" id="nCode" maxlength="4" placeholder="CODICE" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-size:20px;font-weight:900" onkeydown="if(event.key==='Enter')nEntra()">
+                <button class="big-btn ncc-btn" style="width:auto;padding:0 22px" onclick="nEntra()">Entra</button>
+            </div>
+        </div>
+        <div class="box">
+            <div class="lbl">Oppure crea una nuova stanza</div>
+            <div class="hint" style="margin-bottom:8px">Categorie (da 2 a 10)</div>
+            <div class="chips-wrap" id="nCats"></div>
+            <div class="hint" style="margin:14px 0 8px">Tempo per ogni lettera</div>
+            <div class="chips-wrap" id="nTime"></div>
+            <div class="hint" style="margin:14px 0 8px">Numero di turni</div>
+            <div class="stepper" style="margin-bottom:14px">
+                <button onclick="nStep(-1)">−</button>
+                <div class="val" id="nRounds">5</div>
+                <button onclick="nStep(1)">+</button>
+            </div>
+            <button class="big-btn ncc-btn" onclick="nCrea()">✨ Crea stanza</button>
+        </div>
+        <div class="box">
+            <div class="lbl">Punteggi</div>
+            <ul class="rules">
+                <li><b>20</b> punti se sei l'unico ad aver trovato una parola valida nella categoria</li>
+                <li><b>10</b> punti per una parola che nessun altro ha scritto</li>
+                <li><b>5</b> punti se un altro ha scritto la tua stessa parola</li>
+                <li>Le parole devono iniziare con la lettera del turno; quelle dubbie si contestano a fine turno</li>
+            </ul>
+        </div>
+        <div class="err center" id="nErr"></div>
+    </section>
+
+    <!-- NCC: partita -->
+    <section class="screen" id="nPlay"><div id="nView"></div></section>
 
     <!-- CLUESYNC: setup -->
     <section class="screen" id="dSetup">
@@ -347,6 +414,8 @@
 const ICO_PATHS = {
     // fumetto (l'indizio) con due frecce che si inseguono (la sincronia tra i giocatori)
     cluesync: '<path d="M6.5 16A2.5 2.5 0 0 1 4 13.5v-8A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6L7 20.5V16z"/><path d="M8.9 9.2a3.1 3.1 0 0 1 5.6-1.7"/><path d="M14.9 5.6v2h-2"/><path d="M15.1 9.8a3.1 3.1 0 0 1-5.6 1.7"/><path d="M9.1 13.4v-2h2"/>',
+    // foglio con la lettera e le righe da compilare
+    ncc: '<rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M6.5 15.5l2.5-7 2.5 7"/><path d="M7.4 13.1h3.2"/><path d="M14.5 8.5h3"/><path d="M14.5 12h3"/><path d="M14.5 15.5h3"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     phones: '<rect x="3" y="5" width="8" height="15" rx="2"/><rect x="13" y="3" width="8" height="15" rx="2"/><path d="M6.3 17h1.4"/><path d="M16.3 15h1.4"/><path d="M9 2.5c1-.8 2.2-1 3-1"/>',
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/>',
@@ -369,13 +438,16 @@ let current = 'sHub';
 function vai(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
     current = id;
-    const inGame = id !== 'sHub';
-    document.getElementById('hdrTitle').innerHTML = inGame ? `<svg class="hdr-logo" viewBox="0 0 24 24">${ICO_PATHS.cluesync}</svg>ClueSync` : 'Giochi';
+    const titolo = id === 'sHub' ? 'Giochi'
+        : id[0] === 'n' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#f97316">${ICO_PATHS.ncc}</svg>Nomi Cose Città`
+        : `<svg class="hdr-logo" viewBox="0 0 24 24">${ICO_PATHS.cluesync}</svg>ClueSync`;
+    document.getElementById('hdrTitle').innerHTML = titolo;
     window.scrollTo(0, 0);
 }
 function indietro() {
     if (current === 'sHub') { location.href = 'index.html'; return; }
-    if (current === 'dMode') { vai('sHub'); return; }
+    if (current === 'dMode' || current === 'nHome') { vai('sHub'); return; }
+    if (current === 'nPlay') { if (!N.state || ['lobby', 'end'].includes(N.state.phase) || confirm('Uscire dalla partita?')) { nEsci(); vai('sHub'); } return; }
     if (current === 'dSetup' || current === 'mHome') { vai('dMode'); return; }
     if (current === 'dEnd') { vai('sHub'); return; }
     if (current === 'mPlay') { if (!M.state || M.state.phase === 'end' || confirm('Uscire dalla stanza?')) { mEsci(); vai('dMode'); } return; }
@@ -913,15 +985,335 @@ function mRender() {
     if (s && s.phase !== 'clues') M.rejectMsg = '';
 }
 
+
+// ═════════════════════ Nomi Cose Città (multi-telefono) ═════════════════════
+const NCC_CATS = ['Nomi', 'Cose', 'Città', 'Animali', 'Frutta e verdura', 'Mestieri', 'Cibi', 'Fiori e piante', 'Nazioni', 'Personaggi famosi', 'Film e serie', 'Sport', 'Marche', 'Colori', 'Parti del corpo', 'Oggetti di casa'];
+const NCC_DEF = ['Nomi', 'Cose', 'Città', 'Animali', 'Frutta e verdura', 'Mestieri'];
+const NCC_LETTERE = 'ABCDEFGILMNOPRSTUVZ'.split('');
+const N = { sb: null, ch: null, code: '', me: '', name: '', host: false, state: null, present: {}, draft: {}, draftRound: 0, deadline: 0, timer: null, hostTimer: null, collectTimer: null,
+    cfg: { cats: NCC_DEF.slice(), time: 90, rounds: 5 } };
+
+function nApri() {
+    N.me = mId();
+    try { const c = JSON.parse(localStorage.getItem('ncc_cfg') || 'null'); if (c && c.cats && c.cats.length) N.cfg = c; } catch (e) {}
+    document.getElementById('nName').value = localStorage.getItem('giochi_nome') || '';
+    document.getElementById('nErr').textContent = '';
+    const q = new URLSearchParams(location.search);
+    if (q.get('stanza') && q.get('gioco') === 'ncc') document.getElementById('nCode').value = q.get('stanza').toUpperCase();
+    const ses = nSessione(), box = document.getElementById('nResumeBox');
+    if (ses) { box.style.display = ''; box.innerHTML = `<div class="lbl">Partita in corso</div><button class="big-btn" onclick="nRientra()">↩ Rientra nella stanza ${esc(ses.code)}</button>`; }
+    else box.style.display = 'none';
+    nRenderCfg();
+    vai('nHome');
+}
+function nRenderCfg() {
+    const c = N.cfg;
+    document.getElementById('nCats').innerHTML = NCC_CATS.map(k =>
+        `<button class="chip-cat${c.cats.includes(k) ? ' on' : ''}" onclick="nToggleCat('${k}')">${esc(k)}</button>`).join('');
+    document.getElementById('nTime').innerHTML = [60, 90, 120, 180].map(t =>
+        `<button class="chip-cat${c.time === t ? ' on' : ''}" onclick="N.cfg.time=${t};nRenderCfg()">${t < 120 ? t + ' s' : t / 60 + ' min'}</button>`).join('');
+    document.getElementById('nRounds').textContent = c.rounds;
+}
+function nToggleCat(k) {
+    const c = N.cfg.cats, i = c.indexOf(k);
+    if (i >= 0) { if (c.length > 2) c.splice(i, 1); } else if (c.length < 10) c.push(k);
+    N.cfg.cats = NCC_CATS.filter(x => c.includes(x));
+    nRenderCfg();
+}
+function nStep(n) { N.cfg.rounds = Math.min(15, Math.max(1, N.cfg.rounds + n)); nRenderCfg(); }
+function nNome() {
+    const n = document.getElementById('nName').value.trim();
+    if (!n) { document.getElementById('nErr').textContent = 'Scrivi il tuo nome'; return ''; }
+    localStorage.setItem('giochi_nome', n); return n;
+}
+function nSessione() {
+    try { const s = JSON.parse(localStorage.getItem('ncc_sessione') || 'null'); return s && Date.now() - s.t < 4 * 3600e3 ? s : null; } catch (e) { return null; }
+}
+function nSalvaSessione() {
+    localStorage.setItem('ncc_sessione', JSON.stringify({ code: N.code, host: N.host, t: Date.now(), state: N.host ? N.state : null }));
+}
+
+function nCrea() {
+    const n = nNome(); if (!n) return;
+    localStorage.setItem('ncc_cfg', JSON.stringify(N.cfg));
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    N.code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+    N.host = true; N.name = n;
+    N.state = { phase: 'lobby', hostId: N.me, cats: N.cfg.cats.slice(), time: N.cfg.time, rounds: N.cfg.rounds, round: 0,
+        letter: '', used: [], players: [{ id: N.me, name: n }], answers: {}, invalid: {}, totals: {}, last: {}, stopBy: '', endsAt: 0, sentAt: 0 };
+    nConnetti();
+}
+function nEntra() {
+    const n = nNome(); if (!n) return;
+    const c = document.getElementById('nCode').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(c)) { document.getElementById('nErr').textContent = 'Il codice è di 4 lettere'; return; }
+    N.code = c; N.host = false; N.name = n; N.state = null;
+    nConnetti();
+}
+function nRientra() {
+    const s = nSessione(); if (!s) return;
+    N.name = localStorage.getItem('giochi_nome') || 'Giocatore';
+    N.code = s.code; N.host = s.host; N.state = s.host ? s.state : null;
+    nConnetti();
+    if (N.host && N.state && N.state.phase === 'play') nProgrammaFine();
+}
+
+function nConnetti() {
+    if (!window.supabase) { document.getElementById('nErr').textContent = 'Connessione non disponibile'; return; }
+    if (!N.sb) N.sb = M.sb || window.supabase.createClient(SB_URL, SB_KEY);
+    nEsci(true);
+    N.present = {};
+    const ch = N.sb.channel('gioco-ncc-' + N.code, { config: { broadcast: { self: false }, presence: { key: N.me } } });
+    N.ch = ch;
+    ch.on('broadcast', { event: 'state' }, ({ payload }) => { if (!N.host) nRicevi(payload); })
+      .on('broadcast', { event: 'action' }, ({ payload }) => { if (N.host) nAzione(payload); })
+      .on('broadcast', { event: 'hello' }, () => { if (N.host) nInvia(); })
+      .on('presence', { event: 'sync' }, () => {
+          const st = ch.presenceState(); N.present = {};
+          Object.entries(st).forEach(([id, arr]) => { N.present[id] = (arr[0] && arr[0].name) || '?'; });
+          if (N.host) nPresenzeHost(); else nRender();
+      })
+      .subscribe(async status => {
+          if (status === 'SUBSCRIBED') {
+              await ch.track({ name: N.name });
+              if (N.host) nInvia(); else ch.send({ type: 'broadcast', event: 'hello', payload: { from: N.me } });
+              nSalvaSessione();
+          }
+      });
+    vai('nPlay'); nRender();
+}
+function nEsci(silenzioso) {
+    if (N.ch) { try { N.sb.removeChannel(N.ch); } catch (e) {} N.ch = null; }
+    clearInterval(N.timer); clearTimeout(N.hostTimer); clearTimeout(N.collectTimer);
+    if (!silenzioso) { localStorage.removeItem('ncc_sessione'); N.state = null; }
+}
+function nRicevi(s) {
+    const prev = N.state;
+    N.state = s;
+    // nuovo turno o turno ritrovato: scadenza calcolata sull'orologio locale
+    if (s.phase === 'play' && (!prev || prev.round !== s.round || prev.phase !== 'play' || !N.deadline)) N.deadline = Date.now() + Math.max(0, s.endsAt - s.sentAt);
+    if (s.phase === 'collect' && !(s.answers || {})[N.me]) nInviaRisposte();
+    nSalvaSessione();
+    nRender();
+}
+function nInvia() {
+    if (!N.host || !N.ch) return;
+    N.state.sentAt = Date.now();
+    nSalvaSessione();
+    N.ch.send({ type: 'broadcast', event: 'state', payload: N.state });
+    if (N.state.phase === 'play') N.deadline = N.state.endsAt;
+    nRender();
+}
+function nAction(type, data) {
+    const a = Object.assign({ type, from: N.me }, data || {});
+    if (N.host) nAzione(a); else if (N.ch) N.ch.send({ type: 'broadcast', event: 'action', payload: a });
+}
+function nPresenzeHost() {
+    const s = N.state; if (!s) return;
+    let ch = false;
+    Object.entries(N.present).forEach(([id, name]) => {
+        const p = s.players.find(x => x.id === id);
+        if (!p) { s.players.push({ id, name }); ch = true; } else if (p.name !== name) { p.name = name; ch = true; }
+    });
+    if (s.phase === 'collect') nForseRevisione();
+    if (ch) nInvia(); else nRender();
+}
+
+function nNuovoTurno() {
+    const s = N.state;
+    if (s.round >= s.rounds) { s.phase = 'end'; return; }
+    const libere = NCC_LETTERE.filter(l => !s.used.includes(l));
+    s.letter = (libere.length ? libere : NCC_LETTERE)[Math.floor(Math.random() * (libere.length || NCC_LETTERE.length))];
+    s.used.push(s.letter);
+    s.round++; s.phase = 'play'; s.answers = {}; s.invalid = {}; s.last = {}; s.stopBy = '';
+    s.endsAt = Date.now() + s.time * 1000;
+    nProgrammaFine();
+}
+function nProgrammaFine() {
+    clearTimeout(N.hostTimer);
+    N.hostTimer = setTimeout(() => { if (N.state.phase === 'play') { nFineTurno(''); nInvia(); } }, Math.max(0, N.state.endsAt - Date.now()) + 300);
+}
+function nFineTurno(stopBy) {
+    const s = N.state;
+    clearTimeout(N.hostTimer);
+    s.phase = 'collect'; s.stopBy = stopBy;
+    s.answers[N.me] = nRaccogli();
+    clearTimeout(N.collectTimer);
+    // chi non risponde entro qualche secondo resta con le caselle vuote
+    N.collectTimer = setTimeout(() => { if (N.state.phase === 'collect') { N.state.phase = 'review'; nInvia(); } }, 5000);
+}
+function nForseRevisione() {
+    const s = N.state;
+    const attivi = s.players.filter(p => N.present[p.id]);
+    if (attivi.every(p => s.answers[p.id])) { clearTimeout(N.collectTimer); s.phase = 'review'; return true; }
+    return false;
+}
+function nRaccogli() {
+    const s = N.state, out = {};
+    if (N.draftRound === s.round) s.cats.forEach((c, i) => { out[i] = String(N.draft[i] || '').trim().slice(0, 40); });
+    return out;
+}
+function nInviaRisposte() { nAction('answers', { round: N.state.round, answers: nRaccogli() }); }
+
+// Punteggio classico: 20 se sei l'unico con una risposta valida, 10 se unica, 5 se uguale a quella di altri
+function nPunteggi(s) {
+    const pts = {};
+    s.players.forEach(p => pts[p.id] = { tot: 0, cell: {} });
+    s.cats.forEach((c, ci) => {
+        const valide = [];
+        s.players.forEach(p => {
+            const v = ((s.answers[p.id] || {})[ci] || '').trim();
+            const ok = v && norm(v)[0] === norm(s.letter) && !s.invalid[p.id + '|' + ci];
+            if (ok) valide.push({ id: p.id, k: norm(v) });
+            else if (pts[p.id]) pts[p.id].cell[ci] = 0;
+        });
+        valide.forEach(x => {
+            const uguali = valide.filter(y => y.k === x.k).length;
+            const v = valide.length === 1 ? 20 : uguali > 1 ? 5 : 10;
+            pts[x.id].cell[ci] = v; pts[x.id].tot += v;
+        });
+    });
+    return pts;
+}
+
+function nAzione(a) {
+    const s = N.state; if (!s) return;
+    switch (a.type) {
+        case 'start':
+            if (s.phase !== 'lobby' || s.players.filter(p => N.present[p.id]).length < 2) return;
+            nNuovoTurno(); break;
+        case 'stop':
+            if (s.phase !== 'play') return;
+            nFineTurno((s.players.find(p => p.id === a.from) || {}).name || ''); break;
+        case 'answers':
+            if (s.phase !== 'collect' || a.round !== s.round || s.answers[a.from]) return;
+            s.answers[a.from] = a.answers || {};
+            nForseRevisione(); break;
+        case 'toggle':
+            if (s.phase !== 'review') return;
+            { const k = a.pid + '|' + a.ci; if (s.invalid[k]) delete s.invalid[k]; else s.invalid[k] = true; }
+            break;
+        case 'confirm':
+            if (s.phase !== 'review' || a.from !== s.hostId) return;
+            { const p = nPunteggi(s); s.last = {}; Object.entries(p).forEach(([id, x]) => { s.totals[id] = (s.totals[id] || 0) + x.tot; s.last[id] = x.tot; }); }
+            s.phase = 'scores'; break;
+        case 'next':
+            if (s.phase !== 'scores' || a.from !== s.hostId) return;
+            nNuovoTurno(); break;
+        case 'again':
+            if (s.phase !== 'end' || a.from !== s.hostId) return;
+            Object.assign(s, { phase: 'lobby', round: 0, used: [], totals: {}, last: {}, answers: {}, invalid: {}, letter: '' });
+            break;
+        default: return;
+    }
+    nInvia();
+}
+
+function nClassifica(s) {
+    return s.players.map(p => ({ p, t: s.totals[p.id] || 0, l: s.last[p.id] })).sort((a, b) => b.t - a.t);
+}
+function nCondividi() {
+    const url = location.origin + '/giochi.html?gioco=ncc&stanza=' + N.code;
+    const testo = `Giochiamo a Nomi Cose Città su Listando ✏️ Entra nella stanza ${N.code}: ${url}`;
+    if (navigator.share) navigator.share({ title: 'Nomi Cose Città', text: testo }).catch(() => {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank');
+}
+function nInput(i, el) {
+    N.draft[i] = el.value;
+    const ok = el.value.trim() && norm(el.value)[0] === norm(N.state.letter);
+    el.classList.toggle('ok', !!ok);
+    el.classList.toggle('bad', !!el.value.trim() && !ok);
+    const stop = document.getElementById('nStopBtn');
+    if (stop) stop.disabled = !nCompleto();
+}
+function nCompleto() {
+    const s = N.state;
+    return s.cats.every((c, i) => { const v = String(N.draft[i] || '').trim(); return v && norm(v)[0] === norm(s.letter); });
+}
+function nTick() {
+    const el = document.getElementById('nTimer'); if (!el) { clearInterval(N.timer); return; }
+    const left = Math.max(0, Math.ceil((N.deadline - Date.now()) / 1000));
+    el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    el.classList.toggle('urgent', left <= 10);
+    if (left <= 0) clearInterval(N.timer);
+}
+
+function nRender() {
+    if (current !== 'nPlay') return;
+    const el = document.getElementById('nView');
+    const s = N.state;
+    const focusId = document.activeElement && document.activeElement.id;
+    let h = '';
+    if (!s) {
+        h = `<div class="box center"><div class="ico-big">${ICO.wifi}</div><div class="who" style="font-size:22px">Collegamento…</div><div class="hint">Stanza <b>${esc(N.code)}</b>. Se non succede nulla, controlla il codice o chiedi a chi ha creato la stanza di tenere aperta la partita.</div></div>`;
+    } else {
+        const nome = p => esc(p.name) + (p.id === s.hostId ? ' 👑' : '') + (N.present[p.id] ? '' : ' <span style="color:#bbb">(offline)</span>');
+        const iAmIn = s.players.some(p => p.id === N.me);
+        const head = s.phase !== 'lobby' ? `<div class="progress"><span>Turno ${s.round}/${s.rounds} · stanza ${esc(N.code)}</span><span class="score-pill">⭐ ${s.totals[N.me] || 0}</span></div>` : '';
+        if (s.phase === 'lobby') {
+            const online = s.players.filter(p => N.present[p.id]);
+            h = `<div class="box center"><div class="lbl">Codice stanza</div>
+                    <div style="font-size:46px;font-weight:900;letter-spacing:10px;margin:4px 0 8px">${esc(N.code)}</div>
+                    <button class="ghost-btn" style="margin-top:0" onclick="nCondividi()">📤 Invita gli amici</button></div>
+                 <div class="box"><div class="lbl">Categorie · ${s.time} s a turno · ${s.rounds} turni</div><div class="hint">${s.cats.map(esc).join(' · ')}</div></div>
+                 <div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${nome(p)}</span></div>`).join('')}</div></div>
+                 ${N.host
+                    ? `<button class="big-btn" ${online.length < 2 ? 'disabled' : ''} onclick="nAction('start')">▶ Inizia</button>${online.length < 2 ? '<div class="hint center" style="margin-top:8px">Servono almeno 2 giocatori</div>' : ''}`
+                    : `<div class="hint center">In attesa che ${esc((s.players.find(p => p.id === s.hostId) || {}).name || 'l\'organizzatore')} avvii la partita…</div>`}`;
+        } else if (s.phase === 'play') {
+            if (N.draftRound !== s.round) { N.draft = {}; N.draftRound = s.round; }
+            h = `<div class="ncc-top"><div class="ncc-letter">${esc(s.letter)}</div><div><div class="hint">Lettera del turno</div><div class="ncc-timer" id="nTimer">–:––</div></div></div>
+                 <div class="box" style="padding:14px">${s.cats.map((c, i) => {
+                    const v = N.draft[i] || '', ok = v.trim() && norm(v)[0] === norm(s.letter);
+                    return `<label class="ncc-field"><span>${esc(c)}</span><input class="inp${ok ? ' ok' : v.trim() ? ' bad' : ''}" id="nIn${i}" value="${esc(v)}" placeholder="${esc(s.letter)}…" autocomplete="off" spellcheck="false" maxlength="40" oninput="nInput(${i},this)" onkeydown="if(event.key==='Enter'){event.preventDefault();const n=document.getElementById('nIn${i + 1}');n?n.focus():this.blur();}"></label>`;
+                 }).join('')}</div>
+                 <button class="big-btn ncc-stop" id="nStopBtn" ${nCompleto() ? '' : 'disabled'} onclick="nAction('stop')">✋ STOP!</button>
+                 <div class="hint center" style="margin-top:8px">Si può dire STOP quando tutte le caselle sono compilate</div>`;
+        } else if (s.phase === 'collect') {
+            h = `<div class="result-banner" style="background:var(--ko)"><div class="rt">${s.stopBy ? '✋ STOP di ' + esc(s.stopBy) + '!' : '⏰ Tempo scaduto!'}</div><div class="rw">Raccolgo le risposte…</div></div>`;
+        } else if (s.phase === 'review') {
+            const pts = nPunteggi(s);
+            h = `<div class="ncc-top" style="margin-bottom:10px"><div class="ncc-letter">${esc(s.letter)}</div><div class="hint">Controllate le risposte: toccatene una per segnarla <b>non valida</b> (o ripristinarla).</div></div>` +
+                s.cats.map((c, ci) => `<div class="box" style="padding:14px"><div class="lbl">${esc(c)}</div><div class="clues">` +
+                    s.players.filter(p => s.answers[p.id]).map(p => {
+                        const v = ((s.answers[p.id] || {})[ci] || '').trim();
+                        const inv = !!s.invalid[p.id + '|' + ci], pt = pts[p.id].cell[ci] || 0;
+                        return `<div class="clue${(!v || pt === 0) ? ' bad' : ''}" ${v ? `onclick="nAction('toggle',{pid:'${p.id}',ci:${ci}})"` : 'style="cursor:default"'}>
+                            <span class="cw" style="font-size:16px">${v ? esc(v) : '—'}</span><span class="cp">${esc(p.name)}</span><span class="ncc-pt">${pt}</span></div>`;
+                    }).join('') + `</div></div>`).join('') +
+                (N.host ? `<button class="big-btn" onclick="nAction('confirm')">✓ Conferma punteggi</button>` : `<div class="hint center">${esc((s.players.find(p => p.id === s.hostId) || {}).name || '')} confermerà i punteggi</div>`);
+        } else if (s.phase === 'scores' || s.phase === 'end') {
+            const cl = nClassifica(s), medal = ['🥇', '🥈', '🥉'];
+            h = (s.phase === 'end' ? `<div class="box center"><div class="hint">Partita finita!</div><div class="who">🏆 ${esc(cl[0] ? cl[0].p.name : '')}</div></div>` : '') +
+                `<div class="box"><div class="lbl">${s.phase === 'end' ? 'Classifica finale' : 'Classifica dopo il turno ' + s.round}</div><div class="history">${cl.map((x, i) =>
+                    `<div><span>${medal[i] || (i + 1)}</span><b>${esc(x.p.name)}</b>${s.phase === 'scores' && x.l != null ? `<span style="color:var(--ok)">+${x.l}</span>` : ''}<span style="font-weight:900">${x.t}</span></div>`).join('')}</div></div>` +
+                (N.host
+                    ? (s.phase === 'end' ? `<button class="big-btn" onclick="nAction('again')">🔁 Gioca ancora</button>` : `<button class="big-btn" onclick="nAction('next')">${s.round >= s.rounds ? 'Classifica finale 🏁' : 'Prossima lettera →'}</button>`)
+                    : `<div class="hint center">In attesa di ${esc((s.players.find(p => p.id === s.hostId) || {}).name || '')}…</div>`) +
+                (s.phase === 'end' ? `<button class="ghost-btn" onclick="nEsci();vai('sHub')">Esci dalla stanza</button>` : '');
+        }
+        if (!iAmIn && s.phase !== 'lobby') h = `<div class="hint center" style="margin-bottom:10px">Sei entrato a partita in corso: giocherai dal prossimo turno.</div>` + h;
+        h = head + h;
+    }
+    el.innerHTML = h;
+    if (focusId && document.getElementById(focusId)) {
+        const f = document.getElementById(focusId); f.focus();
+        if (f.setSelectionRange) { const l = f.value.length; f.setSelectionRange(l, l); }
+    }
+    clearInterval(N.timer);
+    if (s && s.phase === 'play') { nTick(); N.timer = setInterval(nTick, 500); }
+}
+
 // Apertura diretta da link di invito
 (function () {
-    const q = new URLSearchParams(location.search).get('stanza');
-    if (q) { vai('dMode'); mApri(); }
+    const q = new URLSearchParams(location.search);
+    if (!q.get('stanza')) return;
+    if (q.get('gioco') === 'ncc') nApri(); else { vai('dMode'); mApri(); }
 })();
 
 
 window.addEventListener('beforeunload', e => {
-    if (!['sHub', 'dMode', 'dSetup', 'dEnd', 'mHome', 'mPlay'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
+    if (!['sHub', 'dMode', 'dSetup', 'dEnd', 'mHome', 'mPlay', 'nHome', 'nPlay'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
 <script src="/sidebar.js?v=2"></script>
