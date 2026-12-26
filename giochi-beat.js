@@ -27,7 +27,7 @@ const BB_SVG = {
 const bbEq = (on) => `<div class="bb-eq${on ? ' on' : ''}" aria-hidden="true">${'<i></i>'.repeat(9)}</div>`;
 
 // ─── sintetizzatore ───
-const BB = { ctx: null, out: null, nodi: [], key: null, fine: 0, rumore: null, juke: null };
+const BB = { ctx: null, out: null, nodi: [], key: null, fine: 0, rumore: null };
 function bbCtx() {
     if (BB.ctx) return BB.ctx;
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
@@ -122,29 +122,7 @@ function bbSuonoBuzz() {
         o.connect(g).connect(BB.out); o.start(t); o.stop(t + .34);
     });
 }
-setInterval(() => { if (BB.nodi.length && !BB.juke && current !== 'xPlay') bbFerma(); }, 1000);
-
-// ─── repertorio da ascoltare ───
-async function bbJuke() {
-    const el = document.getElementById('bbJuke'); if (!el) return;
-    if (BB.juke) { bbFerma(); BB.juke = null; el.innerHTML = ''; return; }
-    el.innerHTML = '<div class="hint center">Carico il repertorio…</div>';
-    try {
-        const j = await (await fetch('/api/run-sql?action=beat-repertorio')).json();
-        BB.juke = j.brani;
-        el.innerHTML = `<div class="bb-juke">${j.generi.map(([g, nome]) => {
-            const br = j.brani.map((b, i) => ({ b, i })).filter(x => x.b.genere === g);
-            return br.length ? `<div class="lbl" style="margin-top:10px">${esc(nome)}</div>` + br.map(({ b, i }) => `<button class="bb-jb" onclick="bbJukePlay(${i})"><span>▶</span><b>${esc(b.titolo)}</b><small>${esc(b.artista)} · stile anni ${esc(b.dec)}</small></button>`).join('') : '';
-        }).join('')}<div class="hint" style="font-size:12px;margin-top:10px">Tutti i brani sono composizioni originali create per Beat Battle e suonate dal telefono.</div></div>`;
-    } catch (e) { el.innerHTML = '<div class="err">Repertorio non disponibile, riprova.</div>'; BB.juke = null; }
-}
-function bbJukePlay(i) {
-    bbSblocca();
-    const b = BB.juke && BB.juke[i]; if (!b) return;
-    if (bbSuonando() && BB.key === 'juke' + i) { bbFerma(); return; }
-    BB.key = 'juke' + i;
-    bbSuona(b.musica, 0);
-}
+setInterval(() => { if (BB.nodi.length && current !== 'xPlay') bbFerma(); }, 1000);
 
 // ─── impostazioni ───
 function bbCfgLista(k, val) {
@@ -170,8 +148,7 @@ xRegistra({
         <li><b>3 · Tararea o mima</b>: chi interpreta vede il titolo e lo fa indovinare canticchiando senza parole o con i gesti. 100 punti a chi indovina, 2 tentativi a testa.</li>
         <li><b>4 · Canta con la parola</b>: esce una parola, premi <b>BUZZ!</b> per primo e trova il brano legato alla parola: 150 punti. Se sbagli, la parola passa al prossimo che ha premuto.</li>
         <li><b>A squadre</b> tutti propongono, il <b>capitano</b> conferma la risposta. In caso di parità finale c'è un quiz di spareggio.</li>
-        <li><b>Festa</b>: il conduttore guida la serata e mostra lo schermo sulla TV; per mima e canto conferma lui i punti, e lì si può cantare qualsiasi canzone vera.</li>
-        <li>I brani da ascoltare sono <b>composizioni originali</b> di Beat Battle, suonate dal telefono: ascoltale nel repertorio qui sopra per allenarti!</li></ul>`,
+        <li><b>Festa</b>: il conduttore guida la serata e mostra lo schermo sulla TV; per mima e canto conferma lui i punti, e lì si può cantare qualsiasi canzone vera.</li></ul>`,
     modi: {
         squadre: { t: 'A squadre', ico: '🤝', d: 'Da 4 a 12, almeno 2 squadre con nome e colore.' },
         tutti: { t: 'Tutti contro tutti', ico: '⚔️', d: 'Da 2 a 12, stesse domande per tutti.' },
@@ -181,10 +158,6 @@ xRegistra({
     cfgDefault: { modo: 'squadre', squadre: 2, maxPl: 12, manche: [1, 2, 3, 4], nQuiz: 10, tQuiz: 15, nAudio: 8, variante: 'scelta', chiedi: 'titolo', nMima: 4, tMima: 30, stile: 'libera', nParole: 8, tBuzz: 10, diff: 'misto', generi: [], dec: 'tutti' },
     usaSquadre: c => c.modo === 'squadre' || c.modo === 'festa',
     pollMs: 2500,
-    solo() {
-        return `<div class="lbl">🎧 Repertorio</div><div class="hint">Ascolta i brani originali di Beat Battle: ti serviranno per riconoscerli in partita.</div>
-            <button class="big-btn" style="margin-top:10px" onclick="bbJuke()">🎶 Apri / chiudi il repertorio</button><div id="bbJuke"></div>`;
-    },
     homeCfg(c) {
         if (c.modo !== 'solo') return '';
         return xHomeChips('Difficoltà', 'diff', BB_DIFF, c.diff) +
@@ -468,7 +441,7 @@ async function bbRispMima(i) {
 function bbParola(p, v) {
     const it = p.item, io = xMiaEnt(p), host = p.hostId === X.me;
     let h = `<div class="bb-q">${bbRing(p, it.fase === 'risp' ? p.T.end - p.cfg.tBuzz * 1000 - (p.cfg.modo === 'solo' ? 5000 : 0) : p.T.end - 15000)}<div class="bb-kicker">La parola è</div><div class="bb-parola">${esc(it.parola).toUpperCase()}</div>
-        <div class="bb-sotto">${p.cfg.modo === 'festa' ? 'Cantate un brano che contiene questa parola o che le è legato!' : 'Trova il brano del repertorio legato a questa parola.'}</div></div>`;
+        <div class="bb-sotto">${p.cfg.modo === 'festa' ? 'Cantate un brano che contiene questa parola o che le è legato!' : 'Trova il brano legato a questa parola.'}</div></div>`;
     if (it.ultimoErrore && it.fase === 'risp') h += `<div class="bb-errore">❌ ${esc(xNomeEnt(p, it.ultimoErrore.e))}: «${esc(it.ultimoErrore.scelto || '')}» non va bene</div>`;
     if (it.coda.length && p.cfg.modo !== 'solo') h += `<div class="bb-coda">${it.coda.map((e, i) => `<span class="${e === it.chi ? 'on' : ''}${it.falliti.includes(e) ? ' ko' : ''}">${i + 1}. ${esc(xNomeEnt(p, e))}</span>`).join('')}</div>`;
     if (it.fase === 'risp' && it.chi === io && p.cfg.modo !== 'festa') {
@@ -481,7 +454,7 @@ function bbParola(p, v) {
         h += `<div class="bb-turno altro">${p.cfg.modo === 'festa' ? '🎶 Canta' : '⏳ Risponde'}: <b>${esc(xNomeEnt(p, it.chi))}</b></div>`;
         if (p.cfg.modo === 'festa' && host) h += `<div class="bb-giudice"><button class="bb-btn ok" onclick="xOp('giudica',{ok:true,${bbK(v)}})">✔ Valida · 150</button><button class="bb-btn ko" onclick="xOp('giudica',{ok:false,${bbK(v)}})">✘ Non valida</button></div>`;
     }
-    if (p.cfg.modo === 'festa' && host && v.esempi) h += `<div class="bb-prop"><b>Dal repertorio, per esempio</b>${v.esempi.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+    if (p.cfg.modo === 'festa' && host && v.esempi) h += `<div class="bb-prop"><b>Per esempio</b>${v.esempi.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
     const possoPremere = io && !it.coda.includes(io) && !it.falliti.includes(io);
     if (possoPremere) h += `<button class="bb-buzz${it.fase === 'risp' ? ' coda' : ''}" onclick="bbBuzz(this)"><span>BUZZ!</span>${it.fase === 'risp' ? '<small>mettiti in coda</small>' : ''}</button>`;
     else if (io && it.coda.includes(io) && it.chi !== io && !it.falliti.includes(io)) h += `<div class="bb-ok">🔔 Sei in coda: posizione ${it.coda.indexOf(io) + 1}</div>`;
