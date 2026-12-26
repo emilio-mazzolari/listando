@@ -55,6 +55,7 @@ const STATEMENTS = [
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS album text -- canzoni_album`,
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS coreo jsonb -- canzoni_coreo`,
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS youtube_url text -- canzoni_youtube`,
+    `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS tagli jsonb -- canzoni_tagli`,
     `CREATE TABLE IF NOT EXISTS vendita_annunci (
         id bigint generated always as identity primary key,
         email_utente text not null,
@@ -1101,6 +1102,28 @@ module.exports = async function handler(req, res) {
         await runSql(key, `SELECT pg_notify('pgrst', 'reload schema')`).catch(() => {});
         if (!r.ok) return res.status(500).json({ ...r, patchErr: patchErr.slice(0, 200) });
         return res.status(200).json(r);
+    }
+
+    if (req.query?.action === 'save-tagli') {
+        const id = parseInt(req.query.id);
+        const raw = req.body?.tagli;
+        if (!id || isNaN(id) || !Array.isArray(raw)) return res.status(400).json({ error: 'parametri non validi' });
+        const num = v => (typeof v === 'number' && isFinite(v)) ? Math.round(v * 1000) / 1000 : null;
+        const tagli = raw.slice(0, 60).map(t => ({ da: num(t?.da), a: num(t?.a), f: num(t?.f) }))
+            .filter(t => t.da !== null && t.a !== null && t.da >= 0 && t.a > t.da && t.a < 36000)
+            .map(t => ({ da: t.da, a: t.a, f: Math.max(0, Math.min(10, t.f ?? 2)) }));
+        const val = tagli.length ? tagli : null;
+        const patch = () => fetch(`${SUPABASE_URL}/rest/v1/canzoni?id=eq.${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': `Bearer ${key}`, 'Prefer': 'return=minimal' },
+            body: JSON.stringify({ tagli: val })
+        });
+        let pr = await patch();
+        if (pr.ok) return res.status(200).json({ ok: true, tagli: val });
+        await runSql(key, `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS tagli jsonb`).catch(() => {});
+        const r = await runSql(key, val ? `UPDATE canzoni SET tagli = '${JSON.stringify(val)}'::jsonb WHERE id = ${id}` : `UPDATE canzoni SET tagli = NULL WHERE id = ${id}`);
+        await runSql(key, `SELECT pg_notify('pgrst', 'reload schema')`).catch(() => {});
+        return res.status(r.ok ? 200 : 500).json({ ...r, tagli: val });
     }
 
     if (req.query?.action === 'save-youtube') {

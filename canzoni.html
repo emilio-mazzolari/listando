@@ -636,6 +636,7 @@
     <div class="ctx-item" id="ctxRinomina" onclick="ctxAction('rinomina')">✏️ Modifica</div>
     <div class="ctx-item" id="ctxCondividi" onclick="ctxAction('condividi')">🔗 Condividi</div>
     <div class="ctx-item" id="ctxCoreo" onclick="ctxAction('coreo')">📋 Coreografia</div>
+    <div class="ctx-item" id="ctxTaglia" onclick="ctxAction('taglia')">✂️ Taglia brano</div>
     <div class="ctx-item" id="ctxScarica" onclick="ctxAction('scarica')">⬇️ Scarica WAV</div>
     <div class="ctx-item" id="ctxSposta" style="display:none" onclick="ctxAction('sposta')">📁 Sposta raccolta</div>
     <div class="ctx-item danger" id="ctxElimina" onclick="ctxAction('elimina')">🗑️ Elimina</div>
@@ -821,6 +822,7 @@
             <div class="coreo-header-label">Coreografia</div>
             <div class="coreo-header-title" id="coreoSongTitle"></div>
         </div>
+        <button class="btn-coreo-upload" onclick="tgApri(coreoSongId)" title="Taglia una parte del brano con sfumatura">✂️ Taglia brano</button>
         <label class="btn-coreo-upload">
             📤 Carica Excel
             <input type="file" accept=".xlsx,.xls" onchange="coreoCaricaExcel(event)" style="display:none">
@@ -1158,6 +1160,7 @@ fetch('/api/run-sql?solo=canzoni_bpm').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_in_playlist').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_album').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_coreo').catch(() => {});
+fetch('/api/run-sql?solo=canzoni_tagli').catch(() => {});
 fetch('/api/run-sql?solo=cond_coreo_cols').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_condivisioni_create').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_condivisioni_rls').catch(() => {});
@@ -1494,7 +1497,7 @@ function songItemHtml(s, i) {
     return `<div class="song-item${isPlay ? ' playing' : ''}" onclick="playSong(${s.id})" data-song-id="${s.id}">
         <div class="song-num">${numEl}</div>
         <div class="song-info">
-            <div class="song-title${isPlay ? ' playing' : ''}">${s.titolo}</div>
+            <div class="song-title${isPlay ? ' playing' : ''}">${s.titolo}${window.tgHaTagli && tgHaTagli(s) ? ' <span title="Brano tagliato" style="font-size:11px">✂️</span>' : ''}</div>
             ${(s.artista || s.bpm) ? `<div class="song-artist">${[s.artista, s.bpm ? `♩ ${s.bpm} BPM` : ''].filter(Boolean).join(' · ')}</div>` : ''}
             ${s.note ? `<div class="song-artist" style="font-style:italic;color:#aaa">${s.note}</div>` : ''}
             ${(()=>{ const nomi=coreoNomi(s); return nomi.length ? `<div class="song-artist" style="color:#1db954;font-size:11px">📋 ${nomi.join(' · ')}</div>` : ''; })()}
@@ -1598,7 +1601,7 @@ function playSong(id, list) {
 function loadAndPlay() {
     const s = queue[queueIdx];
     if (!s) return;
-    audio.src = s.url;
+    audio.src = window.tgSorgente ? tgSorgente(s) : s.url;
     audio.playbackRate = currentSpeed;
     audio.play().catch(e => console.warn('play:', e));
     // Re-apply speed after browser parses the stream (some browsers reset it)
@@ -2044,6 +2047,7 @@ function apriCtxSong(id, e, isShared) {
     document.getElementById('ctxElimina').style.display  = isShared ? 'none' : '';
     const s = songs.find(x => x.id === id);
     document.getElementById('ctxScarica').style.display  = isShared || !s?.url ? 'none' : '';
+    document.getElementById('ctxTaglia').style.display   = isShared || !s?.url ? 'none' : '';
     showCtx(e.clientX, e.clientY);
 }
 function showCtx(x, y) {
@@ -2062,6 +2066,7 @@ async function ctxAction(action) {
     if (action === 'condividi') { apriCondividi(ctxTargetId); return; }
     if (action === 'coreo') { apriCoreo(ctxTargetId); return; }
     if (action === 'scarica') { apriScaricaWav(ctxTargetId); return; }
+    if (action === 'taglia') { tgApri(ctxTargetId); return; }
     const s = songs.find(x => x.id === ctxTargetId);
     if (!s) return;
     if (action === 'rinomina') apriEditSong(s);
@@ -2103,8 +2108,9 @@ async function avviaScaricaWav() {
         if (!resp.ok) throw new Error('Fetch fallito');
         const arrayBuf = await resp.arrayBuffer();
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
+        let decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
         await ctx.close();
+        if (window.tgApplicaBuffer) decoded = tgApplicaBuffer(decoded, s);
 
         const speed = _scaricaSpeed;
         const outLen = Math.ceil(decoded.length / speed);
@@ -3945,6 +3951,7 @@ function condividiCoreoWA() {
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
 <script src="/sidebar.js?v=2"></script>
+<script src="/canzoni-taglio.js?v=1"></script>
 <style>
 #_ttbox{position:fixed;background:rgba(22,22,22,0.92);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:99999;max-width:220px;white-space:normal;text-align:center;line-height:1.4;font-family:inherit;letter-spacing:.2px;box-shadow:0 2px 14px rgba(0,0,0,.35);transition:opacity .1s;display:none;opacity:0}
 </style>
