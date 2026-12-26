@@ -3,7 +3,10 @@ const { createClient } = require('@supabase/supabase-js');
 const SUPABASE_URL = 'https://eejdpophfxsrqdvsucye.supabase.co';
 const PROJECT_REF  = 'eejdpophfxsrqdvsucye';
 
+const CASSAFORTE = require('./_cassaforte');
+
 const STATEMENTS = [
+    CASSAFORTE.SQL,
     `CREATE TABLE IF NOT EXISTS giochi_stanze (
         code text primary key,
         gioco text not null,
@@ -948,6 +951,10 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'importa-ricetta') return handleImportaRicetta(req, res);
     if (req.query?.action === 'trova-telefono') return handleTrovaTelefono(req, res);
     if (req.query?.action === 'stanza') return handleStanza(req, res);
+    if (req.query?.action === 'cassaforte') {
+        if (!process.env.SUPABASE_SERVICE_KEY) return res.status(500).json({ ok: false, error: 'Configurazione mancante' });
+        return CASSAFORTE.handleCassaforte(req, res, createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY));
+    }
 
     if (req.query?.action === 'get-shared-songs') {
         const email = req.query.email;
