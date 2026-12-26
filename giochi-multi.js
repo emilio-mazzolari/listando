@@ -156,6 +156,9 @@ function gPresenze() {
 function gAzione(a) {
     const s = G.state; if (!s || s.closed) return;
     const ctx = gCtx();
+    const pz = gestisciPausa(s, a, id => gNome(s, id), ['lobby', 'end', 'final']);
+    if (pz === 'cambiato') return gInvia();
+    if (pz === 'ignora') return;
     if (a.type === 'start') {
         if (s.phase !== 'lobby' || a.from !== ctx.arbId || gOnline(s).length < G.def.min) return;
         s.scores = {}; s.players.forEach(p => s.scores[p.id] = 0);
@@ -185,6 +188,8 @@ function gRender() {
         h = `<div class="box center"><div class="ico-big">${ICO.wifi}</div><div class="who" style="font-size:22px">Collegamento…</div><div class="hint">Stanza <b>${esc(G.code)}</b></div></div>`;
     } else if (s.closed) {
         h = htmlChiusa(s);
+    } else if (s.paused) {
+        h = htmlPausa(s.paused, "gAction('resume')") + piedeStanza(s.hostId === G.me, 'gChiudiStanza', 'gEsci', 'sHub');
     } else {
         const ctx = gCtx();
         const err = G.msg ? `<div class="err" style="font-size:15px;background:#fff1f1;border-radius:12px;padding:10px 12px;margin-bottom:12px">${esc(G.msg)}</div>` : '';
@@ -220,7 +225,8 @@ function gRender() {
         i.addEventListener('input', () => { if (G.msg) { G.msg = ''; const e = el.querySelector('.err'); if (e) e.remove(); } });
     });
     if (focusKeep) { const f = el.querySelector(`input[data-keep="${focusKeep}"]`); if (f) { f.focus(); const l = f.value.length; f.setSelectionRange && f.setSelectionRange(l, l); } }
-    if (G.def.dopoRender) G.def.dopoRender(s, gCtx());
+    if (G.def.dopoRender && s && !s.paused) G.def.dopoRender(s, gCtx());
+    aggiornaPausa();
 }
 function gCondividi() {
     const url = location.origin + '/giochi.html?gioco=' + G.def.id + '&stanza=' + G.code;
@@ -445,6 +451,12 @@ const INF_CAT = {
     'Luoghi': 'spiaggia ospedale aeroporto biblioteca museo palestra cinema scuola supermercato stazione castello chiesa discoteca ristorante zoo piscina stadio deserto giungla montagna farmacia prigione campeggio banca circo luna-park parrucchiere cantina ufficio sottomarino'.split(' ').map(w => w.replace('-', ' ')),
     'Oggetti': 'ombrello forbici chitarra occhiali orologio valigia candela specchio telecomando cuscino martello zaino portafoglio lampada bicicletta forchetta pettine sveglia ventilatore frigorifero chiave telescopio palloncino aquilone tostapane spazzolino scopa microfono macchina-fotografica bussola'.split(' ').map(w => w.replace('-', ' ')),
     'Mestieri': 'dentista pompiere astronauta cuoco pilota maestro idraulico parrucchiere giardiniere veterinario poliziotto postino barista fotografo meccanico pescatore pittore sarto chirurgo avvocato giornalista contadino muratore elettricista commesso cameriere bagnino detective mago clown'.split(' '),
+    'Casa': 'divano lavatrice frigorifero tostapane cuscino tappeto lampadario armadio scrivania doccia vasca forno microonde aspirapolvere scopa ferro-da-stiro tenda balcone cantina soffitta camino mensola comodino materasso termosifone rubinetto citofono campanello zerbino lavandino'.split(' ').map(w => w.replace(/-/g, ' ')),
+    'Vacanze': 'valigia passaporto aereo spiaggia ombrellone crema-solare hotel campeggio crociera montagna souvenir cartolina mappa zaino tenda piscina sdraio costume occhiali-da-sole infradito gelato tramonto escursione museo treno biglietto guida noleggio fotografia selfie'.split(' ').map(w => w.replace(/-/g, ' ')),
+    'Natura': 'vulcano cascata foresta deserto ghiacciaio arcobaleno temporale fulmine nebbia oceano scogliera grotta fiume lago palude prateria quercia girasole fungo muschio conchiglia sabbia neve valanga tramonto aurora luna stella cometa terremoto'.split(' '),
+    'Musica': 'chitarra pianoforte batteria violino tromba sassofono microfono concerto orchestra direttore cantante karaoke festival vinile cuffie playlist ritornello coro opera rock jazz rap discoteca dj amplificatore palco applauso ballerino flauto arpa'.split(' '),
+    'Scuola e ufficio': 'lavagna gesso zaino astuccio quaderno matita gomma righello compasso calcolatrice pagella interrogazione verifica ricreazione campanella bidello preside stampante fotocopiatrice riunione scrivania computer caffè badge agenda graffetta evidenziatore post-it calendario stipendio'.split(' ').map(w => w.replace(/-/g, ' ')),
+    'Feste': 'natale capodanno carnevale pasqua halloween compleanno matrimonio battesimo laurea anniversario ferragosto san-valentino torta candeline regalo coriandoli maschera fuochi-d\'artificio brindisi spumante panettone colomba presepe albero befana zucca costume festa invitati'.split(' ').map(w => w.replace(/-/g, ' ')),
     'Sport e hobby': 'calcio tennis nuoto sci yoga scacchi pesca golf boxe surf pattinaggio ciclismo pallavolo basket arrampicata equitazione danza karate bowling biliardo scherma maratona giardinaggio fotografia cucina uncinetto puzzle karaoke campeggio immersioni'.split(' ')
 };
 const INF = {};
@@ -459,21 +471,30 @@ registraGioco({
         <li>Se viene scoperto, l'infiltrato ha <b>un'ultima possibilità</b>: se indovina la parola segreta vince lui!</li>
         <li>Punti: vincono i civili → <b>+1</b> a ognuno (<b>+2</b> a chi ha votato l'infiltrato). Vince l'infiltrato → <b>+3</b>.</li>
     </ul>`,
-    cfgDefault: { cat: 'Misto', giri: 2, round: 5 },
-    cfgHtml: c => gChipsHtml('Categoria delle parole', 'cat', ['Misto'].concat(Object.keys(INF_CAT)), c.cat) +
-        gStepperHtml('Giri di indizi per ogni parola', 'giri', 1, 3, c.giri) +
-        gStepperHtml('Numero di manche', 'round', 1, 15, c.round),
-    init: c => ({ cfg: c, cat: c.cat || 'Misto', giri: c.giri || 2, rounds: c.round || 5, round: 0, word: '', categoria: '', inf: '', order: [], ready: {}, clues: [], turnIdx: 0, votes: {}, accused: '', guess: '', outcome: '', usedWords: [] }),
+    cfgDefault: { cat: 'Misto', giri: 2, round: 5, custom: {} },
+    cfgHtml: c => {
+        const custom = c.custom || {};
+        const tutte = ['Misto'].concat(Object.keys(INF_CAT), Object.keys(custom));
+        return `<div class="hint" style="margin:12px 0 8px">Categoria delle parole</div><div class="chips-wrap">${tutte.map(o => `<button class="chip-cat${c.cat === o ? ' on' : ''}" onclick='gCfgSet("cat", ${JSON.stringify(o)})'>${esc(o)}${custom[o] ? ` <span onclick='event.stopPropagation();infDelCat(${JSON.stringify(o)})' style="margin-left:4px;opacity:.6">✕</span>` : ''}</button>`).join('')}</div>
+            <details class="inf-new"><summary>➕ Crea una nuova categoria</summary>
+                <input class="inp" id="infCatName" maxlength="24" placeholder="Nome (es. Calciatori, Film Disney…)" autocomplete="off" style="font-size:14px;padding:10px 12px;margin-top:8px">
+                <textarea class="inp" id="infCatWords" rows="3" placeholder="Parole separate da virgola (almeno 5): Totti, Baggio, Maldini…" style="font-size:14px;padding:10px 12px;margin-top:8px;resize:vertical;font-family:inherit"></textarea>
+                <button class="big-btn" style="margin-top:8px;padding:12px;font-size:15px" onclick="infAddCat()">Aggiungi categoria</button>
+            </details>` +
+            gStepperHtml('Giri di indizi per ogni parola', 'giri', 1, 3, c.giri) +
+            gStepperHtml('Numero di manche', 'round', 1, 15, c.round);
+    },
+    init: c => ({ cfg: c, cat: c.cat || 'Misto', custom: c.custom || {}, giri: c.giri || 2, rounds: c.round || 5, round: 0, word: '', categoria: '', inf: '', order: [], ready: {}, clues: [], turnIdx: 0, votes: {}, accused: '', guess: '', outcome: '', usedWords: [] }),
     riassunto: s => `Categoria <b>${esc(s.cat)}</b> · ${s.giri} giri di indizi · ${s.rounds} manche`,
     progresso: s => `Manche ${s.round}/${s.rounds}`,
     start(s) { s.round = 0; s.usedWords = []; this.nuovaManche(s); },
     nuovaManche(s) {
         if (s.round >= s.rounds) { s.phase = 'end'; return; }
         s.round++;
-        const cats = Object.keys(INF_CAT);
-        const cat = s.cat === 'Misto' ? gPick(cats) : s.cat;
-        let pool = INF_CAT[cat].filter(w => !s.usedWords.includes(w));
-        if (!pool.length) pool = INF_CAT[cat];
+        const tutte = Object.assign({}, INF_CAT, s.custom || {});
+        const cat = s.cat === 'Misto' || !tutte[s.cat] ? gPick(Object.keys(tutte)) : s.cat;
+        let pool = tutte[cat].filter(w => !s.usedWords.includes(w));
+        if (!pool.length) pool = tutte[cat];
         s.word = gPick(pool); s.usedWords.push(s.word); s.categoria = cat;
         const on = gOnline(s).map(p => p.id);
         s.inf = gPick(on);
@@ -1051,3 +1072,23 @@ registraGioco({
         return '';
     }
 });
+
+function infAddCat() {
+    const nome = gInputVal('infCatName').replace(/\s+/g, ' ').slice(0, 24);
+    const parole = [...new Set(gInputVal('infCatWords').split(/[,;\n]+/).map(w => w.trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean))];
+    if (!nome) { gErr('Scrivi il nome della categoria'); return; }
+    if (parole.length < 5) { gErr('Servono almeno 5 parole, separate da virgola'); return; }
+    if (nome === 'Misto' || INF_CAT[nome]) { gErr('Questa categoria esiste già'); return; }
+    G.cfg.custom = Object.assign({}, G.cfg.custom, { [nome]: parole.slice(0, 200) });
+    G.cfg.cat = nome;
+    localStorage.setItem('cfg_infiltrato', JSON.stringify(G.cfg));
+    gErr(''); gRenderCfg();
+}
+function infDelCat(nome) {
+    if (!confirm('Eliminare la categoria "' + nome + '"?')) return;
+    const c = Object.assign({}, G.cfg.custom); delete c[nome];
+    G.cfg.custom = c;
+    if (G.cfg.cat === nome) G.cfg.cat = 'Misto';
+    localStorage.setItem('cfg_infiltrato', JSON.stringify(G.cfg));
+    gRenderCfg();
+}
