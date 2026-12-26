@@ -4,9 +4,12 @@ const SUPABASE_URL = 'https://eejdpophfxsrqdvsucye.supabase.co';
 const PROJECT_REF  = 'eejdpophfxsrqdvsucye';
 
 const CASSAFORTE = require('./_cassaforte');
+const SRV = require('./_srvgiochi');
+const GIOCHI_SRV = { collegamento: () => require('./_collegamento').def };
 
 const STATEMENTS = [
     CASSAFORTE.SQL,
+    SRV.SQL,
     `CREATE TABLE IF NOT EXISTS giochi_stanze (
         code text primary key,
         gioco text not null,
@@ -951,6 +954,12 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'importa-ricetta') return handleImportaRicetta(req, res);
     if (req.query?.action === 'trova-telefono') return handleTrovaTelefono(req, res);
     if (req.query?.action === 'stanza') return handleStanza(req, res);
+    if (req.query?.action === 'gioco') {
+        const g = GIOCHI_SRV[req.query.g];
+        if (!g) return res.status(404).json({ ok: false, error: 'Gioco sconosciuto' });
+        if (!process.env.SUPABASE_SERVICE_KEY) return res.status(500).json({ ok: false, error: 'Configurazione mancante' });
+        return SRV.handle(req, res, createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY), g());
+    }
     if (req.query?.action === 'cassaforte') {
         if (!process.env.SUPABASE_SERVICE_KEY) return res.status(500).json({ ok: false, error: 'Configurazione mancante' });
         return CASSAFORTE.handleCassaforte(req, res, createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY));
