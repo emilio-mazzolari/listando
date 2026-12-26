@@ -37,7 +37,9 @@ function pulisciCfg(c, vecchia) {
         diff: tra(v.diff, ['facile', 'medio', 'difficile', 'misto'], 'misto'),
         generi: generi.length === GENERI.length ? [] : generi,
         dec: v.dec === 'tutti' || DECENNI.includes(v.dec) ? v.dec : 'tutti',
-        hostFuori: modo === 'festa'
+        hostFuori: modo === 'festa',
+        // domande già viste di recente dall'organizzatore, da evitare se possibile
+        evita: (Array.isArray(v.evita) ? v.evita : (vecchia && vecchia.evita) || []).filter(x => typeof x === 'string' && /^q\d{1,4}$/.test(x)).slice(-250)
     };
 }
 
@@ -57,10 +59,14 @@ const capitano = (pub, id) => !aSquadre(pub) || pub.teams.some(t => t.cap === id
 const livelloDiff = d => ({ facile: [1], medio: [2], difficile: [3] }[d] || [1, 2, 3]);
 
 // scelta di domande e brani secondo genere, decennio e difficoltà; se non bastano si allarga il filtro
-function scegli(lista, cfg, n, usate, campoDec) {
+function scegli(lista, cfg, n, usate, campoDec, evita) {
     const g = cfg.generi.length ? cfg.generi : null;
     const liv = livelloDiff(cfg.diff);
-    const libere = lista.filter(x => !usate.includes(x.id));
+    const viste = evita || [];
+    const nonUsate = lista.filter(x => !usate.includes(x.id));
+    let libere = nonUsate.filter(x => !viste.includes(x.id));
+    // se le domande mai viste non bastano, si riprendono quelle viste meno di recente
+    if (libere.length < n * 2 && viste.length) libere = libere.concat(mescola(nonUsate.filter(x => viste.includes(x.id)).sort((a, b) => viste.indexOf(a.id) - viste.indexOf(b.id)).slice(0, n * 2)));
     const filtri = [
         x => (!g || g.includes(x.g || x.genere)) && (cfg.dec === 'tutti' || x[campoDec] === cfg.dec) && liv.includes(x.d),
         x => (!g || g.includes(x.g || x.genere)) && liv.includes(x.d),
@@ -94,7 +100,7 @@ const segna = (pub, e, ok) => { if (e) statDi(pub, e)[ok ? 'ok' : 'ko']++; };
 function preparaManche(pub, priv, mn) {
     const c = pub.cfg;
     priv.items = [];
-    if (mn === 1) priv.items = scegli(DOMANDE, c, c.nQuiz, priv.usateQ, 'dec').map(q => ({ q: q.id }));
+    if (mn === 1) priv.items = scegli(DOMANDE, c, c.nQuiz, priv.usateQ, 'dec', c.evita).map(q => ({ q: q.id }));
     else if (mn === 2) {
         // il DJ cambia a ogni prova; nella festa è sempre il conduttore
         let giro;
@@ -117,7 +123,7 @@ function preparaManche(pub, priv, mn) {
         const canz = scegliCanzoni(prove.length, priv.usateB);
         priv.items = prove.map((p, i) => Object.assign(p, { b: canz[i].id }));
     } else if (mn === 4) priv.items = mescola(PAROLE).slice(0, c.nParole).map(p => ({ parola: p }));
-    else if (mn === 5) priv.items = scegli(DOMANDE, Object.assign({}, c, { diff: 'misto' }), 3, priv.usateQ, 'dec').map(q => ({ q: q.id }));
+    else if (mn === 5) priv.items = scegli(DOMANDE, Object.assign({}, c, { diff: 'misto' }), 3, priv.usateQ, 'dec', c.evita).map(q => ({ q: q.id }));
     pub.ni = priv.items.length;
 }
 function iniziaManche(pub, priv, t) {
@@ -161,7 +167,7 @@ function iniziaItem(pub, priv, t) {
     if (pub.mn === 1 || pub.mn === 5) {
         const q = DOMANDE.find(x => x.id === it.q);
         const ord = mescola([0, 1, 2, 3]);
-        pub.item = { tipo: 'quiz', q: q.q, opts: ord.map(i => q.opts[i]), cat: q.cat };
+        pub.item = { tipo: 'quiz', id: q.id, q: q.q, opts: ord.map(i => q.opts[i]), cat: q.cat };
         priv.cur = { giusta: ord.indexOf(0), spieg: q.spieg };
         pub.T = { q0: t, end: t + c.tQuiz * 1000 };
     } else if (pub.mn === 2) {
@@ -337,7 +343,7 @@ const def = {
     pausabile: pub => pub.phase === 'play',
     azzera(pub, priv) {
         pub.item = null; pub.esito = null; pub.finale = null; pub.spar = null; pub.stat = {}; pub.stato = null; pub.vincitore = null; pub.migliori = null;
-        priv.usateQ = []; priv.usateB = []; priv.items = [];
+        priv.usateQ = (priv.usateQ || []).slice(-150); priv.usateB = (priv.usateB || []).slice(-60); priv.items = [];
     },
     inizia(pub, priv, now) {
         if (festa(pub) && pub.teams.filter(t => t.members.length).length < 2) return { err: 'Servono almeno 2 squadre oltre al conduttore' };

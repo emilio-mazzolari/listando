@@ -116,7 +116,10 @@ xRegistra({
         return `Manche: ${c.manche.map(n => BB_MANCHE[n].t).join(', ')} · difficoltà ${(BB_DIFF.find(d => d[0] === c.diff) || ['', ''])[1]} · ${c.generi.length ? c.generi.map(g => (BB_GENERI.find(x => x[0] === g) || ['', g])[1]).join(', ') : 'tutti i generi'}${c.dec !== 'tutti' ? ' · anni ' + c.dec : ''}`;
     },
     async dopoCreazione() { if (X.pub && X.pub.cfg.modo === 'solo') { bbSblocca(); await xOp('ready', { v: true }); await xOp('start'); } },
+    // l'organizzatore porta con sé le domande già viste, così il server ne sceglie di nuove
+    cfgCrea(c) { c.evita = bbViste(); return c; },
     onApplica(prima, p, v) {
+        if (p && p.item && p.item.tipo === 'quiz' && p.item.id) bbSegnaVista(p.item.id);
         const k0 = prima && prima.phase === 'play' ? `${prima.mn}-${prima.ii}-${prima.stato}` : '';
         const k1 = p.phase === 'play' ? `${p.mn}-${p.ii}-${p.stato}` : '';
         if (k0 === k1) {
@@ -178,6 +181,11 @@ function bbTesta(p) {
 }
 // un tocco arrivato subito dopo il cambio di schermata era destinato alla schermata precedente: si ignora
 const bbAppena = () => Date.now() - (X.stato.cambioAt || 0) < 800;
+function bbViste() { try { return JSON.parse(localStorage.getItem('beat_viste') || '[]'); } catch { return []; } }
+function bbSegnaVista(id) {
+    const l = bbViste().filter(x => x !== id); l.push(id);
+    localStorage.setItem('beat_viste', JSON.stringify(l.slice(-250)));
+}
 const bbSelez = () => X.stato.sel || (X.stato.sel = {});
 const bbK = v => `k:'${v.k || ''}'`;
 

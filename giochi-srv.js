@@ -107,7 +107,7 @@ async function xCrea() {
     xErr('Creo la stanza…');
     localStorage.setItem('cfg_' + X.def.id, JSON.stringify(X.cfg));
     X.code = ''; X.rev = 0;
-    const j = await xPost('create', { name: n, avatar: X.avatar, cfg: X.cfg, nomeStanza: (document.getElementById('xRoomName') || {}).value || '' });
+    const j = await xPost('create', { name: n, avatar: X.avatar, cfg: X.def.cfgCrea ? X.def.cfgCrea(Object.assign({}, X.cfg)) : X.cfg, nomeStanza: (document.getElementById('xRoomName') || {}).value || '' });
     if (!j.ok) { xErr(j.error || 'Errore'); return; }
     X.code = j.pub.code; xApplica(j);
     xErr('');
