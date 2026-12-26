@@ -250,6 +250,12 @@
         .k-slots { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
         .k-slot { border: 3px solid transparent; background: none; border-radius: 50%; padding: 3px; cursor: pointer; }
         .k-slot .k-peg { width: 50px; height: 50px; font-size: 13px; }
+        .k-slots.lungo { gap: 3px; }
+        .k-slots.lungo .k-slot { padding: 2px; }
+        .k-slots.lungo .k-slot .k-peg { width: 40px; height: 40px; font-size: 11px; }
+        .k-pal.cinque { grid-template-columns: repeat(5, 1fr); }
+        .k-pal.cinque button span { width: 50px; height: 50px; }
+        .k-riga .k-pegs { flex-wrap: wrap; gap: 4px; }
         .k-slot.sel { border-color: var(--g1); animation: pulse 1.4s infinite; }
         .k-pal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
         .k-pal button { border: none; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-family: inherit; padding: 2px; }
@@ -425,7 +431,7 @@
             <div>
                 <div class="gc-title">Cassaforte</div>
                 <div class="gc-desc">Scassina il codice di colori segreto: ⚫ colore al posto giusto, ⚪ colore al posto sbagliato. Chi lo apre prima?</div>
-                <div class="gc-meta" style="color:#0f766e">3 MODALITÀ · OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
+                <div class="gc-meta" style="color:#0f766e">DA SOLO O IN GRUPPO · 4 MODALITÀ · 1–12 GIOCATORI</div>
             </div>
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
@@ -507,12 +513,10 @@
         <div class="box">
             <div class="lbl">Il tuo nome</div>
             <input class="inp" id="kName" maxlength="16" placeholder="Come ti chiami?" autocomplete="off">
-            <div class="lbl" style="margin-top:14px">Il tuo avatar</div>
-            <div class="k-avs" id="kAvatars"></div>
         </div>
         <div class="box" id="kResume" style="display:none"></div>
         <div class="box"><div class="lbl">Scegli la modalità</div><div id="kModi"></div>
-            <button class="big-btn" style="margin-top:12px" onclick="kCrea()">✨ Crea stanza</button>
+            <button class="big-btn" id="kCreaBtn" style="margin-top:12px" onclick="kCrea()">✨ Crea stanza</button>
             <div class="hint center" style="font-size:12px;margin-top:6px">Le altre impostazioni le scegli nella stanza</div></div>
         <div class="box">
             <div class="lbl">Entra in una stanza</div>
@@ -706,7 +710,7 @@
 
 <script src="/giochi-parole.js?v=1"></script>
 <script src="/giochi-multi.js?v=7"></script>
-<script src="/giochi-cassaforte.js?v=1"></script>
+<script src="/giochi-cassaforte.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════

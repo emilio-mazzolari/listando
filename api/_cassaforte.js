@@ -32,11 +32,11 @@ function pulisciCfg(c, vecchia) {
     const num = (x, a, b, d) => { x = parseInt(x, 10); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
     return {
         modo: ['tutti', 'squadre', 'uno'].includes(v.modo) ? v.modo : 'tutti',
-        len: num(v.len, 3, 6, 4),
-        ncol: num(v.ncol, 4, 8, 6),
+        len: num(v.len, 3, 7, 4),
+        ncol: num(v.ncol, 4, 10, 6),
         rip: !!v.rip,
-        maxT: num(v.maxT, 4, 15, 10),
-        tempo: num(v.tempo, 30, 900, 60),
+        maxT: num(v.maxT, 4, 30, 10),
+        tempo: num(v.tempo, 30, 3600, 60),
         round: num(v.round, 1, 12, 3),
         squadre: num(v.squadre, 2, 4, 2),
         conferma: v.conferma === 'tutti' ? 'tutti' : 'capitano',

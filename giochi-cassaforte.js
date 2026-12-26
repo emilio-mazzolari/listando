@@ -3,9 +3,11 @@
 const KCOL = [
     { n: 'Rosso', s: 'RO', c: '#ef4444' }, { n: 'Blu', s: 'BL', c: '#2563eb' }, { n: 'Verde', s: 'VE', c: '#16a34a' },
     { n: 'Giallo', s: 'GI', c: '#facc15', d: 1 }, { n: 'Viola', s: 'VI', c: '#9333ea' }, { n: 'Arancione', s: 'AR', c: '#f97316' },
-    { n: 'Celeste', s: 'CE', c: '#38bdf8', d: 1 }, { n: 'Marrone', s: 'MA', c: '#92400e' }
+    { n: 'Celeste', s: 'CE', c: '#38bdf8', d: 1 }, { n: 'Marrone', s: 'MA', c: '#92400e' }, { n: 'Rosa', s: 'RS', c: '#ec4899' },
+    { n: 'Grigio', s: 'GR', c: '#6b7280' }
 ];
 const KMODI = {
+    solo: { t: 'Uno contro il codice', ico: '🧍', d: 'Da solo, contro un codice generato a caso. Niente stanza.' },
     tutti: { t: 'Tutti contro il codice', ico: '🎯', d: 'Stesso codice per tutti: ognuno lo scassina dal suo telefono.' },
     squadre: { t: 'A squadre', ico: '🤝', d: 'Ogni squadra lavora insieme sulla stessa combinazione, il capitano conferma.' },
     uno: { t: 'Uno contro tutti', ico: '🕵️', d: 'A turno un giocatore inventa il codice, gli altri lo scassinano.' }
@@ -48,7 +50,7 @@ function kOptToggle(k) { localStorage.setItem('cassa_' + k, kOpt(k, true) ? '0' 
 function kApri() {
     K.me = mId(); K.key = kChiave();
     K.cfg = Object.assign({ modo: 'tutti' }, JSON.parse(localStorage.getItem('cfg_cassaforte') || '{}'));
-    K.avatar = localStorage.getItem('giochi_avatar') || KAVATAR[Math.floor(Math.random() * KAVATAR.length)];
+    K.avatar = '🙂';
     document.getElementById('kName').value = localStorage.getItem('giochi_nome') || '';
     kRenderHome();
     const ses = sessioneGioco('cassaforte');
@@ -59,7 +61,7 @@ function kApri() {
     vai('kHome');
 }
 function kRenderHome() {
-    document.getElementById('kAvatars').innerHTML = KAVATAR.map(a => `<button class="k-av${a === K.avatar ? ' on' : ''}" onclick="K.avatar='${a}';localStorage.setItem('giochi_avatar','${a}');kRenderHome()">${a}</button>`).join('');
+    document.getElementById('kCreaBtn').textContent = K.cfg.modo === 'solo' ? '▶ Gioca da solo' : '✨ Crea stanza';
     document.getElementById('kModi').innerHTML = Object.entries(KMODI).map(([k, m]) => `<button class="k-modo${K.cfg.modo === k ? ' on' : ''}" onclick="K.cfg.modo='${k}';kRenderHome()"><span class="km-ico">${m.ico}</span><span><b>${m.t}</b><small>${m.d}</small></span></button>`).join('');
 }
 function kErr(t) { document.getElementById('kErr').textContent = t; }
@@ -94,6 +96,7 @@ function kApplica(j) {
     return true;
 }
 async function kCrea() {
+    if (K.cfg.modo === 'solo') { kSoloImpostazioni(); return; }
     const n = kNome(); if (!n) return;
     kErr('Creo la stanza…');
     localStorage.setItem('cfg_cassaforte', JSON.stringify(K.cfg));
@@ -166,6 +169,7 @@ async function kAggiorna() {
 }
 function kAvvisaAltri() { if (K.ch) K.ch.send({ type: 'broadcast', event: 'agg', payload: { rev: K.rev } }); }
 async function kOp(op, dati) {
+    if (K.solo) return kSoloOp(op, dati);
     const j = await kPost(op, dati);
     if (j.status === 410) { dimenticaSessione('cassaforte'); K.pub && (K.pub.closed = true); kRender(); return j; }
     if (!j.ok && !j.doppio) { K.msg = j.error || 'Errore'; avvisa(); kSuona('no'); }
@@ -175,10 +179,12 @@ async function kOp(op, dati) {
     return j;
 }
 function kEsci() {
+    if (K.solo) { kStacca(); K.solo = false; return; }
     if (K.pub && K.pub.phase === 'lobby' && K.pub.hostId !== K.me) { kPost('leave'); dimenticaSessione('cassaforte'); setTimeout(kAvvisaAltri, 400); }
     kStacca();
 }
 async function kChiudiStanza() {
+    if (K.solo) { if (confirm('Abbandonare la partita?')) { kStacca(); K.solo = false; vai('kHome'); } return; }
     if (!confirm('Chiudere la stanza e terminare la partita per tutti?')) return;
     const j = await kOp('close');
     if (j.ok) { dimenticaSessione('cassaforte'); K.pub.closed = true; kAvvisaAltri(); kRender(); }
@@ -208,7 +214,7 @@ function kTick() {
     }
     if (cd) { kSuona('via'); kVibra(80); kRender(); return; }
     const rest = p.endsAt - ora;
-    if (el) { el.textContent = kSecondi(rest); el.classList.toggle('urgent', rest < 10000); }
+    if (el && p.cfg.tempo !== 0) { el.textContent = kSecondi(rest); el.classList.toggle('urgent', rest < 10000); }
     // a tempo scaduto il server chiude la manche: basta che un telefono glielo chieda
     if (rest < -300 && K.tickRound !== p.round + '-' + p.endsAt) { K.tickRound = p.round + '-' + p.endsAt; kOp('tick'); }
 }
@@ -233,7 +239,7 @@ function kRiga(t, num, nuovo) {
 function kNomeEnt(p, e) {
     if (p.cfg.modo === 'squadre' && e[0] === 't') return p.teams[+e.slice(1)].name;
     const g = p.players.find(x => x.id === e);
-    return g ? g.avatar + ' ' + g.name : '?';
+    return g ? g.name : '?';
 }
 function kMiaEnt(p) {
     if (p.cfg.modo === 'squadre') { const t = p.teams ? p.teams.findIndex(x => x.members.includes(K.me)) : -1; return t < 0 ? null : 't' + t; }
@@ -248,11 +254,11 @@ function kRender() {
     let h = '';
     if (!p) h = `<div class="box center"><div class="ico-big">${ICO.wifi}</div><div class="who" style="font-size:22px">Collegamento…</div></div>`;
     else if (p.closed) h = htmlChiusa(p);
-    else if (p.paused) h = htmlPausa(p.paused, "kOp('resume')") + piedeStanza(p.hostId === K.me, 'kChiudiStanza', 'kEsci', 'sHub');
+    else if (p.paused) h = htmlPausa(p.paused, "kOp('resume')") + (p.solo ? '' : piedeStanza(p.hostId === K.me, 'kChiudiStanza', 'kEsci', 'sHub'));
     else {
         const msg = K.msg ? `<div class="k-msg">${esc(K.msg)}</div>` : '';
         h = ({ lobby: kHtmlLobby, setcode: kHtmlSetcode, play: kHtmlPlay, roundEnd: kHtmlFine, final: kHtmlFine }[p.phase] || (() => ''))(p, msg);
-        h += piedeStanza(p.hostId === K.me, 'kChiudiStanza', 'kEsci', 'sHub');
+        h += p.solo ? (p.phase === 'play' ? `<div class="center" style="margin-top:18px"><button class="link-btn" onclick="kChiudiStanza()">✕ Abbandona la partita</button></div>` : '') : piedeStanza(p.hostId === K.me, 'kChiudiStanza', 'kEsci', 'sHub');
     }
     el.innerHTML = h;
     if (K.festa) { K.festa = false; kCoriandoli(); }
@@ -268,7 +274,6 @@ function kHtmlLobby(p, msg) {
     const c = p.cfg;
     const pronti = p.players.filter(x => x.ready).length;
     const riga = g => `<div class="k-pl">
-            <span class="k-pl-av">${g.avatar}</span>
             <span class="k-pl-n"><b>${esc(g.name)}</b>${g.id === p.hostId ? '<small>amministratore</small>' : ''}${c.modo === 'squadre' && p.teams && p.teams.some(t => t.cap === g.id) ? '<small class="cap">capitano</small>' : ''}</span>
             <span class="k-on${K.present[g.id] ? ' si' : ''}" title="${K.present[g.id] ? 'Connesso' : 'Non connesso'}"></span>
             <span class="k-ready${g.ready ? ' si' : ''}">${g.ready ? '✔ Pronto' : 'Non pronto'}</span>
@@ -284,13 +289,13 @@ function kHtmlLobby(p, msg) {
     const step = (lbl, k, min, max, v, fmt) => `<div class="k-set"><span>${lbl}</span><div class="stepper"><button onclick="kCfg('${k}',${Math.max(min, v - 1)})">−</button><div class="val">${fmt ? fmt(v) : v}</div><button onclick="kCfg('${k}',${Math.min(max, v + 1)})">+</button></div></div>`;
     const chips = (lbl, k, opts, v) => `<div class="k-set col"><span>${lbl}</span><div class="chips-wrap">${opts.map(([val, t]) => `<button class="chip-cat${v === val ? ' on' : ''}" onclick='kCfg("${k}",${JSON.stringify(val)})'>${t}</button>`).join('')}</div></div>`;
     const impostazioni = host ? `<div class="box"><div class="lbl">Impostazioni</div>
-            <div class="k-modi-s">${Object.entries(KMODI).map(([k, m]) => `<button class="${c.modo === k ? 'on' : ''}" onclick="kCfg('modo','${k}')">${m.ico}<br>${m.t}</button>`).join('')}</div>
-            ${step('Lunghezza codice', 'len', 3, 6, c.len)}
-            ${step('Colori disponibili', 'ncol', 4, 8, c.ncol)}
+            <div class="k-modi-s">${Object.entries(KMODI).filter(([k]) => k !== 'solo').map(([k, m]) => `<button class="${c.modo === k ? 'on' : ''}" onclick="kCfg('modo','${k}')">${m.ico}<br>${m.t}</button>`).join('')}</div>
+            ${step('Lunghezza codice', 'len', 3, 7, c.len)}
+            ${step('Colori disponibili', 'ncol', 4, 10, c.ncol)}
             <div class="k-pal-mini">${KCOL.slice(0, c.ncol).map((x, i) => kPallino(i)).join('')}</div>
             ${chips('Colori ripetuti', 'rip', [[true, 'Consentiti'], [false, 'Non consentiti']], c.rip)}
-            ${step('Tentativi massimi', 'maxT', 4, 15, c.maxT)}
-            ${chips('Tempo per manche', 'tempo', [[30, '30 s'], [60, '1 min'], [90, '1:30'], [120, '2 min'], [180, '3 min'], [300, '5 min']], c.tempo)}
+            ${step('Tentativi massimi', 'maxT', 4, 30, c.maxT)}
+            ${chips('Tempo per manche', 'tempo', KTEMPI, c.tempo)}
             ${c.modo === 'uno' ? chips('Manche', 'giro', [[true, 'Un giro: ognuno crea un codice'], [false, 'Numero fisso']], c.giro) : ''}
             ${c.modo !== 'uno' || !c.giro ? step('Numero di manche', 'round', 1, 12, c.round) : ''}
             ${c.modo === 'squadre' ? step('Numero di squadre', 'squadre', 2, 4, c.squadre) + chips('Chi conferma il tentativo', 'conferma', [['capitano', 'Il capitano'], ['tutti', 'Chiunque della squadra']], c.conferma) : ''}
@@ -306,6 +311,7 @@ function kHtmlLobby(p, msg) {
         <button class="big-btn" style="background:${io.ready ? '#64748b' : 'var(--ok)'};box-shadow:none" onclick="kOp('ready',{v:${!io.ready}})">${io.ready ? '✋ Non sono più pronto' : '✔ Sono pronto!'}</button>
         ${host ? `<button class="big-btn" style="margin-top:10px" onclick="kInizia()">▶ Inizia la partita</button>` : `<div class="hint center" style="margin-top:10px">Aspettiamo che l'amministratore inizi la partita…</div>`}`;
 }
+const KTEMPI = [[30, '30 s'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [600, '10 min'], [900, '15 min'], [1800, '30 min'], [3600, '1 ora']];
 function kCfg(k, v) { const c = Object.assign({}, K.pub.cfg, { [k]: v }); localStorage.setItem('cfg_cassaforte', JSON.stringify(c)); kOp('cfg', { cfg: c }); }
 function kInizia() {
     const p = K.pub;
@@ -315,13 +321,13 @@ function kInizia() {
 }
 
 function kHtmlTesta(p) {
-    const m = KMODI[p.cfg.modo];
-    return `<div class="k-testa"><span>${m.ico} ${m.t}</span><span>Manche ${p.round}/${kTotManche(p)}</span></div>`;
+    const m = KMODI[p.solo ? 'solo' : p.cfg.modo];
+    return `<div class="k-testa"><span>${m.ico} ${m.t}</span><span>${p.solo ? (K.soloRecord ? '🏆 record ' + K.soloRecord : '') : 'Manche ' + p.round + '/' + kTotManche(p)}</span></div>`;
 }
 function kHtmlPicker(arr, fnSlot, fnCol) {
     const p = K.pub;
-    return `<div class="k-slots">${arr.map((x, i) => `<button class="k-slot${i === K.sel ? ' sel' : ''}" onclick="${fnSlot}(${i})">${kPallino(x)}</button>`).join('')}</div>
-        <div class="k-pal">${KCOL.slice(0, p.cfg.ncol).map((c, i) => `<button onclick="${fnCol}(${i})" aria-label="${c.n}"><span style="background:${c.c};color:${c.d ? '#333' : '#fff'}">${c.s}</span><small>${c.n}</small></button>`).join('')}</div>`;
+    return `<div class="k-slots${arr.length > 5 ? ' lungo' : ''}">${arr.map((x, i) => `<button class="k-slot${i === K.sel ? ' sel' : ''}" onclick="${fnSlot}(${i})">${kPallino(x)}</button>`).join('')}</div>
+        <div class="k-pal${p.cfg.ncol > 8 ? ' cinque' : ''}">${KCOL.slice(0, p.cfg.ncol).map((c, i) => `<button onclick="${fnCol}(${i})" aria-label="${c.n}"><span style="background:${c.c};color:${c.d ? '#333' : '#fff'}">${c.s}</span><small>${c.n}</small></button>`).join('')}</div>`;
 }
 function kMettiColore(arr, i) {
     const p = K.pub;
@@ -348,7 +354,7 @@ function kHtmlSetcode(p, msg) {
             <button class="big-btn" ${K.codeDraft.includes(null) || K.pending ? 'disabled style="opacity:.5"' : ''} onclick="kConfermaCodice()">🔒 Conferma il codice segreto</button>
             <div class="center"><button class="link-btn" onclick="kCodiceCasuale()">🎲 Riempi a caso</button></div>`;
     }
-    return kHtmlTesta(p) + `<div class="box center"><div class="emoji-big k-attesa">${cr.avatar}</div><div class="who" style="font-size:22px">${esc(cr.name)} sta creando il codice segreto…</div><div class="hint">Preparatevi: appena lo conferma parte il conto alla rovescia.</div></div>${msg}
+    return kHtmlTesta(p) + `<div class="box center"><div class="emoji-big k-attesa">🔐</div><div class="who" style="font-size:22px">${esc(cr.name)} sta creando il codice segreto…</div><div class="hint">Preparatevi: appena lo conferma parte il conto alla rovescia.</div></div>${msg}
         ${p.hostId === K.me ? `<div class="center"><button class="link-btn" onclick="if(confirm('${esc(cr.name).replace(/'/g, '')} non risponde? Il codice verrà generato a caso.'))kOp('skipcode')">${esc(cr.name)} non c'è? Genera un codice a caso</button></div>` : ''}`;
 }
 function kSlotCodice(i) { kTocca(K.codeDraft, i); kRender(); }
@@ -374,9 +380,9 @@ function kHtmlPlay(p, msg) {
         const n = Math.ceil((p.startsAt - ora) / 1000);
         return kHtmlTesta(p) + `<div class="k-countdown"><div class="hint">Si parte tra</div><div id="kCount" data-n="${n}">${n > 3 ? '…' : n}</div><div class="hint">${p.cfg.len} colori · ${p.cfg.maxT} tentativi · ${kSecondi(p.cfg.tempo * 1000)}</div></div>`;
     }
-    return kHtmlTesta(p) + `<div class="k-timer-box"><span>⏱</span><b id="kTimer">${kSecondi(p.endsAt - ora)}</b></div>${msg}
+    return kHtmlTesta(p) + `<div class="k-timer-box"><span>⏱</span><b id="kTimer">${p.cfg.tempo === 0 ? '∞' : kSecondi(p.endsAt - ora)}</b></div>${msg}
         <div id="kTavolo">${kHtmlTavolo(p)}</div>
-        <div class="box"><div class="lbl">${p.cfg.modo === 'squadre' ? 'Avanzamento delle squadre' : 'Avanzamento dei giocatori'}</div><div id="kStato">${kHtmlStato(p)}</div></div>`;
+        ${p.solo ? '' : `<div class="box"><div class="lbl">${p.cfg.modo === 'squadre' ? 'Avanzamento delle squadre' : 'Avanzamento dei giocatori'}</div><div id="kStato">${kHtmlStato(p)}</div></div>`}`;
 }
 function kHtmlTavolo(p) {
     // chi ha creato il codice guarda la partita
@@ -390,7 +396,7 @@ function kHtmlTavolo(p) {
     const storia = K.mine.map((t, i) => kRiga(t, i + 1, i === K.mine.length - 1 && K.esitoNuovo)).join('');
     K.esitoNuovo = false;
     let sotto;
-    if (pr.solved) sotto = `<div class="result-banner k-win"><div class="rt">🎉 Cassaforte aperta!</div><div class="rw">${pr.n} tentativ${pr.n === 1 ? 'o' : 'i'} · ${kDurata(pr.t)}</div></div><div class="hint center">Aspettiamo che finiscano gli altri…</div>`;
+    if (pr.solved) sotto = `<div class="result-banner k-win"><div class="rt">🎉 Cassaforte aperta!</div><div class="rw">${pr.n} tentativ${pr.n === 1 ? 'o' : 'i'} · ${kDurata(pr.t)}</div></div>${p.solo ? '' : '<div class="hint center">Aspettiamo che finiscano gli altri…</div>'}`;
     else if (pr.out) sotto = `<div class="result-banner" style="background:var(--ko)"><div class="rt">🔒 Tentativi finiti</div><div class="rw">Il codice verrà svelato a fine manche</div></div>`;
     else {
         const sq = p.cfg.modo === 'squadre' ? p.teams[+e.slice(1)] : null;
@@ -435,7 +441,18 @@ async function kConferma() {
 }
 
 // fine manche e fine partita
+function kHtmlFineSolo(p) {
+    const L = p.last, r = L.cl[0];
+    return kHtmlTesta(p) + (r.solved
+        ? `<div class="result-banner k-win"><div class="rt">🎉 Cassaforte aperta!</div><div class="rw">${r.n} tentativ${r.n === 1 ? 'o' : 'i'} · ${kDurata(r.t)}${L.nuovoRecord ? '<br>🏆 Nuovo record!' : ''}</div></div>`
+        : `<div class="result-banner" style="background:var(--ko)"><div class="rt">🔒 Niente da fare</div><div class="rw">${L.scaduto ? 'Tempo scaduto' : 'Tentativi finiti'}</div></div>`) +
+        `<div class="box center"><div class="lbl">Il codice segreto era</div><div class="k-pegs big" style="justify-content:center;flex-wrap:wrap">${L.secret.map(x => kPallino(x)).join('')}</div></div>
+        <div class="box k-storia">${K.mine.map((t, i) => kRiga(t, i + 1)).join('')}</div>
+        <button class="big-btn" onclick="kSoloOp('again')">🔁 Gioca ancora</button>
+        <div class="center"><button class="link-btn" onclick="kSoloImpostazioni()">⚙️ Cambia impostazioni</button></div>`;
+}
 function kHtmlFine(p, msg) {
+    if (p.solo) return kHtmlFineSolo(p);
     const L = p.last || { cl: [] };
     const fin = p.phase === 'final';
     const vin = L.cl.find(r => r.place === 1);
@@ -483,3 +500,92 @@ function kCoriandoli() {
         if (localStorage.getItem('giochi_nome')) kEntra();
     });
 })();
+
+// ─── Uno contro il codice: partita da soli, tutta sul telefono ───
+function kSoloImpostazioni() {
+    const c = Object.assign({ len: 4, ncol: 6, rip: true, maxT: 10, tempo: 300 }, JSON.parse(localStorage.getItem('cassa_solo') || '{}'));
+    kStacca(); K.solo = false; K.pub = null;
+    K.soloCfg = c;
+    kSoloRenderCfg();
+    vai('kPlay');
+}
+function kSoloRenderCfg() {
+    const c = K.soloCfg;
+    const step = (lbl, k, min, max) => `<div class="k-set"><span>${lbl}</span><div class="stepper"><button onclick="kSoloSet('${k}',${Math.max(min, c[k] - 1)})">−</button><div class="val">${c[k]}</div><button onclick="kSoloSet('${k}',${Math.min(max, c[k] + 1)})">+</button></div></div>`;
+    const chips = (lbl, k, opts) => `<div class="k-set col"><span>${lbl}</span><div class="chips-wrap">${opts.map(([v, t]) => `<button class="chip-cat${c[k] === v ? ' on' : ''}" onclick='kSoloSet("${k}",${JSON.stringify(v)})'>${t}</button>`).join('')}</div></div>`;
+    const rec = kSoloRecord(c);
+    document.getElementById('kView').innerHTML = `<div class="k-card"><div class="wl">🧍 Uno contro il codice</div><div class="w">Scassina la cassaforte da solo</div><div class="wl" style="margin-top:6px">${rec ? '🏆 Il tuo record con queste regole: ' + rec : 'Nessun record ancora con queste regole'}</div></div>
+        <div class="box"><div class="lbl">Impostazioni</div>
+        ${step('Lunghezza codice', 'len', 3, 7)}
+        ${step('Colori disponibili', 'ncol', 4, 10)}
+        <div class="k-pal-mini">${KCOL.slice(0, c.ncol).map((x, i) => kPallino(i)).join('')}</div>
+        ${chips('Colori ripetuti', 'rip', [[true, 'Consentiti'], [false, 'Non consentiti']])}
+        ${step('Tentativi massimi', 'maxT', 4, 30)}
+        ${chips('Tempo', 'tempo', KTEMPI.concat([[0, 'Senza limite']]))}
+        </div>
+        <button class="big-btn" onclick="kSoloInizia()">▶ Inizia</button>
+        <div class="center"><button class="link-btn" onclick="vai('kHome')">↩ Indietro</button></div>`;
+}
+function kSoloSet(k, v) {
+    if (k === 'rip' && !v && K.soloCfg.ncol < K.soloCfg.len) K.soloCfg.ncol = K.soloCfg.len;
+    K.soloCfg[k] = v;
+    if (!K.soloCfg.rip && K.soloCfg.ncol < K.soloCfg.len) K.soloCfg.ncol = K.soloCfg.len;
+    localStorage.setItem('cassa_solo', JSON.stringify(K.soloCfg)); kSoloRenderCfg();
+}
+function kSoloChiave(c) { return [c.len, c.ncol, c.rip ? 1 : 0, c.maxT, c.tempo].join('-'); }
+function kSoloRecord(c) {
+    const r = JSON.parse(localStorage.getItem('cassa_record') || '{}')[kSoloChiave(c)];
+    return r ? `${r.n} tentativ${r.n === 1 ? 'o' : 'i'} · ${kDurata(r.t)}` : '';
+}
+function kSoloInizia() {
+    const c = Object.assign({ modo: 'tutti', round: 1, squadre: 2, conferma: 'tutti', giro: false }, K.soloCfg);
+    const pool = Array.from({ length: c.ncol }, (_, i) => i);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const arr = new Uint32Array(c.len); crypto.getRandomValues(arr);
+    K.soloSegreto = c.rip ? Array.from(arr, x => x % c.ncol) : pool.slice(0, c.len);
+    K.solo = true; K.me = mId(); K.off = 0; K.rev = 0; K.msg = ''; K.draftKey = '';
+    K.soloRecord = kSoloRecord(c);
+    const ora = Date.now();
+    const p = { solo: true, code: 'SOLO', hostId: K.me, phase: 'play', round: 1, cfg: c, players: [{ id: K.me, name: localStorage.getItem('giochi_nome') || 'Tu' }], order: [K.me],
+        startsAt: ora + 3200, endsAt: c.tempo ? ora + 3200 + c.tempo * 1000 : ora + 3200 + 864e5, prog: { [K.me]: { n: 0, solved: false, out: false, t: 0 } }, scores: {} };
+    K.mine = [];
+    kApplica({ pub: p, mine: [], rev: 0 });
+    clearInterval(K.timer); K.timer = setInterval(kTick, 250);
+    vai('kPlay'); kRender();
+}
+function kSoloIndizi(seg, g) {
+    let b = 0; const rs = {}, rg = {};
+    seg.forEach((x, i) => { if (x === g[i]) b++; else { rs[x] = (rs[x] || 0) + 1; rg[g[i]] = (rg[g[i]] || 0) + 1; } });
+    let w = 0; for (const k in rg) w += Math.min(rg[k], rs[k] || 0);
+    return { b, w };
+}
+function kSoloOp(op, dati) {
+    const p = K.pub, ora = Date.now(), pr = p.prog[K.me];
+    const fine = solved => {
+        p.phase = 'final';
+        p.last = { secret: K.soloSegreto, cl: [{ e: K.me, n: pr.n, t: pr.solved ? pr.t : null, solved, place: solved ? 1 : null, pts: 0 }], scaduto: ora >= p.endsAt };
+        if (solved) {
+            const rec = JSON.parse(localStorage.getItem('cassa_record') || '{}'), k = kSoloChiave(p.cfg), r = rec[k];
+            if (!r || pr.n < r.n || (pr.n === r.n && pr.t < r.t)) { rec[k] = { n: pr.n, t: pr.t }; localStorage.setItem('cassa_record', JSON.stringify(rec)); p.last.nuovoRecord = true; }
+        }
+        K.festa = solved;
+    };
+    if (op === 'guess') {
+        if (p.phase !== 'play' || ora < p.startsAt) return { ok: false };
+        if (ora >= p.endsAt) { fine(false); kRender(); return { ok: false }; }
+        const g = dati.g.slice();
+        const r = kSoloIndizi(K.soloSegreto, g);
+        K.mine = K.mine.concat([{ g, b: r.b, w: r.w, t: ora - p.startsAt }]);
+        pr.n++;
+        if (r.b === p.cfg.len) { pr.solved = true; pr.t = ora - p.startsAt; }
+        else if (pr.n >= p.cfg.maxT) pr.out = true;
+        K.draftKey = ''; kApplica({ pub: p, mine: K.mine, rev: ++K.rev });
+        if (pr.solved || pr.out) setTimeout(() => { fine(pr.solved); kRender(); }, pr.solved ? 1400 : 600);
+        return { ok: true, esito: r };
+    }
+    if (op === 'tick') { if (p.phase === 'play' && ora >= p.endsAt) { fine(false); kRender(); } return { ok: true }; }
+    if (op === 'pause') { if (!p.paused && p.phase === 'play') { p.paused = { by: 'te', at: ora }; kRender(); } return { ok: true }; }
+    if (op === 'resume') { if (p.paused) { const d = ora - p.paused.at; p.startsAt += d; p.endsAt += d; p.paused = null; kRender(); } return { ok: true }; }
+    if (op === 'again') { kSoloInizia(); return { ok: true }; }
+    return { ok: true };
+}
