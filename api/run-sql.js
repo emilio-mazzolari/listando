@@ -4,6 +4,16 @@ const SUPABASE_URL = 'https://eejdpophfxsrqdvsucye.supabase.co';
 const PROJECT_REF  = 'eejdpophfxsrqdvsucye';
 
 const STATEMENTS = [
+    `CREATE TABLE IF NOT EXISTS giochi_stanze (
+        code text primary key,
+        gioco text not null,
+        host_id text not null,
+        state jsonb,
+        rev int default 0,
+        closed boolean default false,
+        created_at timestamptz default now(),
+        updated_at timestamptz default now()
+    ); ALTER TABLE giochi_stanze ENABLE ROW LEVEL SECURITY -- giochi_stanze`,
     `CREATE TABLE IF NOT EXISTS note (
         id bigint generated always as identity primary key,
         email_utente text not null,
@@ -823,6 +833,52 @@ async function handleImportaRicetta(req, res) {
     });
 }
 
+// Stanze dei giochi multi-telefono: restano aperte finché chi le ha create non le chiude
+async function handleStanza(req, res) {
+    const key = process.env.SUPABASE_SERVICE_KEY;
+    if (!key) return res.status(500).json({ ok: false, error: 'Configurazione mancante' });
+    const sb = createClient(SUPABASE_URL, key);
+    const okCode = c => typeof c === 'string' && /^[A-Z]{4}$/.test(c);
+
+    if (req.method === 'GET') {
+        const code = String(req.query?.code || '').toUpperCase();
+        if (!okCode(code)) return res.status(400).json({ ok: false, error: 'Codice non valido' });
+        const { data, error } = await sb.from('giochi_stanze').select('gioco,host_id,state,rev,closed').eq('code', code).maybeSingle();
+        if (error) return res.status(500).json({ ok: false, error: error.message });
+        if (!data || (req.query?.gioco && data.gioco !== req.query.gioco)) return res.status(404).json({ ok: false, error: 'Stanza non trovata' });
+        return res.json({ ok: true, ...data });
+    }
+    if (req.method !== 'POST') return res.status(405).end();
+    const b = req.body || {};
+    const code = String(b.code || '').toUpperCase();
+    if (!okCode(code)) return res.status(400).json({ ok: false, error: 'Codice non valido' });
+    const by = String(b.by || '').slice(0, 20);
+    if (JSON.stringify(b.state || null).length > 200000) return res.status(413).json({ ok: false, error: 'Stato troppo grande' });
+
+    if (b.op === 'create') {
+        const { data: ex } = await sb.from('giochi_stanze').select('closed').eq('code', code).maybeSingle();
+        if (ex && !ex.closed) return res.status(409).json({ ok: false, error: 'Codice già in uso' });
+        const row = { code, gioco: String(b.gioco || '').slice(0, 20), host_id: by, state: b.state, rev: b.state?.rev || 0, closed: false, updated_at: new Date().toISOString(), created_at: new Date().toISOString() };
+        const { error } = await sb.from('giochi_stanze').upsert(row);
+        return res.status(error ? 500 : 200).json({ ok: !error, error: error?.message });
+    }
+    const { data: row } = await sb.from('giochi_stanze').select('host_id,closed,rev').eq('code', code).maybeSingle();
+    if (!row) return res.status(404).json({ ok: false, error: 'Stanza non trovata' });
+    if (row.closed) return res.status(410).json({ ok: false, error: 'Stanza chiusa' });
+    if (b.op === 'save') {
+        const rev = parseInt(b.state?.rev, 10) || 0;
+        if (b.state?.hostId !== row.host_id) return res.status(403).json({ ok: false, error: 'Stato non valido' });
+        const { error } = await sb.from('giochi_stanze').update({ state: b.state, rev, updated_at: new Date().toISOString() }).eq('code', code).lt('rev', rev);
+        return res.status(error ? 500 : 200).json({ ok: !error, error: error?.message });
+    }
+    if (b.op === 'close') {
+        if (by !== row.host_id) return res.status(403).json({ ok: false, error: 'Solo chi ha creato la stanza può chiuderla' });
+        const { error } = await sb.from('giochi_stanze').update({ closed: true, updated_at: new Date().toISOString() }).eq('code', code);
+        return res.status(error ? 500 : 200).json({ ok: !error, error: error?.message });
+    }
+    return res.status(400).json({ ok: false, error: 'Operazione sconosciuta' });
+}
+
 async function handleTrovaTelefono(req, res) {
     if (req.method !== 'POST') return res.status(405).end();
     const key = process.env.SUPABASE_SERVICE_KEY;
@@ -891,6 +947,7 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'auth-claim') return handleAuthClaim(req, res);
     if (req.query?.action === 'importa-ricetta') return handleImportaRicetta(req, res);
     if (req.query?.action === 'trova-telefono') return handleTrovaTelefono(req, res);
+    if (req.query?.action === 'stanza') return handleStanza(req, res);
 
     if (req.query?.action === 'get-shared-songs') {
         const email = req.query.email;
