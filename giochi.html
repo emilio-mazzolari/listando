@@ -128,6 +128,10 @@
         .history span:first-child { width: 22px; }
         .history b { flex: 1; }
 
+        .ico-big { width: 76px; height: 76px; margin: 4px auto 8px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 24px rgba(139,92,246,.25); }
+        .ico-big svg { width: 42px; height: 42px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .gc-ico svg { width: 34px; height: 34px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .hdr-logo { width: 22px; height: 22px; vertical-align: -4px; margin-right: 6px; stroke: var(--accent); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
         .err { color: var(--ko); font-size: 13px; font-weight: 800; margin-top: 8px; min-height: 18px; }
 
         @media (min-width: 1024px) {
@@ -151,19 +155,62 @@
 
     <!-- HUB -->
     <section class="screen on" id="sHub">
-        <p class="hub-intro">Giochi da fare in compagnia con un solo telefono: passatelo di mano in mano.</p>
-        <button class="game-card" onclick="apriDoppione()">
-            <div class="gc-ico">👯</div>
+        <p class="hub-intro">Giochi da fare in compagnia: con un solo telefono che passa di mano, oppure ognuno con il proprio.</p>
+        <button class="game-card" onclick="vai('dMode')">
+            <div class="gc-ico" data-ico="cluesync"></div>
             <div>
-                <div class="gc-title">Doppione</div>
-                <div class="gc-desc">Tutti scrivono un indizio per far indovinare una parola… ma gli indizi uguali si annullano!</div>
+                <div class="gc-title">ClueSync</div>
+                <div class="gc-desc">Una parola segreta, un indizio a testa per farla indovinare… ma vietato scrivere lo stesso indizio di un altro!</div>
                 <div class="gc-meta">COOPERATIVO · 3–8 GIOCATORI · 20 MIN</div>
             </div>
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
     </section>
 
-    <!-- DOPPIONE: setup -->
+    <!-- CLUESYNC: scelta modalità -->
+    <section class="screen" id="dMode">
+        <div class="hint center" style="margin-bottom:14px">Come volete giocare?</div>
+        <button class="game-card" onclick="dApriSingolo()">
+            <div class="gc-ico" data-ico="phone"></div>
+            <div><div class="gc-title">Un solo telefono</div><div class="gc-desc">Il telefono passa di mano in mano: ognuno scrive il suo indizio a turno.</div></div>
+        </button>
+        <button class="game-card" onclick="mApri()">
+            <div class="gc-ico" data-ico="phones"></div>
+            <div><div class="gc-title">Ognuno il suo telefono</div><div class="gc-desc">Tutti insieme nello stesso momento: si entra in una stanza con un codice e ognuno scrive dal proprio cellulare.</div></div>
+        </button>
+    </section>
+
+    <!-- MULTI: crea / entra -->
+    <section class="screen" id="mHome">
+        <div class="box">
+            <div class="lbl">Il tuo nome</div>
+            <input class="inp" id="mName" maxlength="16" placeholder="Come ti chiami?" autocomplete="off">
+        </div>
+        <div class="box" id="mResumeBox" style="display:none"></div>
+        <div class="box">
+            <div class="lbl">Entra in una stanza</div>
+            <div style="display:flex;gap:8px">
+                <input class="inp" id="mCode" maxlength="4" placeholder="CODICE" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-size:20px;font-weight:900" onkeydown="if(event.key==='Enter')mEntra()">
+                <button class="big-btn" style="width:auto;padding:0 22px" onclick="mEntra()">Entra</button>
+            </div>
+        </div>
+        <div class="box">
+            <div class="lbl">Oppure crea una nuova stanza</div>
+            <div class="hint" style="margin-bottom:10px">Numero di parole della partita</div>
+            <div class="stepper" style="margin-bottom:14px">
+                <button onclick="mStep(-1)">−</button>
+                <div class="val" id="mRounds">12</div>
+                <button onclick="mStep(1)">+</button>
+            </div>
+            <button class="big-btn" onclick="mCrea()">✨ Crea stanza</button>
+        </div>
+        <div class="err center" id="mErr"></div>
+    </section>
+
+    <!-- MULTI: partita (vista generata dallo stato) -->
+    <section class="screen" id="mPlay"><div id="mView"></div></section>
+
+    <!-- CLUESYNC: setup -->
     <section class="screen" id="dSetup">
         <div class="box">
             <div class="lbl">Giocatori</div>
@@ -183,7 +230,7 @@
             <ul class="rules">
                 <li>A turno un giocatore deve <b>indovinare</b> una parola segreta che vedono tutti gli altri.</li>
                 <li>Gli altri scrivono, di nascosto, <b>un solo indizio</b> di una parola.</li>
-                <li>Gli indizi <b>uguali</b> (o troppo simili) vengono <b>eliminati</b>: siate originali!</li>
+                <li>Vietato ripetere un indizio già scritto da un altro: l'app vi avvisa subito. Siate originali!</li>
                 <li>Chi indovina vede solo gli indizi rimasti e ha <b>un tentativo</b>.</li>
                 <li>Indovinato: <b>+1 punto</b>. Passo: si perde la parola. Sbagliato: si perde anche <b>la parola successiva</b>.</li>
             </ul>
@@ -192,11 +239,11 @@
         <button class="big-btn" onclick="dStart()">▶ Inizia partita</button>
     </section>
 
-    <!-- DOPPIONE: inizio turno -->
+    <!-- CLUESYNC: inizio turno -->
     <section class="screen" id="dTurn">
         <div class="progress"><span id="dProg1"></span><span class="score-pill" id="dScore1"></span></div>
         <div class="box center">
-            <div class="emoji-big">🙈</div>
+            <div class="ico-big" data-ico="eye"></div>
             <div class="hint">Questa volta indovina</div>
             <div class="who" id="dGuesserName"></div>
             <div class="hint" id="dTurnHint"></div>
@@ -204,7 +251,7 @@
         <button class="big-btn" onclick="dShowWord()">Ok, non sta guardando</button>
     </section>
 
-    <!-- DOPPIONE: parola -->
+    <!-- CLUESYNC: parola -->
     <section class="screen" id="dWord">
         <div class="progress"><span id="dProg2"></span><span class="score-pill" id="dScore2"></span></div>
         <div class="hint center">Parola segreta da far indovinare a <b id="dGuesserName2"></b></div>
@@ -213,11 +260,11 @@
         <button class="big-btn" style="margin-top:10px" onclick="dNextClue()">Scrivete gli indizi →</button>
     </section>
 
-    <!-- DOPPIONE: passa il telefono -->
+    <!-- CLUESYNC: passa il telefono -->
     <section class="screen" id="dPass">
         <div class="progress"><span id="dProg3"></span><span class="score-pill" id="dScore3"></span></div>
         <div class="box center">
-            <div class="emoji-big">📱</div>
+            <div class="ico-big" data-ico="handoff"></div>
             <div class="hint">Passa il telefono a</div>
             <div class="who" id="dClueGiver"></div>
             <div class="hint" id="dPassHint"></div>
@@ -225,7 +272,7 @@
         <button class="big-btn" id="dPassBtn" onclick="dOpenClue()"></button>
     </section>
 
-    <!-- DOPPIONE: scrivi indizio -->
+    <!-- CLUESYNC: scrivi indizio -->
     <section class="screen" id="dClue">
         <div class="progress"><span id="dProg4"></span><span class="score-pill" id="dScore4"></span></div>
         <div class="word-card word-hidden" id="dClueWordCard" onclick="dPeek()"><div class="wl">Tocca per rivedere la parola</div><div class="w">👁</div></div>
@@ -237,18 +284,18 @@
         <button class="big-btn" onclick="dSubmitClue()">Conferma e nascondi</button>
     </section>
 
-    <!-- DOPPIONE: controllo indizi -->
+    <!-- CLUESYNC: controllo indizi -->
     <section class="screen" id="dCheck">
         <div class="progress"><span id="dProg5"></span><span class="score-pill" id="dScore5"></span></div>
         <div class="box">
             <div class="lbl">Controllo indizi (<span id="dGuesserName3"></span> non deve guardare!)</div>
-            <div class="hint" style="margin-bottom:12px">Gli indizi uguali sono già stati eliminati. Toccate un indizio per eliminarlo o ripristinarlo (es. troppo simile o non valido).</div>
+            <div class="hint" style="margin-bottom:12px">Gli indizi sono tutti diversi. Se due vogliono dire la stessa cosa o uno non è valido, toccatelo per eliminarlo.</div>
             <div class="clues" id="dClueList"></div>
         </div>
         <button class="big-btn" onclick="dToGuesser()">Pronto: passa a <span id="dGuesserName4"></span></button>
     </section>
 
-    <!-- DOPPIONE: indovina -->
+    <!-- CLUESYNC: indovina -->
     <section class="screen" id="dGuess">
         <div class="progress"><span id="dProg6"></span><span class="score-pill" id="dScore6"></span></div>
         <div class="center hint" style="margin-bottom:10px"><b id="dGuesserName5"></b>, ecco i tuoi indizi:</div>
@@ -263,7 +310,7 @@
         </div>
     </section>
 
-    <!-- DOPPIONE: esito -->
+    <!-- CLUESYNC: esito -->
     <section class="screen" id="dReveal">
         <div class="result-banner" id="dBanner"><div class="rt" id="dBannerT"></div><div class="rw" id="dBannerW"></div></div>
         <div class="box" id="dJudgeBox" style="display:none">
@@ -278,7 +325,7 @@
         <button class="big-btn" id="dNextBtn" onclick="dNextTurn()">Prossima parola →</button>
     </section>
 
-    <!-- DOPPIONE: fine -->
+    <!-- CLUESYNC: fine -->
     <section class="screen" id="dEnd">
         <div class="box center">
             <div class="hint">Punteggio finale</div>
@@ -293,45 +340,50 @@
 
 </div>
 
+<script src="/giochi-parole.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// ═════════════════════ Icone ═════════════════════
+const ICO_PATHS = {
+    // fumetto (l'indizio) con due frecce che si inseguono (la sincronia tra i giocatori)
+    cluesync: '<path d="M6.5 16A2.5 2.5 0 0 1 4 13.5v-8A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6L7 20.5V16z"/><path d="M8.9 9.2a3.1 3.1 0 0 1 5.6-1.7"/><path d="M14.9 5.6v2h-2"/><path d="M15.1 9.8a3.1 3.1 0 0 1-5.6 1.7"/><path d="M9.1 13.4v-2h2"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    phones: '<rect x="3" y="5" width="8" height="15" rx="2"/><rect x="13" y="3" width="8" height="15" rx="2"/><path d="M6.3 17h1.4"/><path d="M16.3 15h1.4"/><path d="M9 2.5c1-.8 2.2-1 3-1"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/>',
+    handoff: '<rect x="8.5" y="2.5" width="9" height="15" rx="2.2"/><path d="M12 14.5h2"/><path d="M3 16.5l3.5-2.5c.8-.6 2-.4 2.6.4l.4.6"/><path d="M3 21.5h8.5c1.2 0 2.3-.6 3-1.6l1.5-2.4"/>',
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/><path d="M8.7 16a4.6 4.6 0 0 1 6.6 0"/><path d="M12 19.5h.01"/>'
+};
+const ICO = Object.fromEntries(Object.entries(ICO_PATHS).map(([k, v]) => [k, `<svg viewBox="0 0 24 24">${v}</svg>`]));
+document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICO[el.dataset.ico] || ''; });
+
+function giudizio(pct) {
+    return pct >= 1 ? '🏆 Perfetto! Telepatia pura' :
+        pct >= .85 ? '🌟 Squadra fantastica!' :
+        pct >= .65 ? '😎 Ottima intesa' :
+        pct >= .45 ? '🙂 Niente male' :
+        pct >= .25 ? '😅 Si può fare di meglio' : '🙈 Ritentate, sarete più fortunati';
+}
+
 // ═════════════════════ Navigazione ═════════════════════
 let current = 'sHub';
 function vai(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
     current = id;
     const inGame = id !== 'sHub';
-    document.getElementById('hdrTitle').textContent = inGame ? '👯 Doppione' : 'Giochi';
+    document.getElementById('hdrTitle').innerHTML = inGame ? `<svg class="hdr-logo" viewBox="0 0 24 24">${ICO_PATHS.cluesync}</svg>ClueSync` : 'Giochi';
     window.scrollTo(0, 0);
 }
 function indietro() {
     if (current === 'sHub') { location.href = 'index.html'; return; }
-    if (current === 'dSetup' || current === 'dEnd') { vai('sHub'); return; }
+    if (current === 'dMode') { vai('sHub'); return; }
+    if (current === 'dSetup' || current === 'mHome') { vai('dMode'); return; }
+    if (current === 'dEnd') { vai('sHub'); return; }
+    if (current === 'mPlay') { if (!M.state || M.state.phase === 'end' || confirm('Uscire dalla stanza?')) { mEsci(); vai('dMode'); } return; }
     if (confirm('Uscire dalla partita? Il punteggio andrà perso.')) vai('sHub');
 }
 
-// ═════════════════════ Doppione ═════════════════════
-const PAROLE = `mare montagna spiaggia neve sole luna stella pioggia vento fuoco
-gatto cane cavallo leone elefante giraffa delfino squalo pinguino aquila farfalla ape ragno serpente coccodrillo scimmia orso lupo volpe coniglio tartaruga gallina mucca maiale pecora gufo pappagallo balena polpo formica
-pizza pasta gelato cioccolato caffè pane formaggio mela banana fragola limone arancia uva pomodoro patata carota cipolla aglio torta biscotto miele uovo vino birra latte panettone
-casa scuola ospedale chiesa castello ponte torre faro stazione aeroporto porto biblioteca museo teatro cinema ristorante supermercato farmacia palestra piscina stadio prigione
-macchina treno aereo nave bicicletta moto autobus razzo elicottero sottomarino trattore ambulanza taxi monopattino
-telefono computer televisione radio orologio occhiali ombrello chiave porta finestra specchio letto divano sedia tavolo lampada candela frigorifero forno lavatrice valigia zaino portafoglio borsa
-calcio tennis nuoto sci pallavolo basket golf boxe ciclismo maratona olimpiadi arbitro
-dottore pompiere poliziotto cuoco pilota astronauta maestro pittore musicista ballerino contadino pescatore pirata re regina principessa mago strega fantasma vampiro drago robot alieno cowboy ninja
-chitarra pianoforte violino batteria tromba microfono concerto canzone opera
-natale pasqua carnevale compleanno matrimonio vacanza festa regalo
-cuore cervello occhio naso bocca mano piede capelli dente sangue
-libro giornale lettera matita penna quaderno mappa bandiera moneta tesoro corona spada scudo arco freccia
-albero fiore rosa girasole foresta deserto isola vulcano fiume lago cascata grotta arcobaleno nuvola fulmine terremoto
-inverno estate autunno primavera notte mattina
-cappello scarpa guanto sciarpa cravatta vestito pigiama costume
-sapone dentifricio asciugamano spazzolino doccia
-venezia roma parigi londra egitto piramide colosseo
-amore paura sogno silenzio musica fortuna tempo memoria segreto viaggio
-calendario sveglia ascensore scala tetto giardino garage cantina soffitta
-fotografia ricetta lista spesa tastiera mouse internet password
-circo clown giocoliere palloncino aquilone altalena scivolo
-dinosauro fossile mummia tesoro labirinto bussola telescopio microscopio calamita batteria`.trim().split(/\s+/);
+// ═════════════════════ ClueSync (un telefono) ═════════════════════
+const PAROLE = window.PAROLE_GIOCHI || [];
 
 const D = {
     players: [], rounds: 12, deck: [], turn: 0, score: 0, guesserIdx: 0,
@@ -351,7 +403,7 @@ function dSavePlayers() {
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-function apriDoppione() { dLoadPlayers(); dRenderPlayers(); vai('dSetup'); }
+function dApriSingolo() { dLoadPlayers(); dRenderPlayers(); vai('dSetup'); }
 
 function dRenderPlayers() {
     document.getElementById('dPlayers').innerHTML = D.players.map((p, i) => `
@@ -442,17 +494,23 @@ function dPeek() {
 // Normalizza per confronto: minuscole, niente accenti/punteggiatura, radice senza vocali finali (gatto/gatti/gatta)
 function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
 function radice(s) { const n = norm(s); return n.length > 3 ? n.replace(/[aeiou]+$/, '') : n; }
+function validaIndizio(v, secret, altri) {
+    if (!v) return 'Scrivi un indizio';
+    if (/\s/.test(v)) return 'Una sola parola, senza spazi!';
+    const r = radice(v), rs = radice(secret), nv = norm(v), ns = norm(secret);
+    if (r === rs || nv.includes(ns) || (rs.length > 3 && nv.includes(rs))) return '🚫 Non puoi usare la parola segreta (o una sua parte). Scegline un altro!';
+    if (altri.some(a => radice(a) === r)) return '⚠️ Questo indizio l\'ha già scritto un altro giocatore! Scegline uno nuovo.';
+    return '';
+}
+function avvisa() { try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {} }
 
 function dSubmitClue() {
     const inp = document.getElementById('dClueInput');
     const v = inp.value.trim().replace(/\s+/g, ' ');
     const err = document.getElementById('dClueErr');
-    if (!v) { err.textContent = 'Scrivi un indizio'; return; }
-    if (v.includes(' ')) { err.textContent = 'Una sola parola, senza spazi!'; return; }
-    const r = radice(v), rs = radice(D.secret);
-    let reason = '';
-    if (r === rs || norm(v).includes(norm(D.secret)) || (rs.length > 3 && norm(v).includes(rs))) reason = 'contiene la parola segreta';
-    D.clues.push({ player: D.givers[D.clueIdx], text: v, bad: !!reason, reason });
+    const problema = validaIndizio(v, D.secret, D.clues.map(c => c.text));
+    if (problema) { err.textContent = problema; avvisa(); inp.select(); return; }
+    D.clues.push({ player: D.givers[D.clueIdx], text: v, bad: false, reason: '' });
     D.clueIdx++;
     dNextClue();
 }
@@ -460,7 +518,7 @@ function dSubmitClue() {
 function dCheck() {
     const groups = {};
     D.clues.forEach(c => { const k = radice(c.text); (groups[k] = groups[k] || []).push(c); });
-    Object.values(groups).forEach(g => { if (g.length > 1) g.forEach(c => { c.bad = true; c.reason = c.reason || 'doppione'; }); });
+    Object.values(groups).forEach(g => { if (g.length > 1) g.forEach(c => { c.bad = true; c.reason = c.reason || 'ripetuto'; }); });
     dRenderCheck();
     vai('dCheck');
 }
@@ -521,7 +579,7 @@ function dShowReveal(kind) {
         D.history.push({ word: D.secret, kind, guesser: D.players[D.guesserIdx] });
         const recenti = JSON.parse(localStorage.getItem('doppione_recenti') || '[]');
         recenti.push(D.secret);
-        localStorage.setItem('doppione_recenti', JSON.stringify(recenti.slice(-150)));
+        localStorage.setItem('doppione_recenti', JSON.stringify(recenti.slice(-600)));
         document.getElementById('dNextBtn').textContent = D.cardsLeft > 0 ? 'Prossima parola →' : 'Vedi il risultato 🏁';
         dProgress();
     }
@@ -534,12 +592,7 @@ function dEnd() {
     const tot = D.rounds, s = D.score, pct = s / tot;
     document.getElementById('dFinal').textContent = s;
     document.getElementById('dFinalOf').textContent = `su ${tot} parole`;
-    document.getElementById('dVerdict').textContent =
-        pct >= 1 ? '🏆 Perfetto! Telepatia pura' :
-        pct >= .85 ? '🌟 Squadra fantastica!' :
-        pct >= .65 ? '😎 Ottima intesa' :
-        pct >= .45 ? '🙂 Niente male' :
-        pct >= .25 ? '😅 Si può fare di meglio' : '🙈 Ritentate, sarete più fortunati';
+    document.getElementById('dVerdict').textContent = giudizio(pct);
     const ic = { ok: '✅', ko: '❌', pass: '🤷' };
     document.getElementById('dHistory').innerHTML = D.history.map(h =>
         `<div><span>${ic[h.kind]}</span><b>${esc(h.word)}</b><span style="color:#999">${esc(h.guesser)}</span></div>`).join('');
@@ -547,8 +600,328 @@ function dEnd() {
 }
 function dRestart() { dStart(); }
 
+// ═════════════════════ Multi-telefono (Supabase Realtime) ═════════════════════
+// Il telefono di chi crea la stanza è l'arbitro: tiene lo stato e lo trasmette agli altri.
+const SB_URL = 'https://eejdpophfxsrqdvsucye.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlamRwb3BoZnhzcnFkdnN1Y3llIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTMzMDQsImV4cCI6MjA5MzIyOTMwNH0.mpxbwlJyIdZgqKIdutHbLd85JR1P11yiglbYeApi17k';
+const M = { sb: null, ch: null, code: '', me: '', name: '', host: false, state: null, deck: [], present: {}, rounds: 12, rejectMsg: '' };
+
+function mId() {
+    let id = localStorage.getItem('giochi_id');
+    if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem('giochi_id', id); }
+    return id;
+}
+function mApri() {
+    M.me = mId();
+    document.getElementById('mName').value = localStorage.getItem('giochi_nome') || '';
+    const r = parseInt(localStorage.getItem('doppione_parole'), 10); if (r >= 3 && r <= 30) M.rounds = r;
+    document.getElementById('mRounds').textContent = M.rounds;
+    document.getElementById('mErr').textContent = '';
+    const q = new URLSearchParams(location.search).get('stanza');
+    if (q) document.getElementById('mCode').value = q.toUpperCase();
+    const ses = mSessione();
+    const box = document.getElementById('mResumeBox');
+    if (ses) {
+        box.style.display = '';
+        box.innerHTML = `<div class="lbl">Partita in corso</div><button class="big-btn" onclick="mRientra()">↩ Rientra nella stanza ${esc(ses.code)}</button>`;
+    } else box.style.display = 'none';
+    vai('mHome');
+}
+function mStep(n) { M.rounds = Math.min(30, Math.max(3, M.rounds + n)); document.getElementById('mRounds').textContent = M.rounds; }
+function mNome() {
+    const n = document.getElementById('mName').value.trim();
+    if (!n) { document.getElementById('mErr').textContent = 'Scrivi il tuo nome'; return ''; }
+    localStorage.setItem('giochi_nome', n); return n;
+}
+function mSessione() {
+    try { const s = JSON.parse(localStorage.getItem('giochi_sessione') || 'null'); return s && Date.now() - s.t < 4 * 3600e3 ? s : null; } catch (e) { return null; }
+}
+function mSalvaSessione() {
+    localStorage.setItem('giochi_sessione', JSON.stringify({ code: M.code, host: M.host, t: Date.now(), state: M.host ? M.state : null, deck: M.host ? M.deck : null }));
+}
+
+function mCrea() {
+    const n = mNome(); if (!n) return;
+    localStorage.setItem('doppione_parole', M.rounds);
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    M.code = Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+    M.host = true; M.name = n;
+    M.deck = shuffle(PAROLE.slice());
+    M.state = { phase: 'lobby', hostId: M.me, rounds: M.rounds, cardsLeft: M.rounds, turn: 0, score: 0, players: [{ id: M.me, name: n }], guesserId: '', secret: '', clues: {}, guess: '', result: '', history: [] };
+    mConnetti();
+}
+function mEntra() {
+    const n = mNome(); if (!n) return;
+    const c = document.getElementById('mCode').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(c)) { document.getElementById('mErr').textContent = 'Il codice è di 4 lettere'; return; }
+    M.code = c; M.host = false; M.name = n; M.state = null;
+    mConnetti();
+}
+function mRientra() {
+    const s = mSessione(); if (!s) return;
+    M.name = localStorage.getItem('giochi_nome') || 'Giocatore';
+    M.code = s.code; M.host = s.host;
+    if (s.host) { M.state = s.state; M.deck = s.deck || shuffle(PAROLE.slice()); } else M.state = null;
+    mConnetti();
+}
+
+function mConnetti() {
+    if (!window.supabase) { document.getElementById('mErr').textContent = 'Connessione non disponibile'; return; }
+    if (!M.sb) M.sb = window.supabase.createClient(SB_URL, SB_KEY);
+    mEsci(true);
+    M.present = {};
+    const ch = M.sb.channel('gioco-cluesync-' + M.code, { config: { broadcast: { self: false }, presence: { key: M.me } } });
+    M.ch = ch;
+    ch.on('broadcast', { event: 'state' }, ({ payload }) => { if (!M.host) { M.state = payload; mSalvaSessione(); mRender(); } })
+      .on('broadcast', { event: 'action' }, ({ payload }) => { if (M.host) mAzione(payload); })
+      .on('broadcast', { event: 'hello' }, () => { if (M.host) mInvia(); })
+      .on('broadcast', { event: 'reject' }, ({ payload }) => { if (payload.to === M.me) { M.rejectMsg = payload.msg; avvisa(); mRender(); } })
+      .on('presence', { event: 'sync' }, () => {
+          const st = ch.presenceState(); M.present = {};
+          Object.entries(st).forEach(([id, arr]) => { M.present[id] = (arr[0] && arr[0].name) || '?'; });
+          if (M.host) mPresenzeHost(); else mRender();
+      })
+      .subscribe(async status => {
+          if (status === 'SUBSCRIBED') {
+              await ch.track({ name: M.name });
+              if (M.host) mInvia(); else ch.send({ type: 'broadcast', event: 'hello', payload: { from: M.me } });
+              mSalvaSessione();
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              M.rejectMsg = 'Connessione persa, riprovo…'; mRender();
+          }
+      });
+    vai('mPlay'); mRender();
+    if (!M.host) setTimeout(() => { if (!M.state && M.ch === ch) mRender(); }, 5000);
+}
+function mEsci(silenzioso) {
+    if (M.ch) { try { M.sb.removeChannel(M.ch); } catch (e) {} M.ch = null; }
+    if (!silenzioso) { localStorage.removeItem('giochi_sessione'); M.state = null; }
+}
+
+function mInvia() {
+    if (!M.host || !M.ch) return;
+    mSalvaSessione();
+    M.ch.send({ type: 'broadcast', event: 'state', payload: M.state });
+    mRender();
+}
+function mAction(type, data) {
+    const a = Object.assign({ type, from: M.me }, data || {});
+    if (M.host) mAzione(a); else if (M.ch) M.ch.send({ type: 'broadcast', event: 'action', payload: a });
+}
+
+// Chi deve scrivere un indizio: tutti i presenti tranne chi indovina
+function mGivers(s) { return s.players.filter(p => p.id !== s.guesserId && (M.present[p.id] || s.clues[p.id])); }
+
+function mPresenzeHost() {
+    const s = M.state; if (!s) return;
+    let changed = false;
+    Object.entries(M.present).forEach(([id, name]) => {
+        const p = s.players.find(x => x.id === id);
+        if (!p) { s.players.push({ id, name }); changed = true; }
+        else if (p.name !== name) { p.name = name; changed = true; }
+    });
+    if (s.phase === 'clues') changed = mForseIndovina() || changed;
+    if (changed) mInvia(); else mRender();
+}
+
+function mNuovoTurno() {
+    const s = M.state;
+    if (s.cardsLeft <= 0) { s.phase = 'end'; return; }
+    const attivi = s.players.filter(p => M.present[p.id]);
+    const lista = attivi.length >= 2 ? attivi : s.players;
+    const idx = lista.findIndex(p => p.id === s.guesserId);
+    s.guesserId = lista[(idx + 1) % lista.length].id;
+    s.turn++; s.cardsLeft--;
+    s.secret = M.deck.pop() || PAROLE[Math.floor(Math.random() * PAROLE.length)];
+    s.clues = {}; s.guess = ''; s.result = ''; s.phase = 'clues';
+}
+function mForseIndovina() {
+    const s = M.state, g = mGivers(s);
+    if (g.length && g.every(p => s.clues[p.id])) { s.phase = 'guess'; return true; }
+    return false;
+}
+function mRifiuta(to, msg) {
+    if (to === M.me) { M.rejectMsg = msg; avvisa(); mRender(); }
+    else M.ch.send({ type: 'broadcast', event: 'reject', payload: { to, msg } });
+}
+function mChiudiTurno(result) {
+    const s = M.state;
+    s.result = result; s.phase = 'reveal';
+    if (result === 'ok') s.score++;
+    if (result === 'ko' && s.cardsLeft > 0) { s.cardsLeft--; M.deck.pop(); s.persaProssima = true; } else s.persaProssima = false;
+    const g = s.players.find(p => p.id === s.guesserId);
+    s.history.push({ word: s.secret, kind: result, guesser: g ? g.name : '' });
+}
+
+function mAzione(a) {
+    const s = M.state; if (!s) return;
+    switch (a.type) {
+        case 'start':
+            if (s.phase !== 'lobby' || s.players.filter(p => M.present[p.id]).length < 3) return;
+            s.guesserId = ''; mNuovoTurno(); break;
+        case 'change':
+            if (s.phase !== 'clues' || Object.keys(s.clues).length) return;
+            s.secret = M.deck.pop() || s.secret; break;
+        case 'clue': {
+            if (s.phase !== 'clues' || a.from === s.guesserId) return;
+            const v = String(a.text || '').trim();
+            const altri = Object.entries(s.clues).filter(([id]) => id !== a.from).map(([, t]) => t);
+            const err = validaIndizio(v, s.secret, altri);
+            if (err) return mRifiuta(a.from, err);
+            s.clues[a.from] = v.slice(0, 30);
+            mForseIndovina(); break;
+        }
+        case 'unclue':
+            if (s.phase !== 'clues') return;
+            delete s.clues[a.from]; break;
+        case 'guess': {
+            if (s.phase !== 'guess' || a.from !== s.guesserId) return;
+            const v = String(a.text || '').trim(); if (!v) return;
+            s.guess = v.slice(0, 40);
+            if (norm(v) === norm(s.secret) || radice(v) === radice(s.secret)) mChiudiTurno('ok');
+            else s.phase = 'judge';
+            break;
+        }
+        case 'pass':
+            if (s.phase !== 'guess' || a.from !== s.guesserId) return;
+            mChiudiTurno('pass'); break;
+        case 'judge':
+            if (s.phase !== 'judge' || a.from === s.guesserId) return;
+            mChiudiTurno(a.ok ? 'ok' : 'ko'); break;
+        case 'next':
+            if (s.phase !== 'reveal') return;
+            mNuovoTurno(); break;
+        case 'again':
+            if (s.phase !== 'end') return;
+            Object.assign(s, { phase: 'lobby', cardsLeft: s.rounds, turn: 0, score: 0, history: [], secret: '', clues: {}, guess: '', result: '' });
+            if (M.deck.length < s.rounds + 5) M.deck = shuffle(PAROLE.slice());
+            break;
+        default: return;
+    }
+    mInvia();
+}
+
+// ── UI ──
+function mSendClue() {
+    const inp = document.getElementById('mInput'); if (!inp) return;
+    const v = inp.value.trim().replace(/\s+/g, ' ');
+    const s = M.state;
+    const altri = Object.entries(s.clues).filter(([id]) => id !== M.me).map(([, t]) => t);
+    const err = validaIndizio(v, s.secret, altri);
+    if (err) { M.rejectMsg = err; avvisa(); mRender(); return; }
+    M.rejectMsg = ''; M.pending = v;
+    mAction('clue', { text: v });
+    mRender();
+}
+function mSendGuess() {
+    const inp = document.getElementById('mInput'); if (!inp || !inp.value.trim()) return;
+    mAction('guess', { text: inp.value.trim() });
+}
+function mCondividi() {
+    const url = location.origin + '/giochi.html?stanza=' + M.code;
+    const testo = `Giochiamo a ClueSync su Listando 🧩 Entra nella stanza ${M.code}: ${url}`;
+    if (navigator.share) navigator.share({ title: 'ClueSync', text: testo }).catch(() => {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank');
+}
+
+function mRender() {
+    if (current !== 'mPlay') return;
+    const el = document.getElementById('mView');
+    const prevInp = document.getElementById('mInput');
+    const keep = prevInp ? { v: prevInp.value, f: document.activeElement === prevInp, k: prevInp.dataset.k } : null;
+    const s = M.state;
+    const err = M.rejectMsg ? `<div class="err" style="font-size:15px;background:#fff1f1;border-radius:12px;padding:10px 12px;margin-top:10px">${esc(M.rejectMsg)}</div>` : '';
+    const head = s && s.phase !== 'lobby' ? `<div class="progress"><span>Parola ${s.turn} · ne restano ${s.cardsLeft} · stanza ${esc(M.code)}</span><span class="score-pill">⭐ ${s.score}</span></div>` : '';
+    let h = '';
+    if (!s) {
+        h = `<div class="box center"><div class="ico-big">${ICO.wifi}</div><div class="who" style="font-size:22px">Collegamento…</div><div class="hint">Stanza <b>${esc(M.code)}</b>. Se non succede nulla, controlla il codice o chiedi a chi ha creato la stanza di tenere aperta la partita.</div></div>${err}`;
+    } else {
+        const me = s.players.find(p => p.id === M.me);
+        const guesser = s.players.find(p => p.id === s.guesserId) || { name: '?' };
+        const iGuess = s.guesserId === M.me;
+        const nome = p => esc(p.name) + (p.id === s.hostId ? ' 👑' : '') + (M.present[p.id] ? '' : ' <span style="color:#bbb">(offline)</span>');
+        if (s.phase === 'lobby') {
+            const online = s.players.filter(p => M.present[p.id]);
+            h = `<div class="box center">
+                    <div class="lbl">Codice stanza</div>
+                    <div style="font-size:46px;font-weight:900;letter-spacing:10px;margin:4px 0 8px">${esc(M.code)}</div>
+                    <button class="ghost-btn" style="margin-top:0" onclick="mCondividi()">📤 Invita gli amici</button>
+                 </div>
+                 <div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${nome(p)}</span></div>`).join('')}</div></div>
+                 ${M.host
+                    ? `<button class="big-btn" ${online.length < 3 ? 'disabled' : ''} onclick="mAction('start')">▶ Inizia (${s.rounds} parole)</button>${online.length < 3 ? '<div class="hint center" style="margin-top:8px">Servono almeno 3 giocatori</div>' : ''}`
+                    : `<div class="hint center">In attesa che ${esc((s.players.find(p => p.id === s.hostId) || {}).name || 'l\'organizzatore')} avvii la partita…</div>`}`;
+        } else if (s.phase === 'clues') {
+            const g = mGivers(s), fatti = g.filter(p => s.clues[p.id]).length;
+            if (iGuess) {
+                h = `<div class="box center"><div class="ico-big">${ICO.eye}</div><div class="hint">Tocca a te indovinare!</div><div class="who">Non sbirciare 😉</div><div class="hint">Gli altri stanno scrivendo gli indizi: <b>${fatti}/${g.length}</b></div></div>`;
+            } else if (s.clues[M.me]) {
+                h = `<div class="word-card"><div class="wl">Parola segreta</div><div class="w">${esc(s.secret.toUpperCase())}</div></div>
+                     <div class="box center"><div class="hint">Il tuo indizio</div><div class="who" style="font-size:26px">${esc(s.clues[M.me])}</div><div class="hint">In attesa degli altri: <b>${fatti}/${g.length}</b></div>
+                     <button class="link-btn" onclick="mAction('unclue')">✏️ Cambia indizio</button></div>`;
+            } else {
+                h = `<div class="hint center">Fai indovinare a <b>${esc(guesser.name)}</b>:</div>
+                     <div class="word-card"><div class="wl">Parola segreta</div><div class="w">${esc(s.secret.toUpperCase())}</div></div>
+                     ${fatti === 0 ? `<div class="center"><button class="link-btn" onclick="mAction('change')">🔄 Non la conosciamo, cambia parola</button></div>` : ''}
+                     <div class="box"><div class="lbl">Il tuo indizio (una parola)</div>
+                     <input class="inp" id="mInput" data-k="clue${s.turn}" placeholder="Una sola parola" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" onkeydown="if(event.key==='Enter')mSendClue()">
+                     ${err}
+                     <button class="big-btn" style="margin-top:12px" onclick="mSendClue()">Invia indizio</button>
+                     <div class="hint center" style="margin-top:8px">Indizi inviati: ${fatti}/${g.length}</div></div>`;
+            }
+        } else if (s.phase === 'guess' || s.phase === 'judge') {
+            const cl = Object.values(s.clues);
+            const grid = `<div class="clue-grid">${cl.map(t => `<div class="clue-show">${esc(t)}</div>`).join('') || '<div class="clue-show" style="grid-column:span 2;font-size:16px;color:#999">Nessun indizio</div>'}</div>`;
+            if (s.phase === 'guess') {
+                h = iGuess
+                    ? `<div class="hint center" style="margin-bottom:10px"><b>${esc(guesser.name)}</b>, ecco i tuoi indizi:</div>${grid}
+                       <div class="box" style="margin-top:14px"><div class="lbl">La tua risposta</div>
+                       <input class="inp" id="mInput" data-k="guess${s.turn}" placeholder="Scrivi la parola…" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')mSendGuess()">
+                       <button class="big-btn" style="margin-top:10px" onclick="mSendGuess()">Prova!</button>
+                       <div class="res-row" style="grid-template-columns:1fr"><button class="res-btn res-pass" onclick="mAction('pass')">🤷 Passo</button></div></div>`
+                    : `<div class="word-card" style="padding:18px"><div class="wl">Parola segreta</div><div class="w" style="font-size:28px">${esc(s.secret.toUpperCase())}</div></div>
+                       <div class="hint center" style="margin-bottom:10px"><b>${esc(guesser.name)}</b> sta pensando… 🤔</div>${grid}`;
+            } else {
+                h = `<div class="word-card" style="padding:18px"><div class="wl">${esc(guesser.name)} ha risposto</div><div class="w" style="font-size:30px">${esc(s.guess)}</div></div>` +
+                    (iGuess
+                        ? `<div class="box center"><div class="hint">Gli altri stanno decidendo se la tua risposta è valida…</div></div>`
+                        : `<div class="box center"><div class="hint">La parola era <b>${esc(s.secret.toUpperCase())}</b>. È giusta? (sinonimi, plurali…)</div>
+                           <div class="res-row" style="grid-template-columns:1fr 1fr"><button class="res-btn res-ok" onclick="mAction('judge',{ok:true})">✓ Valida</button><button class="res-btn res-ko" onclick="mAction('judge',{ok:false})">✗ Sbagliata</button></div></div>`);
+            }
+        } else if (s.phase === 'reveal') {
+            const map = { ok: ['🎉 Indovinato! +1', 'var(--ok)'], pass: ['🤷 Parola passata', 'var(--pass)'], ko: [s.persaProssima ? '❌ Sbagliato! Persa anche la prossima parola' : '❌ Sbagliato!', 'var(--ko)'] };
+            const [t, col] = map[s.result] || ['', '#999'];
+            h = `<div class="result-banner" style="background:${col}"><div class="rt">${t}</div><div class="rw">La parola era <b>${esc(s.secret.toUpperCase())}</b>${s.guess ? ` · risposta: ${esc(s.guess)}` : ''}</div></div>
+                 <div class="box"><div class="lbl">Indizi</div><div class="clues">${Object.entries(s.clues).map(([id, t]) => `<div class="clue" style="cursor:default"><span class="cw">${esc(t)}</span><span class="cp">${esc((s.players.find(p => p.id === id) || {}).name || '')}</span></div>`).join('')}</div></div>
+                 <button class="big-btn" onclick="mAction('next')">${s.cardsLeft > 0 ? 'Prossima parola →' : 'Vedi il risultato 🏁'}</button>`;
+        } else if (s.phase === 'end') {
+            const ic = { ok: '✅', ko: '❌', pass: '🤷' };
+            h = `<div class="box center"><div class="hint">Punteggio finale</div><div class="final-score">${s.score}</div><div class="hint">su ${s.rounds} parole</div>
+                 <div style="font-size:20px;font-weight:900;margin:10px 0 4px">${giudizio(s.score / s.rounds)}</div></div>
+                 <div class="box"><div class="lbl">Riepilogo</div><div class="history">${s.history.map(x => `<div><span>${ic[x.kind]}</span><b>${esc(x.word)}</b><span style="color:#999">${esc(x.guesser)}</span></div>`).join('')}</div></div>
+                 ${M.host ? `<button class="big-btn" onclick="mAction('again')">🔁 Gioca ancora</button>` : '<div class="hint center">Chi ha creato la stanza può avviare un\'altra partita.</div>'}
+                 <button class="ghost-btn" onclick="mEsci();vai('dMode')">Esci dalla stanza</button>`;
+        }
+        if (!me && s.phase !== 'lobby') h = `<div class="hint center" style="margin-bottom:10px">Sei entrato a partita in corso: giocherai dal prossimo turno.</div>` + h;
+        h = head + h;
+    }
+    el.innerHTML = h;
+    const inp = document.getElementById('mInput');
+    if (inp && keep && keep.k === inp.dataset.k) { inp.value = keep.v; if (keep.f) inp.focus(); }
+    // l'errore resta finché si ricomincia a scrivere
+    if (inp) inp.addEventListener('input', () => { if (M.rejectMsg) { M.rejectMsg = ''; const e = el.querySelector('.err'); if (e) e.remove(); } }, { once: true });
+    if (s && s.phase !== 'clues') M.rejectMsg = '';
+}
+
+// Apertura diretta da link di invito
+(function () {
+    const q = new URLSearchParams(location.search).get('stanza');
+    if (q) { vai('dMode'); mApri(); }
+})();
+
+
 window.addEventListener('beforeunload', e => {
-    if (!['sHub', 'dSetup', 'dEnd'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
+    if (!['sHub', 'dMode', 'dSetup', 'dEnd', 'mHome', 'mPlay'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
 <script src="/sidebar.js?v=2"></script>
