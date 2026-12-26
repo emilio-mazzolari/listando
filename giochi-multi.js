@@ -1,0 +1,830 @@
+// Motore comune per i giochi multi-telefono di Listando (Sintonia, L'Infiltrato, Il Gregge).
+// Usa le funzioni globali di giochi.html: esc, norm, radice, vai, mId, sbClient, stanzaGet, stanzaPost,
+// creaStanza, arbitroDi, sessioneGioco, salvaSessioneGioco, dimenticaSessione, piedeStanza, htmlChiusa, avvisa.
+
+const GIOCHI = {};
+const G = { def: null, ch: null, code: '', me: '', name: '', state: null, present: {}, cfg: {}, msg: '' };
+
+function registraGioco(def) { GIOCHI[def.id] = def; }
+function gShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function gPick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function gNome(s, id) { return ((s.players.find(p => p.id === id) || {}).name) || '?'; }
+function gOnline(s) { return s.players.filter(p => G.present[p.id]); }
+function gTema(def) {
+    document.body.style.setProperty('--g1', def.colori[0]);
+    document.body.style.setProperty('--g2', def.colori[1]);
+}
+
+// ── Schermata iniziale ──
+function gApri(id) {
+    const def = GIOCHI[id]; if (!def) return;
+    G.def = def; G.me = mId(); G.msg = '';
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('cfg_' + id) || '{}'); } catch (e) {}
+    G.cfg = Object.assign({}, def.cfgDefault, saved);
+    gTema(def);
+    document.getElementById('gName').value = localStorage.getItem('giochi_nome') || '';
+    gErr('');
+    const q = new URLSearchParams(location.search);
+    document.getElementById('gCode').value = (q.get('gioco') === id && q.get('stanza')) ? q.get('stanza').toUpperCase() : '';
+    const ses = sessioneGioco(id), box = document.getElementById('gResumeBox');
+    if (ses) { box.style.display = ''; box.innerHTML = `<div class="lbl">La tua stanza</div><button class="big-btn" onclick="gRientra()">↩ Rientra nella stanza ${esc(ses.code)}</button>`; }
+    else box.style.display = 'none';
+    gRenderCfg();
+    document.getElementById('gRules').innerHTML = def.regole;
+    document.getElementById('gIntro').innerHTML = `<div class="ico-big">${ICO[def.icona]}</div><div class="who" style="font-size:24px">${esc(def.titolo)}</div><div class="hint">${def.sottotitolo}</div>`;
+    vai('gHome');
+}
+function gRenderCfg() { document.getElementById('gCfg').innerHTML = G.def.cfgHtml(G.cfg); }
+function gCfgSet(k, v) { G.cfg[k] = v; gRenderCfg(); }
+function gCfgStep(k, d, min, max) { G.cfg[k] = Math.min(max, Math.max(min, (G.cfg[k] || 0) + d)); gRenderCfg(); }
+function gErr(t) { document.getElementById('gErr').textContent = t; }
+function gNomeInput() {
+    const n = document.getElementById('gName').value.trim();
+    if (!n) { gErr('Scrivi il tuo nome'); return ''; }
+    localStorage.setItem('giochi_nome', n); return n;
+}
+
+async function gCrea() {
+    const n = gNomeInput(); if (!n) return;
+    localStorage.setItem('cfg_' + G.def.id, JSON.stringify(G.cfg));
+    gErr('Creo la stanza…');
+    const state = Object.assign({ phase: 'lobby', hostId: G.me, players: [{ id: G.me, name: n }], scores: {}, rev: 1 }, G.def.init(G.cfg));
+    const r = await creaStanza(G.def.id, state);
+    if (!r.ok) { gErr(r.error || 'Impossibile creare la stanza'); return; }
+    gErr('');
+    G.code = r.code; G.name = n; G.state = state;
+    gConnetti();
+}
+async function gApriStanza(code) {
+    gErr('Cerco la stanza…');
+    const r = await stanzaGet(code, G.def.id);
+    if (!r.ok) { gErr(r.error || 'Stanza non trovata'); return; }
+    if (r.closed) { gErr('Questa stanza è stata chiusa'); dimenticaSessione(G.def.id); return; }
+    gErr('');
+    G.code = code; G.state = r.state;
+    gConnetti();
+}
+function gEntra() {
+    const n = gNomeInput(); if (!n) return;
+    const c = document.getElementById('gCode').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(c)) { gErr('Il codice è di 4 lettere'); return; }
+    G.name = n; gApriStanza(c);
+}
+function gRientra() {
+    const s = sessioneGioco(G.def.id); if (!s) return;
+    G.name = document.getElementById('gName').value.trim() || localStorage.getItem('giochi_nome') || 'Giocatore';
+    gApriStanza(s.code);
+}
+
+// ── Collegamento ──
+function gArbId() { return arbitroDi(G.state, G.present); }
+function gSonoArb() { return !!G.state && gArbId() === G.me; }
+function gConnetti() {
+    const sb = sbClient();
+    if (!sb) { gErr('Connessione non disponibile'); return; }
+    gEsci();
+    G.present = {};
+    salvaSessioneGioco(G.def.id, G.code);
+    const ch = sb.channel('gioco-' + G.def.id + '-' + G.code, { config: { broadcast: { self: false }, presence: { key: G.me } } });
+    G.ch = ch;
+    ch.on('broadcast', { event: 'state' }, ({ payload }) => {
+          if (G.state && (payload.rev || 0) < (G.state.rev || 0)) return;
+          const prev = G.state;
+          G.state = payload;
+          if (payload.closed) dimenticaSessione(G.def.id);
+          if (G.def.onState) G.def.onState(prev, payload);
+          gRender();
+      })
+      .on('broadcast', { event: 'action' }, ({ payload }) => { if (gSonoArb()) gAzione(payload); })
+      .on('broadcast', { event: 'hello' }, () => { if (gSonoArb()) gTrasmetti(); })
+      .on('broadcast', { event: 'reject' }, ({ payload }) => { if (payload.to === G.me) { G.msg = payload.msg; avvisa(); gRender(); } })
+      .on('presence', { event: 'sync' }, () => {
+          const st = ch.presenceState(); G.present = {};
+          Object.entries(st).forEach(([id, arr]) => { G.present[id] = (arr[0] && arr[0].name) || '?'; });
+          if (gSonoArb()) gPresenze(); else gRender();
+      })
+      .subscribe(async status => {
+          if (status === 'SUBSCRIBED') {
+              await ch.track({ name: G.name });
+              ch.send({ type: 'broadcast', event: 'hello', payload: { from: G.me } });
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              G.msg = 'Connessione persa, riprovo…'; gRender();
+          }
+      });
+    vai('gPlay'); gRender();
+}
+function gEsci() { if (G.ch) { try { sbClient().removeChannel(G.ch); } catch (e) {} G.ch = null; } }
+async function gChiudiStanza() {
+    if (!confirm('Chiudere la stanza? La partita finisce per tutti.')) return;
+    const r = await stanzaPost({ op: 'close', code: G.code, by: G.me });
+    if (!r.ok && r.status !== 410) { alert(r.error || 'Impossibile chiudere la stanza'); return; }
+    G.state.closed = true; G.state.rev = (G.state.rev || 0) + 1;
+    gTrasmetti();
+    dimenticaSessione(G.def.id);
+    setTimeout(gEsci, 500);
+    gRender();
+}
+function gTrasmetti() { if (G.ch && G.state) G.ch.send({ type: 'broadcast', event: 'state', payload: G.state }); }
+function gInvia() {
+    if (!G.ch || !G.state) return;
+    G.state.rev = (G.state.rev || 0) + 1;
+    gTrasmetti();
+    stanzaPost({ op: 'save', code: G.code, by: G.me, state: G.state });
+    gRender();
+}
+function gAction(type, data) {
+    const a = Object.assign({ type, from: G.me }, data || {});
+    if (gSonoArb()) gAzione(a); else if (G.ch) G.ch.send({ type: 'broadcast', event: 'action', payload: a });
+}
+function gRifiuta(to, msg) {
+    if (to === G.me) { G.msg = msg; avvisa(); gRender(); }
+    else if (G.ch) G.ch.send({ type: 'broadcast', event: 'reject', payload: { to, msg } });
+}
+function gCtx() { return { me: G.me, present: G.present, arbId: gArbId(), isArb: gSonoArb(), code: G.code, rifiuta: gRifiuta }; }
+function gPresenze() {
+    const s = G.state; if (!s || s.closed) return gRender();
+    let changed = false;
+    Object.entries(G.present).forEach(([id, name]) => {
+        const p = s.players.find(x => x.id === id);
+        if (!p) { s.players.push({ id, name }); changed = true; }
+        else if (p.name !== name) { p.name = name; changed = true; }
+    });
+    if (G.def.presenze && G.def.presenze(s, gCtx())) changed = true;
+    if (changed) gInvia(); else gRender();
+}
+function gAzione(a) {
+    const s = G.state; if (!s || s.closed) return;
+    const ctx = gCtx();
+    if (a.type === 'start') {
+        if (s.phase !== 'lobby' || a.from !== ctx.arbId || gOnline(s).length < G.def.min) return;
+        s.scores = {}; s.players.forEach(p => s.scores[p.id] = 0);
+        G.def.start(s, ctx);
+        return gInvia();
+    }
+    if (a.type === 'again') {
+        if (s.phase !== 'end' || a.from !== ctx.arbId) return;
+        Object.assign(s, G.def.init(s.cfg || {}), { phase: 'lobby', scores: {} });
+        return gInvia();
+    }
+    if (G.def.azione(s, a, ctx)) gInvia();
+}
+
+// ── Disegno ──
+function gClassifica(s) { return s.players.map(p => ({ n: p.name, t: s.scores[p.id] || 0, id: p.id })).sort((a, b) => b.t - a.t); }
+function gRender() {
+    if (current !== 'gPlay' || !G.def) return;
+    const el = document.getElementById('gView');
+    // conserva testo e focus degli input tra un aggiornamento e l'altro
+    const keep = {};
+    el.querySelectorAll('input[data-keep]').forEach(i => keep[i.dataset.keep] = i.value);
+    const focusKeep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.keep : null;
+    const s = G.state;
+    let h = '';
+    if (!s) {
+        h = `<div class="box center"><div class="ico-big">${ICO.wifi}</div><div class="who" style="font-size:22px">Collegamento…</div><div class="hint">Stanza <b>${esc(G.code)}</b></div></div>`;
+    } else if (s.closed) {
+        h = htmlChiusa(s);
+    } else {
+        const ctx = gCtx();
+        const err = G.msg ? `<div class="err" style="font-size:15px;background:#fff1f1;border-radius:12px;padding:10px 12px;margin-bottom:12px">${esc(G.msg)}</div>` : '';
+        if (s.phase === 'lobby') {
+            const online = gOnline(s);
+            const arbName = gNome(s, ctx.arbId);
+            h = `<div class="box center"><div class="lbl">Codice stanza</div>
+                    <div style="font-size:46px;font-weight:900;letter-spacing:10px;margin:4px 0 8px">${esc(G.code)}</div>
+                    <button class="ghost-btn" style="margin-top:0" onclick="gCondividi()">📤 Invita gli amici</button></div>
+                 ${G.def.riassunto ? `<div class="box"><div class="hint">${G.def.riassunto(s)}</div></div>` : ''}
+                 <div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${esc(p.name)}${p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : ''}</span></div>`).join('')}</div></div>
+                 ${ctx.isArb
+                    ? `<button class="big-btn" ${online.length < G.def.min ? 'disabled' : ''} onclick="gAction('start')">▶ Inizia</button>${online.length < G.def.min ? `<div class="hint center" style="margin-top:8px">Servono almeno ${G.def.min} giocatori</div>` : ''}`
+                    : `<div class="hint center">In attesa che ${esc(arbName)} avvii la partita…</div>`}`;
+        } else if (s.phase === 'end') {
+            const cl = gClassifica(s);
+            const top = cl.length ? cl[0].t : 0;
+            const vinc = s.vincitori && s.vincitori.length ? s.vincitori.map(id => gNome(s, id)) : cl.filter(x => x.t === top).map(x => x.n);
+            h = `<div class="box center"><div class="emoji-big">🏆</div><div class="hint">${vinc.length > 1 ? 'Pareggio!' : 'Vince'}</div><div class="who">${vinc.map(esc).join(' e ')}</div><div class="hint">${top} punti</div></div>
+                 <div class="box"><div class="lbl">Classifica</div><div class="history">${htmlClassifica(cl)}</div></div>
+                 ${ctx.isArb ? `<button class="big-btn" onclick="gAction('again')">🔁 Gioca ancora</button>` : '<div class="hint center">Chi fa da arbitro può avviare un\'altra partita.</div>'}`;
+        } else {
+            const iAmIn = s.players.some(p => p.id === G.me);
+            h = (G.def.progresso ? `<div class="progress"><span>${G.def.progresso(s)} · stanza ${esc(G.code)}</span><span class="score-pill">⭐ ${s.scores[G.me] || 0}</span></div>` : '') +
+                err + (iAmIn ? '' : `<div class="hint center" style="margin-bottom:10px">Sei entrato a partita in corso: giocherai dal prossimo turno.</div>`) +
+                G.def.render(s, ctx);
+        }
+        h += piedeStanza(s.hostId === G.me, 'gChiudiStanza', 'gEsci', 'sHub');
+    }
+    el.innerHTML = h;
+    el.querySelectorAll('input[data-keep]').forEach(i => {
+        if (keep[i.dataset.keep] !== undefined && !i.value) i.value = keep[i.dataset.keep];
+        i.addEventListener('input', () => { if (G.msg) { G.msg = ''; const e = el.querySelector('.err'); if (e) e.remove(); } });
+    });
+    if (focusKeep) { const f = el.querySelector(`input[data-keep="${focusKeep}"]`); if (f) { f.focus(); const l = f.value.length; f.setSelectionRange && f.setSelectionRange(l, l); } }
+    if (G.def.dopoRender) G.def.dopoRender(s, gCtx());
+}
+function gCondividi() {
+    const url = location.origin + '/giochi.html?gioco=' + G.def.id + '&stanza=' + G.code;
+    const testo = `Giochiamo a ${G.def.titolo} su Listando ${G.def.emoji} Entra nella stanza ${G.code}: ${url}`;
+    if (navigator.share) navigator.share({ title: G.def.titolo, text: testo }).catch(() => {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(testo), '_blank');
+}
+function gInputVal(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function gStepperHtml(label, k, min, max, val) {
+    return `<div class="hint" style="margin:12px 0 8px">${label}</div><div class="stepper"><button onclick="gCfgStep('${k}',-1,${min},${max})">−</button><div class="val">${val}</div><button onclick="gCfgStep('${k}',1,${min},${max})">+</button></div>`;
+}
+function gChipsHtml(label, k, opts, val) {
+    return `<div class="hint" style="margin:12px 0 8px">${label}</div><div class="chips-wrap">${opts.map(o => `<button class="chip-cat${val === o ? ' on' : ''}" onclick='gCfgSet("${k}", ${JSON.stringify(o)})'>${esc(o)}</button>`).join('')}</div>`;
+}
+
+
+// ═════════════════════════════════════════════════════════════════════════════
+// SINTONIA — un indizio per centrare un punto nascosto tra due estremi
+// ═════════════════════════════════════════════════════════════════════════════
+const SPETTRI = [
+    ['Freddo', 'Caldo'], ['Inutile', 'Utilissimo'], ['Noioso', 'Divertente'], ['Economico', 'Costoso'], ['Facile', 'Difficile'],
+    ['Triste', 'Allegro'], ['Morbido', 'Duro'], ['Lento', 'Veloce'], ['Minuscolo', 'Enorme'], ['Antico', 'Moderno'],
+    ['Sicuro', 'Pericoloso'], ['Silenzioso', 'Rumoroso'], ['Sano', 'Poco sano'], ['Sopravvalutato', 'Sottovalutato'], ['Leggero', 'Pesante'],
+    ['Profumato', 'Puzzolente'], ['Raro', 'Comune'], ['Romantico', 'Per niente romantico'], ['Da bambini', 'Da adulti'], ['Brutto', 'Bello'],
+    ['Odiato', 'Amato'], ['Normale', 'Strano'], ['Elegante', 'Casual'], ['Calmo', 'Agitato'], ['Dolce', 'Salato'],
+    ['Fuori moda', 'Di moda'], ['Inverno', 'Estate'], ['Mattina', 'Notte'], ['Ordinato', 'Disordinato'], ['Pigro', 'Sportivo'],
+    ['Cattivo', 'Buono'], ['Finto', 'Vero'], ['Semplice', 'Complicato'], ['Piatto', 'Spigoloso'], ['Rilassante', 'Stressante'],
+    ['Città', 'Campagna'], ['Insipido', 'Saporito'], ['Breve', 'Lunghissimo'], ['Vicino', 'Lontano'], ['Timido', 'Esibizionista'],
+    ['Robusto', 'Fragile'], ['Ricco', 'Povero'], ['Scienza', 'Magia'], ['Gatto', 'Cane'], ['Mare', 'Montagna'],
+    ['Imbarazzante', 'Figo'], ['Prevedibile', 'Sorprendente'], ['Superfluo', 'Indispensabile'], ['Asciutto', 'Bagnato'], ['Sottile', 'Spesso'],
+    ['Tranquillo', 'Avventuroso'], ['Per tutti', 'Di nicchia'], ['Spaventoso', 'Rassicurante'], ['Basso', 'Alto'], ['Vecchio', 'Giovane'],
+    ['Lavoro', 'Svago'], ['Liscio', 'Ruvido'], ['Opaco', 'Brillante'], ['Rotondo', 'Appuntito'], ['Fiction', 'Realtà'],
+    ['Odore buono', 'Odore cattivo'], ['Scomodo', 'Comodo'], ['Pessimo regalo', 'Regalo perfetto'], ['Talento', 'Fortuna'], ['Colazione', 'Cena'],
+    ['Eroe', 'Cattivo'], ['Snob', 'Alla mano'], ['Pulito', 'Sporco'], ['Musica triste', 'Musica allegra'], ['Animale tenero', 'Animale inquietante'],
+    ['Lavoro noioso', 'Lavoro da sogno'], ['Vacanza rilassante', 'Vacanza faticosa'], ['Piatto semplice', 'Piatto raffinato'], ['Cosa da fare da soli', 'Cosa da fare in gruppo'], ['Sopportabile', 'Insopportabile'],
+    ['Bugia innocente', 'Bugia grave'], ['Sottovoce', 'Urlato'], ['Abitudine sana', 'Vizio'], ['Film da ridere', 'Film da piangere'], ['Infantile', 'Maturo']
+];
+const SIN = { val: 50, sentTurn: -1 };
+const SIN_COL = ['#f43f5e', '#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1', '#84cc16', '#f97316', '#06b6d4', '#a855f7'];
+function sinPunti(d) { d = Math.abs(d); return d <= 4 ? 4 : d <= 11 ? 3 : d <= 18 ? 2 : 0; }
+function sinXY(v, r) { const a = Math.PI * (1 - v / 100); return [100 + r * Math.cos(a), 104 - r * Math.sin(a)]; }
+function sinSpicchio(v1, v2, r, col) {
+    v1 = Math.max(0, v1); v2 = Math.min(100, v2);
+    const [x1, y1] = sinXY(v1, r), [x2, y2] = sinXY(v2, r);
+    return `<path d="M100 104 L${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${col}"/>`;
+}
+function sinQuadrante(opts) {
+    // opts: {target (o null), needles:[{v,col,label}], interattivo}
+    const t = opts.target;
+    let bands = '';
+    if (t != null) {
+        bands = sinSpicchio(t - 18, t + 18, 92, '#fde68a') + sinSpicchio(t - 11, t + 11, 92, '#fb923c') + sinSpicchio(t - 4, t + 4, 92, '#e11d48');
+        [[-14.5, '2'], [-7.5, '3'], [0, '4'], [7.5, '3'], [14.5, '2']].forEach(([o, n]) => {
+            if (t + o < 1 || t + o > 99) return;
+            const [x, y] = sinXY(t + o, 80);
+            bands += `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">${n}</text>`;
+        });
+    }
+    const ticks = Array.from({ length: 11 }, (_, i) => { const [x1, y1] = sinXY(i * 10, 92), [x2, y2] = sinXY(i * 10, 97); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#cbd5e1" stroke-width="1.4"/>`; }).join('');
+    const needles = (opts.needles || []).map(n => {
+        const [x, y] = sinXY(n.v, 86);
+        const [lx, ly] = sinXY(n.v, 100);
+        return `<g class="sin-needle" ${n.id ? `id="${n.id}"` : ''}><line x1="100" y1="104" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${n.col}" stroke-width="${n.big ? 4 : 2.5}" stroke-linecap="round"/>` +
+            (n.label ? `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6.5" fill="${n.col}"/><text x="${lx.toFixed(1)}" y="${(ly + 2.6).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff">${esc(n.label)}</text>` : '') + `</g>`;
+    }).join('');
+    return `<svg class="sin-dial${opts.interattivo ? ' live' : ''}" id="${opts.interattivo ? 'sinDial' : ''}" viewBox="-8 -4 216 116">
+        <defs><linearGradient id="sinBg" x1="0" x2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#ede9fe"/></linearGradient></defs>
+        <path d="M8 104 A92 92 0 0 1 192 104 Z" fill="url(#sinBg)" stroke="#c7d2fe" stroke-width="2"/>
+        ${bands}${ticks}${needles}
+        <circle cx="100" cy="104" r="8" fill="#1e293b"/><circle cx="100" cy="104" r="3" fill="#fff"/>
+    </svg>`;
+}
+function sinCarta(card) {
+    return `<div class="sin-card"><span class="sin-l">◀ ${esc(card[0])}</span><span class="sin-r">${esc(card[1])} ▶</span></div>`;
+}
+function sinDialHandlers() {
+    const svg = document.getElementById('sinDial'); if (!svg) return;
+    const setFrom = e => {
+        const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+        const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+        let a = Math.atan2(104 - p.y, p.x - 100);
+        if (a < 0) a = p.x < 100 ? Math.PI : 0;
+        SIN.val = Math.round(Math.max(0, Math.min(100, (1 - a / Math.PI) * 100)) * 10) / 10;
+        sinAggiornaAgo();
+    };
+    let drag = false;
+    svg.addEventListener('pointerdown', e => { drag = true; svg.setPointerCapture(e.pointerId); setFrom(e); });
+    svg.addEventListener('pointermove', e => { if (drag) setFrom(e); });
+    svg.addEventListener('pointerup', () => { drag = false; });
+}
+function sinAggiornaAgo() {
+    const g = document.getElementById('sinMyNeedle'); if (!g) return;
+    const [x, y] = sinXY(SIN.val, 86);
+    const l = g.querySelector('line'); l.setAttribute('x2', x.toFixed(2)); l.setAttribute('y2', y.toFixed(2));
+}
+function sinNudge(d) { SIN.val = Math.max(0, Math.min(100, SIN.val + d)); sinAggiornaAgo(); }
+
+registraGioco({
+    id: 'sintonia', titolo: 'Sintonia', emoji: '📡', icona: 'sintonia', colori: ['#06b6d4', '#6366f1'], min: 2,
+    sottotitolo: 'Leggi nella mente degli altri: un indizio per centrare un punto nascosto tra due estremi.',
+    regole: `<ul class="rules">
+        <li>A turno un giocatore è il <b>sensitivo</b>: solo lui vede dove si trova il <b>bersaglio</b> sulla scala tra due estremi (es. Freddo ◀▶ Caldo).</li>
+        <li>Scrive un <b>indizio</b> che secondo lui sta proprio lì: per "Freddo ◀▶ Caldo" con il bersaglio a metà potrebbe dire "tè tiepido".</li>
+        <li>Gli altri, ognuno dal proprio telefono, ruotano la <b>manopola</b> dove pensano sia il bersaglio.</li>
+        <li>Punti a chi indovina: <b>4</b> al centro, <b>3</b> vicino, <b>2</b> ai bordi. Il sensitivo prende la <b>media</b> dei punti degli altri: conviene dare indizi chiari!</li>
+    </ul>`,
+    cfgDefault: { giri: 1 },
+    cfgHtml: c => gStepperHtml('Quante volte ognuno fa il sensitivo', 'giri', 1, 3, c.giri),
+    init: c => ({ cfg: c, giri: c.giri || 1, turn: 0, tot: 0, order: [], psy: '', card: null, target: 50, clue: '', guesses: {}, used: [], cambi: 0, last: {} }),
+    riassunto: s => `Ognuno fa il sensitivo <b>${s.giri}</b> ${s.giri > 1 ? 'volte' : 'volta'}`,
+    progresso: s => `Turno ${s.turn}/${s.tot}`,
+    start(s) {
+        s.order = gShuffle(gOnline(s).map(p => p.id));
+        s.tot = s.order.length * s.giri; s.turn = 0; s.used = [];
+        this.prossimo(s);
+    },
+    nuovaCarta(s) {
+        let libere = SPETTRI.map((_, i) => i).filter(i => !s.used.includes(i));
+        if (!libere.length) { s.used = []; libere = SPETTRI.map((_, i) => i); }
+        const i = gPick(libere); s.used.push(i);
+        s.card = SPETTRI[i];
+        s.target = Math.round((4 + Math.random() * 92) * 10) / 10;
+    },
+    prossimo(s) {
+        if (s.turn >= s.tot) { s.phase = 'end'; return; }
+        // salta i sensitivi non collegati
+        let id = s.order[s.turn % s.order.length], tries = 0;
+        while (!G.present[id] && tries++ < s.order.length) { s.turn++; if (s.turn >= s.tot) { s.phase = 'end'; return; } id = s.order[s.turn % s.order.length]; }
+        s.turn++;
+        s.psy = id; s.clue = ''; s.guesses = {}; s.cambi = 0; s.last = {};
+        this.nuovaCarta(s);
+        s.phase = 'clue';
+    },
+    indovini(s) { return s.players.filter(p => p.id !== s.psy && (G.present[p.id] || s.guesses[p.id] != null)); },
+    forse(s) {
+        const ind = this.indovini(s);
+        if (s.phase === 'guess' && ind.length && ind.every(p => s.guesses[p.id] != null)) { this.rivela(s); return true; }
+        return false;
+    },
+    rivela(s) {
+        const pts = {}; let somma = 0, n = 0;
+        Object.entries(s.guesses).forEach(([id, v]) => { const p = sinPunti(v - s.target); pts[id] = p; somma += p; n++; s.scores[id] = (s.scores[id] || 0) + p; });
+        const pp = n ? Math.round(somma / n) : 0;
+        pts[s.psy] = pp; s.scores[s.psy] = (s.scores[s.psy] || 0) + pp;
+        s.last = pts; s.phase = 'reveal';
+    },
+    presenze(s) { return this.forse(s); },
+    azione(s, a, ctx) {
+        switch (a.type) {
+            case 'card':
+                if (s.phase !== 'clue' || a.from !== s.psy || s.cambi >= 2) return false;
+                s.cambi++; this.nuovaCarta(s); return true;
+            case 'clue': {
+                if (s.phase !== 'clue' || a.from !== s.psy) return false;
+                const v = String(a.text || '').trim().slice(0, 60);
+                if (!v) return false;
+                s.clue = v; s.phase = 'guess'; return true;
+            }
+            case 'guess': {
+                if (s.phase !== 'guess' || a.from === s.psy) return false;
+                const v = Math.max(0, Math.min(100, Number(a.v)));
+                if (isNaN(v)) return false;
+                s.guesses[a.from] = v; this.forse(s); return true;
+            }
+            case 'force':
+                if (s.phase !== 'guess' || a.from !== ctx.arbId || !Object.keys(s.guesses).length) return false;
+                this.rivela(s); return true;
+            case 'next':
+                if (s.phase !== 'reveal' || a.from !== ctx.arbId) return false;
+                this.prossimo(s); return true;
+        }
+        return false;
+    },
+    onState(prev, s) { if (!prev || prev.turn !== s.turn) { SIN.val = 50; } },
+    render(s, ctx) {
+        const io = ctx.me, psyName = gNome(s, s.psy), sonoPsy = s.psy === io;
+        const col = id => SIN_COL[Math.max(0, s.players.findIndex(p => p.id === id)) % SIN_COL.length];
+        if (s.phase === 'clue') {
+            if (sonoPsy) return `<div class="hint center">Sei il <b>sensitivo</b>! Solo tu vedi il bersaglio.</div>
+                ${sinCarta(s.card)}${sinQuadrante({ target: s.target })}
+                ${s.cambi < 2 ? `<div class="center"><button class="link-btn" onclick="gAction('card')">🔄 Cambia carta (${2 - s.cambi} rimaste)</button></div>` : ''}
+                <div class="box"><div class="lbl">Il tuo indizio</div>
+                <input class="inp" id="sinClue" data-keep="sinclue${s.turn}" maxlength="60" placeholder="Una parola o una frase breve" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('clue',{text:gInputVal('sinClue')})">
+                <button class="big-btn" style="margin-top:10px" onclick="gAction('clue',{text:gInputVal('sinClue')})">Invia indizio</button></div>`;
+            return `<div class="box center"><div class="ico-big">${ICO.sintonia}</div><div class="hint">Il sensitivo è</div><div class="who">${esc(psyName)}</div><div class="hint">sta cercando l'indizio giusto…</div></div>${sinCarta(s.card)}${sinQuadrante({})}`;
+        }
+        if (s.phase === 'guess') {
+            const ind = this.indovini(s), fatti = ind.filter(p => s.guesses[p.id] != null).length;
+            const clue = `<div class="sin-clue"><div class="wl">Indizio di ${esc(psyName)}</div><div class="w">“${esc(s.clue)}”</div></div>`;
+            if (sonoPsy) return clue + sinCarta(s.card) + sinQuadrante({ target: s.target }) + `<div class="hint center">Gli altri stanno ruotando la manopola: <b>${fatti}/${ind.length}</b></div>`;
+            const mio = s.guesses[io];
+            if (mio != null) return clue + sinCarta(s.card) + sinQuadrante({ needles: [{ v: mio, col: col(io), big: true }] }) +
+                `<div class="box center"><div class="hint">Risposta inviata ✓ In attesa degli altri: <b>${fatti}/${ind.length}</b></div></div>` +
+                (ctx.isArb && fatti < ind.length ? `<button class="ghost-btn" onclick="gAction('force')">Rivela senza aspettare</button>` : '');
+            return clue + sinCarta(s.card) + sinQuadrante({ interattivo: true, needles: [{ v: SIN.val, col: col(io), big: true, id: 'sinMyNeedle' }] }) +
+                `<div class="hint center" style="margin:-4px 0 10px">Trascina la lancetta sul punto giusto</div>
+                 <div style="display:flex;gap:8px;margin-bottom:10px"><button class="ghost-btn" style="margin:0" onclick="sinNudge(-1)">◀ un po'</button><button class="ghost-btn" style="margin:0" onclick="sinNudge(1)">un po' ▶</button></div>
+                 <button class="big-btn" onclick="gAction('guess',{v:SIN.val})">🎯 Conferma</button>
+                 <div class="hint center" style="margin-top:8px">Hanno risposto: ${fatti}/${ind.length}</div>`;
+        }
+        if (s.phase === 'reveal') {
+            const needles = Object.entries(s.guesses).map(([id, v]) => ({ v, col: col(id), label: gNome(s, id).slice(0, 1).toUpperCase() }));
+            const righe = Object.entries(s.last).sort((a, b) => b[1] - a[1]).map(([id, p]) =>
+                `<div><span style="width:14px;height:14px;border-radius:50%;background:${id === s.psy ? '#1e293b' : col(id)};display:inline-block;margin-top:3px"></span><b>${esc(gNome(s, id))}${id === s.psy ? ' (sensitivo)' : ''}</b><span style="font-weight:900;color:${p ? 'var(--ok)' : '#999'}">+${p}</span></div>`).join('');
+            return `<div class="sin-clue"><div class="wl">Indizio di ${esc(psyName)}</div><div class="w">“${esc(s.clue)}”</div></div>` +
+                sinCarta(s.card) + sinQuadrante({ target: s.target, needles }) +
+                `<div class="box"><div class="lbl">Punti del turno</div><div class="history">${righe}</div></div>` +
+                (ctx.isArb ? `<button class="big-btn" onclick="gAction('next')">${s.turn >= s.tot ? 'Classifica finale 🏁' : 'Prossimo turno →'}</button>` : `<div class="hint center">In attesa di ${esc(gNome(s, ctx.arbId))}…</div>`);
+        }
+        return '';
+    },
+    dopoRender(s) { if (s.phase === 'guess') sinDialHandlers(); }
+});
+
+
+// ═════════════════════════════════════════════════════════════════════════════
+// L'INFILTRATO — tutti conoscono la parola segreta tranne uno
+// ═════════════════════════════════════════════════════════════════════════════
+const INF_CAT = {
+    'Cibo': 'pizza lasagna tiramisù gelato sushi hamburger risotto polenta carbonara panettone cornetto cannolo focaccia arancino minestrone frittata bistecca insalata spiedino crêpe kebab tortellini piadina bruschetta mozzarella parmigiano nutella popcorn ciambella patatine'.split(' '),
+    'Animali': 'giraffa pinguino delfino canguro elefante gufo pappagallo serpente tartaruga koala leone zebra scoiattolo riccio polpo squalo fenicottero cammello lupo volpe orso panda ape farfalla coccodrillo cavallo gatto cane coniglio balena'.split(' '),
+    'Luoghi': 'spiaggia ospedale aeroporto biblioteca museo palestra cinema scuola supermercato stazione castello chiesa discoteca ristorante zoo piscina stadio deserto giungla montagna farmacia prigione campeggio banca circo luna-park parrucchiere cantina ufficio sottomarino'.split(' ').map(w => w.replace('-', ' ')),
+    'Oggetti': 'ombrello forbici chitarra occhiali orologio valigia candela specchio telecomando cuscino martello zaino portafoglio lampada bicicletta forchetta pettine sveglia ventilatore frigorifero chiave telescopio palloncino aquilone tostapane spazzolino scopa microfono macchina-fotografica bussola'.split(' ').map(w => w.replace('-', ' ')),
+    'Mestieri': 'dentista pompiere astronauta cuoco pilota maestro idraulico parrucchiere giardiniere veterinario poliziotto postino barista fotografo meccanico pescatore pittore sarto chirurgo avvocato giornalista contadino muratore elettricista commesso cameriere bagnino detective mago clown'.split(' '),
+    'Sport e hobby': 'calcio tennis nuoto sci yoga scacchi pesca golf boxe surf pattinaggio ciclismo pallavolo basket arrampicata equitazione danza karate bowling biliardo scherma maratona giardinaggio fotografia cucina uncinetto puzzle karaoke campeggio immersioni'.split(' ')
+};
+const INF = {};
+
+registraGioco({
+    id: 'infiltrato', titolo: "L'Infiltrato", emoji: '🕵️', icona: 'infiltrato', colori: ['#e11d48', '#7c3aed'], min: 3,
+    sottotitolo: 'Tutti conoscono la parola segreta… tranne uno. Smascheratelo prima che capisca di cosa parlate!',
+    regole: `<ul class="rules">
+        <li>Ognuno riceve sul proprio telefono la <b>parola segreta</b>. Uno di voi è l'<b>infiltrato</b>: conosce solo la categoria.</li>
+        <li>A turno ognuno scrive <b>una parola</b> collegata alla parola segreta: abbastanza chiara da farsi riconoscere, ma non troppo da farla capire all'infiltrato.</li>
+        <li>Dopo i giri di indizi si <b>vota</b> chi è l'infiltrato. Se nessuno ha più voti degli altri, l'infiltrato la fa franca.</li>
+        <li>Se viene scoperto, l'infiltrato ha <b>un'ultima possibilità</b>: se indovina la parola segreta vince lui!</li>
+        <li>Punti: vincono i civili → <b>+1</b> a ognuno (<b>+2</b> a chi ha votato l'infiltrato). Vince l'infiltrato → <b>+3</b>.</li>
+    </ul>`,
+    cfgDefault: { cat: 'Misto', giri: 2, round: 5 },
+    cfgHtml: c => gChipsHtml('Categoria delle parole', 'cat', ['Misto'].concat(Object.keys(INF_CAT)), c.cat) +
+        gStepperHtml('Giri di indizi per ogni parola', 'giri', 1, 3, c.giri) +
+        gStepperHtml('Numero di manche', 'round', 1, 15, c.round),
+    init: c => ({ cfg: c, cat: c.cat || 'Misto', giri: c.giri || 2, rounds: c.round || 5, round: 0, word: '', categoria: '', inf: '', order: [], ready: {}, clues: [], turnIdx: 0, votes: {}, accused: '', guess: '', outcome: '', usedWords: [] }),
+    riassunto: s => `Categoria <b>${esc(s.cat)}</b> · ${s.giri} giri di indizi · ${s.rounds} manche`,
+    progresso: s => `Manche ${s.round}/${s.rounds}`,
+    start(s) { s.round = 0; s.usedWords = []; this.nuovaManche(s); },
+    nuovaManche(s) {
+        if (s.round >= s.rounds) { s.phase = 'end'; return; }
+        s.round++;
+        const cats = Object.keys(INF_CAT);
+        const cat = s.cat === 'Misto' ? gPick(cats) : s.cat;
+        let pool = INF_CAT[cat].filter(w => !s.usedWords.includes(w));
+        if (!pool.length) pool = INF_CAT[cat];
+        s.word = gPick(pool); s.usedWords.push(s.word); s.categoria = cat;
+        const on = gOnline(s).map(p => p.id);
+        s.inf = gPick(on);
+        s.order = gShuffle(on);
+        if (s.order[0] === s.inf) s.order.push(s.order.shift());
+        s.ready = {}; s.clues = []; s.turnIdx = 0; s.votes = {}; s.accused = ''; s.guess = ''; s.outcome = ''; s.last = {};
+        s.phase = 'roles';
+    },
+    attivi(s) { return s.order.filter(id => G.present[id]); },
+    turnoDi(s) { return s.order[s.turnIdx % s.order.length]; },
+    totTurni(s) { return s.order.length * s.giri; },
+    avanza(s) {
+        s.turnIdx++;
+        // chi è offline viene saltato
+        let guard = 0;
+        while (s.turnIdx < this.totTurni(s) && !G.present[this.turnoDi(s)] && guard++ < 50) s.turnIdx++;
+        if (s.turnIdx >= this.totTurni(s)) s.phase = 'vote';
+    },
+    forse(s) {
+        let ch = false;
+        if (s.phase === 'roles' && this.attivi(s).every(id => s.ready[id])) {
+            s.phase = 'clues'; s.turnIdx = -1; this.avanza(s); ch = true;
+        }
+        if (s.phase === 'clues' && !G.present[this.turnoDi(s)]) { this.avanza(s); ch = true; }
+        if (s.phase === 'vote') {
+            const votanti = this.attivi(s);
+            if (votanti.length && votanti.every(id => s.votes[id])) { this.conta(s); ch = true; }
+        }
+        return ch;
+    },
+    conta(s) {
+        const n = {};
+        Object.values(s.votes).forEach(t => n[t] = (n[t] || 0) + 1);
+        const max = Math.max(0, ...Object.values(n));
+        const top = Object.keys(n).filter(k => n[k] === max);
+        s.tally = n;
+        if (top.length !== 1) { s.accused = ''; this.chiudi(s, 'pari'); return; }
+        s.accused = top[0];
+        if (s.accused === s.inf) s.phase = 'last';
+        else this.chiudi(s, 'sbagliato');
+    },
+    chiudi(s, esito) {
+        s.outcome = esito; s.phase = 'result'; s.last = {};
+        const infVince = esito !== 'civili';
+        s.players.forEach(p => {
+            if (!s.order.includes(p.id)) return;
+            let pt = 0;
+            if (p.id === s.inf) pt = infVince ? 3 : 0;
+            else if (!infVince) pt = s.votes[p.id] === s.inf ? 2 : 1;
+            s.last[p.id] = pt; s.scores[p.id] = (s.scores[p.id] || 0) + pt;
+        });
+    },
+    presenze(s) { return this.forse(s); },
+    azione(s, a, ctx) {
+        switch (a.type) {
+            case 'ready':
+                if (s.phase !== 'roles') return false;
+                s.ready[a.from] = true; this.forse(s); return true;
+            case 'clue': {
+                if (s.phase !== 'clues' || a.from !== this.turnoDi(s)) return false;
+                const v = String(a.text || '').trim().replace(/\s+/g, ' ');
+                const err = !v ? 'Scrivi un indizio' : /\s/.test(v) ? 'Una sola parola!' :
+                    (radice(v) === radice(s.word) || norm(v).includes(norm(s.word))) ? '🚫 Non puoi dire la parola segreta!' :
+                    s.clues.some(c => radice(c.text) === radice(v)) ? '⚠️ Questo indizio è già stato detto, scegline un altro' : '';
+                if (err) { ctx.rifiuta(a.from, err); return false; }
+                s.clues.push({ id: a.from, text: v.slice(0, 30), giro: Math.floor(s.turnIdx / s.order.length) + 1 });
+                this.avanza(s); return true;
+            }
+            case 'skip':
+                if (s.phase !== 'clues' || a.from !== ctx.arbId) return false;
+                this.avanza(s); return true;
+            case 'vote':
+                if (s.phase !== 'vote' || a.target === a.from || !s.order.includes(a.target)) return false;
+                s.votes[a.from] = a.target; this.forse(s); return true;
+            case 'forcevote':
+                if (s.phase !== 'vote' || a.from !== ctx.arbId || !Object.keys(s.votes).length) return false;
+                this.conta(s); return true;
+            case 'lastguess': {
+                if (s.phase !== 'last' || a.from !== s.inf) return false;
+                const v = String(a.text || '').trim(); if (!v) return false;
+                s.guess = v.slice(0, 40);
+                this.chiudi(s, (norm(v) === norm(s.word) || radice(v) === radice(s.word)) ? 'indovina' : 'civili');
+                return true;
+            }
+            case 'judge':
+                if (s.phase !== 'result' || s.outcome !== 'civili' || !s.guess || a.from !== ctx.arbId) return false;
+                // la parola dell'infiltrato era giusta (sinonimo, errore di battitura): si ricalcola
+                Object.entries(s.last).forEach(([id, pt]) => s.scores[id] -= pt);
+                this.chiudi(s, 'indovina'); return true;
+            case 'next':
+                if (s.phase !== 'result' || a.from !== ctx.arbId) return false;
+                this.nuovaManche(s); return true;
+            case 'fine':
+                if (s.phase !== 'result' || a.from !== ctx.arbId) return false;
+                s.phase = 'end'; return true;
+        }
+        return false;
+    },
+    render(s, ctx) {
+        const io = ctx.me, sonoInf = s.inf === io, inGioco = s.order.includes(io);
+        const carta = () => sonoInf
+            ? `<div class="inf-card inf-bad"><div class="ic-ico">${ICO.infiltrato}</div><div class="wl">Sei l'infiltrato!</div><div class="w">???</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">Ascolta gli indizi e mimetizzati</div></div>`
+            : `<div class="inf-card"><div class="wl">La parola segreta è</div><div class="w">${esc(s.word.toUpperCase())}</div><div class="wl" style="margin-top:6px">Categoria: ${esc(s.categoria)}</div><div class="inf-sub">Uno di voi non la conosce…</div></div>`;
+        const tieni = `onpointerdown="this.classList.add('show')" onpointerup="this.classList.remove('show')" onpointerleave="this.classList.remove('show')" onpointercancel="this.classList.remove('show')" oncontextmenu="return false"`;
+        const coperta = `<div class="inf-hold" ${tieni}><div class="inf-card inf-cover"><div class="ic-ico">${ICO.eye2}</div><div class="w" style="font-size:20px">Tieni premuto per vedere</div><div class="inf-sub">Copri lo schermo agli altri!</div></div><div class="inf-real">${carta()}</div></div>`;
+        const listaIndizi = () => s.clues.length ? `<div class="box"><div class="lbl">Indizi</div><div class="inf-clues">${s.clues.map(c => `<div class="inf-clue"><b>${esc(c.text)}</b><span>${esc(gNome(s, c.id))}</span></div>`).join('')}</div></div>` : '';
+        if (!inGioco && s.phase !== 'result') return `<div class="box center"><div class="hint">Manche in corso: entrerai nella prossima.</div></div>` + listaIndizi();
+        if (s.phase === 'roles') {
+            const pronti = this.attivi(s).filter(id => s.ready[id]).length;
+            return coperta +
+                (s.ready[io] ? `<div class="box center"><div class="hint">Pronto ✓ Aspettiamo gli altri: <b>${pronti}/${this.attivi(s).length}</b></div></div>`
+                             : `<button class="big-btn" onclick="gAction('ready')">Ho visto, sono pronto</button><div class="hint center" style="margin-top:8px">Pronti: ${pronti}/${this.attivi(s).length}</div>`);
+        }
+        if (s.phase === 'clues') {
+            const chi = this.turnoDi(s), giro = Math.floor(s.turnIdx / s.order.length) + 1;
+            const mini = `<div class="inf-hold inf-mini" ${tieni}><div class="inf-cover-mini">👁 Tieni premuto per rivedere ${sonoInf ? 'il tuo ruolo' : 'la parola'}</div><div class="inf-real">${carta()}</div></div>`;
+            const ordine = `<div class="inf-order">${s.order.map((id, i) => `<span class="${id === chi ? 'on' : ''}${G.present[id] ? '' : ' off'}">${esc(gNome(s, id))}</span>`).join('<i>›</i>')}</div>`;
+            const top = `<div class="hint center" style="margin-bottom:8px">Giro ${giro}/${s.giri}</div>` + ordine;
+            if (chi === io) return top + `<div class="box"><div class="lbl">Tocca a te! Scrivi una parola</div>
+                <input class="inp" id="infClue" data-keep="infclue${s.turnIdx}" maxlength="30" placeholder="Una sola parola" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')gAction('clue',{text:gInputVal('infClue')})">
+                <button class="big-btn" style="margin-top:10px" onclick="gAction('clue',{text:gInputVal('infClue')})">Invia</button></div>` + mini + listaIndizi();
+            return top + `<div class="box center"><div class="hint">Sta scrivendo</div><div class="who" style="font-size:26px">${esc(gNome(s, chi))}</div>
+                ${ctx.isArb && !G.present[chi] ? `<button class="ghost-btn" onclick="gAction('skip')">Salta (non è collegato)</button>` : ''}</div>` + listaIndizi() + mini;
+        }
+        if (s.phase === 'vote') {
+            const votanti = this.attivi(s), fatti = votanti.filter(id => s.votes[id]).length;
+            return `<div class="box center"><div class="emoji-big">🗳️</div><div class="who" style="font-size:24px">Chi è l'infiltrato?</div><div class="hint">Hanno votato: <b>${fatti}/${votanti.length}</b></div></div>
+                <div class="inf-vote">${s.order.filter(id => id !== io).map(id => `<button class="${s.votes[io] === id ? 'on' : ''}" onclick="gAction('vote',{target:'${id}'})">${esc(gNome(s, id))}</button>`).join('')}</div>
+                ${s.votes[io] ? `<div class="hint center" style="margin-top:8px">Puoi cambiare voto finché non hanno votato tutti</div>` : ''}
+                ${ctx.isArb && fatti && fatti < votanti.length ? `<button class="ghost-btn" onclick="gAction('forcevote')">Conta i voti senza aspettare</button>` : ''}` + listaIndizi();
+        }
+        if (s.phase === 'last') {
+            if (sonoInf) return `<div class="result-banner" style="background:var(--g1)"><div class="rt">Ti hanno scoperto! 😱</div><div class="rw">Ultima possibilità: indovina la parola segreta (categoria ${esc(s.categoria)})</div></div>
+                <div class="box"><input class="inp" id="infGuess" data-keep="infguess" maxlength="40" placeholder="La parola segreta è…" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('lastguess',{text:gInputVal('infGuess')})">
+                <button class="big-btn" style="margin-top:10px" onclick="gAction('lastguess',{text:gInputVal('infGuess')})">Prova!</button></div>` + listaIndizi();
+            return `<div class="result-banner" style="background:var(--ok)"><div class="rt">Scoperto! È ${esc(gNome(s, s.inf))} 🎯</div><div class="rw">Ora ha un'ultima possibilità di indovinare la parola…</div></div>` + listaIndizi();
+        }
+        if (s.phase === 'result') {
+            const infName = esc(gNome(s, s.inf));
+            const testi = {
+                civili: ['🎉 Vincono i civili!', `${infName} era l'infiltrato${s.guess ? ` e ha provato con “${esc(s.guess)}”` : ''}`, 'var(--ok)'],
+                indovina: ["🕵️ Vince l'infiltrato!", `${infName} è stato scoperto ma ha indovinato la parola`, 'var(--g1)'],
+                sbagliato: ["🕵️ Vince l'infiltrato!", `Avete accusato ${esc(gNome(s, s.accused))}, ma l'infiltrato era ${infName}`, 'var(--g1)'],
+                pari: ["🕵️ Vince l'infiltrato!", `Voti in parità: ${infName} l'ha fatta franca`, 'var(--g1)']
+            }[s.outcome] || ['', '', '#999'];
+            const voti = Object.entries(s.votes).map(([da, a]) => `<div><span>🗳️</span><b>${esc(gNome(s, da))}</b><span style="color:${a === s.inf ? 'var(--ok)' : '#999'}">→ ${esc(gNome(s, a))}</span></div>`).join('');
+            const punti = Object.entries(s.last || {}).filter(([, p]) => p).map(([id, p]) => `<div><span>⭐</span><b>${esc(gNome(s, id))}</b><span style="color:var(--ok);font-weight:900">+${p}</span></div>`).join('');
+            return `<div class="result-banner" style="background:${testi[2]}"><div class="rt">${testi[0]}</div><div class="rw">${testi[1]}</div></div>
+                <div class="inf-card" style="padding:18px"><div class="wl">La parola segreta era</div><div class="w" style="font-size:30px">${esc(s.word.toUpperCase())}</div></div>
+                ${s.outcome === 'civili' && s.guess && ctx.isArb ? `<div class="center"><button class="link-btn" onclick="gAction('judge')">La risposta di ${infName} era giusta? Dagliela buona</button></div>` : ''}
+                <div class="box"><div class="lbl">Voti</div><div class="history">${voti || '<div>Nessun voto</div>'}</div></div>
+                ${punti ? `<div class="box"><div class="lbl">Punti della manche</div><div class="history">${punti}</div></div>` : ''}` + listaIndizi() +
+                (ctx.isArb ? `<button class="big-btn" onclick="gAction('next')">${s.round >= s.rounds ? 'Classifica finale 🏁' : 'Prossima manche →'}</button>
+                    ${s.round < s.rounds ? `<button class="ghost-btn" onclick="gAction('fine')">Termina la partita</button>` : ''}` : `<div class="hint center">In attesa di ${esc(gNome(s, ctx.arbId))}…</div>`);
+        }
+        return '';
+    }
+});
+
+
+// ═════════════════════════════════════════════════════════════════════════════
+// IL GREGGE — pensa come la maggioranza, non restare la pecora nera
+// ═════════════════════════════════════════════════════════════════════════════
+const GREGGE_DOMANDE = [
+    'Un frutto rosso', 'Il giorno più bello della settimana', 'Un animale da fattoria', 'Un colore che sta bene a tutti', 'Una città italiana da visitare almeno una volta',
+    'Un gusto di gelato', 'Un supereroe', 'Una cosa che si porta in spiaggia', 'Il pasto più importante della giornata', 'Uno sport che si guarda in TV',
+    'Un piatto tipico di Natale', 'Un animale che fa paura', 'Una parola che inizia con Z', 'Un numero da 1 a 10', 'Una stagione',
+    'Un regalo perfetto per la mamma', 'Una cosa che si trova in cucina', 'Un mezzo di trasporto', 'Un ingrediente della pizza', 'Una bevanda calda',
+    'Un personaggio delle fiabe', 'Un fiore', 'Una cosa che si fa la domenica', 'Un cartone animato', 'Uno strumento musicale',
+    'Una nazione dove andare in vacanza', 'Un dolce italiano', 'Una cosa che non può mancare in valigia', 'Un mestiere pericoloso', 'Un insetto',
+    'Un formaggio', 'Una cosa che si trova in bagno', 'Un pianeta', 'Un oggetto che si perde sempre', 'Una cosa verde',
+    'Un tipo di pasta', 'Il miglior condimento per le patatine', 'Un animale domestico', 'Una cosa che si fa prima di dormire', 'Un gioco da tavolo',
+    'Un frutto esotico', 'Una cosa che si compra in farmacia', 'Un capo di abbigliamento invernale', 'Il mese più bello', 'Una cosa fredda',
+    'Un personaggio storico', 'Una cosa che fa ridere', 'Un social network', 'Un animale marino', 'Una verdura che i bambini odiano',
+    'Un mobile della casa', 'Una cosa che si fa in vacanza', 'Un ortaggio arancione', 'Un luogo romantico', 'Una cosa che fa rumore',
+    'Una festa dell\'anno', 'Un cibo da fast food', 'Un colore della bandiera italiana', 'Una cosa che si trova in un ufficio', 'Un uccello',
+    'Un nome maschile comune', 'Un nome femminile comune', 'Una lingua straniera', 'Una cosa che si fa al mare', 'Un attrezzo da giardino',
+    'Il miglior gusto di pizza', 'Una cosa che si trova nel portafoglio', 'Una parola che fa rima con "cuore"', 'Un dinosauro', 'Una cosa che si mette sul pane',
+    'Un liquore', 'Una cosa tonda', 'Una montagna famosa', 'Una cosa che si fa in palestra', 'Un mare italiano',
+    'Un tipo di scarpa', 'Un elettrodomestico', 'Un\'emozione', 'Un dolce di compleanno', 'Una cosa che si trova in cielo',
+    'Un frutto con il nocciolo', 'Una cosa che si regala a San Valentino', 'Un animale lento', 'Un animale veloce', 'Una parola difficile da pronunciare',
+    'Un videogioco famoso', 'Una cosa che si trova in classe', 'Un tipo di pane', 'Un condimento per l\'insalata', 'Un genere musicale',
+    'Una cosa che si fa con gli amici', 'Una cosa che si fa la mattina appena svegli', 'Un oggetto che ha le ruote', 'Una cosa che si trova in montagna', 'Un fiume italiano',
+    'Un frutto giallo', 'Un piatto a base di riso', 'Un animale con le strisce', 'Una cosa morbida', 'Un mestiere che si fa di notte',
+    'Una cosa che si fa quando piove', 'Un accessorio', 'Un cibo piccante', 'Una cosa che si trova in un frigorifero vuoto', 'Una canzone che tutti conoscono',
+    'Un luogo dove si aspetta tanto', 'Una cosa che si compra al supermercato ogni settimana', 'Un personaggio di un film d\'animazione', 'Un animale notturno', 'Una cosa che si fa con le mani'
+];
+const GRE = { sel: -1 };
+function sheepSvg(fill, size) {
+    return `<svg viewBox="0 0 24 24" width="${size || 22}" height="${size || 22}" style="vertical-align:-5px"><path d="M6.6 17.2a3 3 0 0 1-1.7-5.4 3 3 0 0 1 3.3-4.3 3.2 3.2 0 0 1 5.6-.4 3 3 0 0 1 4 3.2 2.9 2.9 0 0 1-1 5.3 3 3 0 0 1-3.6 1.6 3 3 0 0 1-3.6.1 3 3 0 0 1-3 .1z" fill="${fill}" stroke="${fill === '#fff' ? '#94a3b8' : fill}" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="19.2" cy="11.5" rx="2.6" ry="2.1" fill="${fill === '#fff' ? '#475569' : '#0f172a'}"/><circle cx="19.9" cy="11" r=".55" fill="#fff"/><path d="M8.5 17.6v2.6M14 17.6v2.6" stroke="${fill === '#fff' ? '#475569' : '#0f172a'}" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+}
+
+registraGioco({
+    id: 'gregge', titolo: 'Il Gregge', emoji: '🐑', icona: 'gregge', colori: ['#22c55e', '#65a30d'], min: 3,
+    sottotitolo: 'Pensa come la maggioranza… e non restare la pecora nera!',
+    regole: `<ul class="rules">
+        <li>Esce una <b>domanda</b> (es. "Un frutto rosso") e ognuno scrive la sua risposta dal proprio telefono.</li>
+        <li>Lo scopo è rispondere <b>come la maggioranza</b>: chi sta nel gruppo più numeroso prende <b>1 punto</b>. Se due gruppi sono pari, nessuno prende punti.</li>
+        <li>Se <b>una sola persona</b> resta da sola con la sua risposta, riceve la <b>pecora nera</b> ${sheepSvg('#1e293b', 18)} e la tiene finché non tocca a un altro.</li>
+        <li>Le risposte uguali vengono raggruppate in automatico; i sinonimi si possono <b>unire</b> a mano.</li>
+        <li>Vince chi arriva per primo ai punti stabiliti… ma <b>non con la pecora nera</b>!</li>
+    </ul>`,
+    cfgDefault: { target: 8 },
+    cfgHtml: c => gStepperHtml('Punti per vincere', 'target', 3, 15, c.target),
+    init: c => ({ cfg: c, target: c.target || 8, round: 0, q: '', answers: {}, groups: [], sheep: '', usedQ: [], esito: null, vincitori: [] }),
+    riassunto: s => `Vince chi arriva a <b>${s.target}</b> punti senza la pecora nera`,
+    progresso: s => `Domanda ${s.round} · obiettivo ${s.target}`,
+    start(s) { s.round = 0; s.usedQ = []; s.sheep = ''; this.domanda(s); },
+    domanda(s) {
+        let libere = GREGGE_DOMANDE.map((_, i) => i).filter(i => !s.usedQ.includes(i));
+        if (!libere.length) { s.usedQ = []; libere = GREGGE_DOMANDE.map((_, i) => i); }
+        const i = gPick(libere); s.usedQ.push(i);
+        s.q = GREGGE_DOMANDE[i]; s.round++;
+        s.answers = {}; s.groups = []; s.esito = null; s.phase = 'answer';
+        GRE.sel = -1;
+    },
+    rispondenti(s) { return s.players.filter(p => G.present[p.id] || s.answers[p.id] != null); },
+    raggruppa(s) {
+        const m = {};
+        Object.entries(s.answers).forEach(([id, t]) => {
+            const k = t ? radice(t) : '∅' + id;
+            (m[k] = m[k] || []).push(id);
+        });
+        s.groups = Object.values(m).sort((a, b) => b.length - a.length);
+        s.phase = 'group'; GRE.sel = -1;
+    },
+    forse(s) {
+        if (s.phase !== 'answer') return false;
+        const r = this.rispondenti(s);
+        if (r.length && r.every(p => s.answers[p.id] != null)) { this.raggruppa(s); return true; }
+        return false;
+    },
+    presenze(s) { return this.forse(s); },
+    conferma(s) {
+        const vuoti = id => !s.answers[id];
+        const validi = s.groups.filter(g => !g.every(vuoti));
+        const sizes = validi.map(g => g.length);
+        const max = Math.max(0, ...sizes);
+        const grandi = validi.filter(g => g.length === max);
+        const vincenti = (grandi.length === 1 && max > 1) ? grandi[0] : [];
+        vincenti.forEach(id => s.scores[id] = (s.scores[id] || 0) + 1);
+        // pecora nera: una sola persona isolata (risposta unica o vuota)
+        const soli = s.groups.filter(g => g.length === 1).map(g => g[0]);
+        let nuova = '';
+        if (soli.length === 1 && s.groups.length > 1) nuova = soli[0];
+        const prima = s.sheep;
+        if (nuova) s.sheep = nuova;
+        s.esito = { vincenti, max, pari: grandi.length > 1 && max > 1, nuova, prima };
+        // vittoria: chi ha raggiunto l'obiettivo senza pecora nera
+        const ok = s.players.filter(p => (s.scores[p.id] || 0) >= s.target && p.id !== s.sheep);
+        if (ok.length) {
+            const top = Math.max(...ok.map(p => s.scores[p.id]));
+            s.vincitori = ok.filter(p => s.scores[p.id] === top).map(p => p.id);
+        }
+        s.phase = 'result';
+    },
+    azione(s, a, ctx) {
+        switch (a.type) {
+            case 'answer': {
+                if (s.phase !== 'answer') return false;
+                const v = String(a.text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+                if (!v) { ctx.rifiuta(a.from, 'Scrivi una risposta'); return false; }
+                s.answers[a.from] = v; this.forse(s); return true;
+            }
+            case 'unanswer':
+                if (s.phase !== 'answer') return false;
+                delete s.answers[a.from]; return true;
+            case 'close':
+                if (s.phase !== 'answer' || a.from !== ctx.arbId || !Object.keys(s.answers).length) return false;
+                this.rispondenti(s).forEach(p => { if (s.answers[p.id] == null) s.answers[p.id] = ''; });
+                this.raggruppa(s); return true;
+            case 'merge': {
+                if (s.phase !== 'group') return false;
+                const ga = s.groups[a.a], gb = s.groups[a.b];
+                if (!ga || !gb || a.a === a.b) return false;
+                s.groups[a.b] = gb.concat(ga); s.groups.splice(a.a, 1);
+                s.groups.sort((x, y) => y.length - x.length); return true;
+            }
+            case 'split': {
+                if (s.phase !== 'group') return false;
+                const g = s.groups.find(x => x.includes(a.pid));
+                if (!g || g.length < 2) return false;
+                g.splice(g.indexOf(a.pid), 1); s.groups.push([a.pid]);
+                s.groups.sort((x, y) => y.length - x.length); return true;
+            }
+            case 'regroup':
+                if (s.phase !== 'group') return false;
+                this.raggruppa(s); return true;
+            case 'confirm':
+                if (s.phase !== 'group' || a.from !== ctx.arbId) return false;
+                this.conferma(s); return true;
+            case 'next':
+                if (s.phase !== 'result' || a.from !== ctx.arbId) return false;
+                if (s.vincitori && s.vincitori.length) { s.phase = 'end'; return true; }
+                this.domanda(s); return true;
+        }
+        return false;
+    },
+    onState(prev, s) { if (!prev || prev.phase !== s.phase || prev.round !== s.round) GRE.sel = -1; },
+    tabellone(s) {
+        const cl = gClassifica(s);
+        return `<div class="box"><div class="lbl">Classifica · obiettivo ${s.target}</div><div class="gre-board">${cl.map(x => {
+            const pct = Math.min(100, x.t / s.target * 100);
+            return `<div class="gre-row"><span class="gn">${esc(x.n)} ${x.id === s.sheep ? sheepSvg('#1e293b', 18) : ''}</span><span class="gbar"><i style="width:${pct}%"></i></span><b>${x.t}</b></div>`;
+        }).join('')}</div></div>`;
+    },
+    render(s, ctx) {
+        const io = ctx.me;
+        const domanda = `<div class="gre-q"><div class="wl">Domanda ${s.round}</div><div class="w">${esc(s.q)}</div></div>`;
+        if (s.phase === 'answer') {
+            const r = this.rispondenti(s), fatti = r.filter(p => s.answers[p.id] != null).length;
+            const mia = s.answers[io];
+            return domanda + (mia != null
+                ? `<div class="box center"><div class="hint">La tua risposta</div><div class="who" style="font-size:26px">${esc(mia)}</div><div class="hint">In attesa degli altri: <b>${fatti}/${r.length}</b></div><button class="link-btn" onclick="gAction('unanswer')">✏️ Cambia risposta</button></div>`
+                : `<div class="box"><div class="lbl">Cosa risponderà la maggioranza?</div>
+                    <input class="inp" id="greAns" data-keep="greans${s.round}" maxlength="40" placeholder="La tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('answer',{text:gInputVal('greAns')})">
+                    <button class="big-btn" style="margin-top:10px" onclick="gAction('answer',{text:gInputVal('greAns')})">Invia</button>
+                    <div class="hint center" style="margin-top:8px">Hanno risposto: ${fatti}/${r.length}</div></div>`) +
+                (ctx.isArb && fatti && fatti < r.length ? `<button class="ghost-btn" onclick="gAction('close')">Chiudi le risposte senza aspettare</button>` : '') +
+                this.tabellone(s);
+        }
+        if (s.phase === 'group') {
+            const card = (g, i) => {
+                const testo = s.answers[g[0]] || '— nessuna risposta —';
+                return `<div class="gre-group${GRE.sel === i ? ' sel' : ''}" onclick="greTocca(${i})">
+                    <div class="gg-head"><b>${esc(testo)}</b><span class="gg-n">${g.length}</span></div>
+                    <div class="gg-who">${g.map(id => `<span>${esc(gNome(s, id))}${s.answers[id] && norm(s.answers[id]) !== norm(testo) ? ` <i>(${esc(s.answers[id])})</i>` : ''}${g.length > 1 ? ` <button onclick="event.stopPropagation();gAction('split',{pid:'${id}'})" title="Separa">✂</button>` : ''}</span>`).join('')}</div></div>`;
+            };
+            return domanda + `<div class="hint center" style="margin-bottom:10px">${GRE.sel >= 0 ? '👉 Ora tocca il gruppo con cui unirlo (o di nuovo lo stesso per annullare)' : 'Risposte con lo stesso significato? Tocca un gruppo e poi un altro per <b>unirli</b>. ✂ per separare.'}</div>
+                <div class="gre-groups">${s.groups.map(card).join('')}</div>
+                <div class="center"><button class="link-btn" onclick="gAction('regroup')">↺ Ripristina i gruppi automatici</button></div>` +
+                (ctx.isArb ? `<button class="big-btn" onclick="gAction('confirm')">✓ Conferma e assegna i punti</button>` : `<div class="hint center">${esc(gNome(s, ctx.arbId))} confermerà i gruppi</div>`);
+        }
+        if (s.phase === 'result') {
+            const e = s.esito || {};
+            const testo = e.vincenti && e.vincenti.length
+                ? `<div class="rt">${sheepSvg('#fff', 24)} Il gregge ha scelto “${esc(s.answers[e.vincenti[0]] || '')}”</div><div class="rw">+1 a ${e.vincenti.map(id => esc(gNome(s, id))).join(', ')}</div>`
+                : `<div class="rt">${e.pari ? '⚖️ Gregge diviso a metà!' : '🌀 Nessuna maggioranza'}</div><div class="rw">Nessuno prende punti</div>`;
+            const pecora = e.nuova
+                ? `<div class="box center gre-black">${sheepSvg('#1e293b', 54)}<div class="who" style="font-size:20px">${esc(gNome(s, e.nuova))} è la pecora nera!</div><div class="hint">${e.prima && e.prima !== e.nuova ? `${esc(gNome(s, e.prima))} se n'è liberato` : e.prima === e.nuova ? 'e se la tiene ancora' : 'Non potrà vincere finché non la passa a qualcun altro'}</div></div>`
+                : (s.sheep ? `<div class="hint center" style="margin-bottom:12px">${sheepSvg('#1e293b', 18)} La pecora nera resta a <b>${esc(gNome(s, s.sheep))}</b></div>` : '');
+            const vinto = s.vincitori && s.vincitori.length;
+            return `<div class="result-banner" style="background:linear-gradient(135deg,var(--g1),var(--g2))">${testo}</div>` + pecora + this.tabellone(s) +
+                (ctx.isArb ? `<button class="big-btn" onclick="gAction('next')">${vinto ? '🏆 Vedi il vincitore' : 'Prossima domanda →'}</button>` : `<div class="hint center">In attesa di ${esc(gNome(s, ctx.arbId))}…</div>`);
+        }
+        return '';
+    }
+});
+function greTocca(i) {
+    if (GRE.sel < 0) { GRE.sel = i; gRender(); return; }
+    if (GRE.sel === i) { GRE.sel = -1; gRender(); return; }
+    const a = GRE.sel; GRE.sel = -1;
+    gAction('merge', { a, b: i });
+}

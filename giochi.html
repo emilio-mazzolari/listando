@@ -148,6 +148,61 @@
         .ncc-stop { background: linear-gradient(135deg, #ef4444, #f97316) !important; font-size: 22px !important; }
         .ncc-pt { font-weight: 900; font-size: 15px; min-width: 26px; text-align: right; color: var(--ok); }
         .clue.bad .ncc-pt { color: #c9a0a0; }
+        .gtheme .big-btn { background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 8px 22px rgba(0,0,0,.14); }
+        .gtheme .ico-big { background: linear-gradient(135deg, var(--g1), var(--g2)); }
+        .gtheme .chip-cat.on { border-color: var(--g1); background: color-mix(in srgb, var(--g1) 10%, #fff); color: var(--g1); }
+        /* Sintonia */
+        .sin-dial { width: 100%; display: block; margin: 4px 0 10px; touch-action: none; user-select: none; }
+        .sin-dial.live { cursor: grab; }
+        .sin-card { display: flex; justify-content: space-between; gap: 10px; margin: 6px 0 0; }
+        .sin-card span { flex: 1; padding: 10px 12px; border-radius: 14px; font-weight: 900; font-size: 14px; color: #fff; }
+        .sin-l { background: #0ea5e9; } .sin-r { background: #6366f1; text-align: right; }
+        .sin-clue { border-radius: 20px; padding: 16px; text-align: center; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2)); margin-bottom: 10px; }
+        .sin-clue .wl, .gre-q .wl { font-size: 12px; font-weight: 800; opacity: .85; text-transform: uppercase; letter-spacing: .8px; }
+        .sin-clue .w { font-size: 26px; font-weight: 900; margin-top: 2px; }
+        /* L'Infiltrato */
+        .inf-card { border-radius: 24px; padding: 28px 18px; text-align: center; color: #fff; background: linear-gradient(135deg, #0f766e, #0ea5e9); box-shadow: 0 12px 30px rgba(0,0,0,.15); margin-bottom: 14px; user-select: none; -webkit-user-select: none; }
+        .inf-card .wl { font-size: 12px; font-weight: 800; opacity: .85; text-transform: uppercase; letter-spacing: 1px; }
+        .inf-card .w { font-size: 38px; font-weight: 900; margin-top: 4px; word-break: break-word; }
+        .inf-card .inf-sub { font-size: 13px; font-weight: 700; opacity: .85; margin-top: 8px; }
+        .inf-card.inf-bad { background: linear-gradient(135deg, #e11d48, #7c3aed); }
+        .inf-card.inf-cover { background: repeating-linear-gradient(45deg, #1e1b4b, #1e1b4b 14px, #27235f 14px, #27235f 28px); cursor: pointer; }
+        .ic-ico svg { width: 46px; height: 46px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .inf-hold { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+        .inf-hold .inf-real { display: none; }
+        .inf-hold.show .inf-real { display: block; }
+        .inf-hold.show .inf-cover, .inf-hold.show .inf-cover-mini { display: none; }
+        .inf-cover-mini { text-align: center; color: #888; font-weight: 800; font-size: 13px; padding: 12px; border: 2px dashed var(--grey); border-radius: 14px; margin-bottom: 12px; cursor: pointer; }
+        .inf-clues { display: flex; flex-wrap: wrap; gap: 8px; }
+        .inf-clue { background: var(--grey-light); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; }
+        .inf-clue b { font-size: 17px; } .inf-clue span { font-size: 11px; font-weight: 800; color: #999; }
+        .inf-order { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-bottom: 12px; font-size: 13px; font-weight: 800; color: #999; }
+        .inf-order span.on { background: var(--g1); color: #fff; padding: 4px 10px; border-radius: 20px; }
+        .inf-order span.off { text-decoration: line-through; opacity: .6; }
+        .inf-order i { font-style: normal; color: #ccc; }
+        .inf-vote { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .inf-vote button { padding: 16px 8px; border-radius: 16px; border: 3px solid var(--grey); background: #fff; font-family: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+        .inf-vote button.on { border-color: var(--g1); background: color-mix(in srgb, var(--g1) 12%, #fff); color: var(--g1); }
+        /* Il Gregge */
+        .gre-q { border-radius: 24px; padding: 26px 18px; text-align: center; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 12px 30px rgba(34,197,94,.25); margin-bottom: 14px; }
+        .gre-q .w { font-size: 26px; font-weight: 900; margin-top: 4px; line-height: 1.2; }
+        .gre-board { display: flex; flex-direction: column; gap: 8px; }
+        .gre-row { display: grid; grid-template-columns: minmax(80px, 34%) 1fr 28px; gap: 10px; align-items: center; font-size: 14px; font-weight: 800; }
+        .gre-row .gn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .gre-row b { text-align: right; }
+        .gbar { height: 12px; background: var(--grey-light); border-radius: 8px; overflow: hidden; }
+        .gbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--g1), var(--g2)); border-radius: 8px; }
+        .gre-groups { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+        .gre-group { background: #fff; border: 3px solid transparent; border-radius: 18px; padding: 12px 14px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+        .gre-group.sel { border-color: var(--g1); background: color-mix(in srgb, var(--g1) 8%, #fff); }
+        .gg-head { display: flex; align-items: center; gap: 10px; }
+        .gg-head b { flex: 1; font-size: 18px; }
+        .gg-n { min-width: 30px; height: 30px; border-radius: 50%; background: var(--g1); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+        .gg-who { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .gg-who span { background: var(--grey-light); border-radius: 12px; padding: 4px 10px; font-size: 12px; font-weight: 800; color: #666; }
+        .gg-who i { font-weight: 600; color: #999; }
+        .gg-who button { border: none; background: none; cursor: pointer; font-size: 12px; padding: 0 0 0 2px; }
+        .gre-black { background: linear-gradient(180deg, #f1f5f9, #fff); }
         .err { color: var(--ko); font-size: 13px; font-weight: 800; margin-top: 8px; min-height: 18px; }
 
         @media (min-width: 1024px) {
@@ -186,6 +241,30 @@
                 <div class="gc-title">Nomi Cose Città</div>
                 <div class="gc-desc">Il grande classico: esce una lettera e via a riempire le categorie prima che qualcuno gridi STOP!</div>
                 <div class="gc-meta" style="color:#f97316">OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="gApri('sintonia')" style="border-color:#06b6d4;box-shadow:0 6px 20px rgba(6,182,212,.14)">
+            <div class="gc-ico" data-ico="sintonia" style="background:linear-gradient(135deg,#06b6d4,#6366f1)"></div>
+            <div>
+                <div class="gc-title">Sintonia</div>
+                <div class="gc-desc">Un indizio per centrare un punto nascosto tra due estremi: siete sulla stessa lunghezza d'onda?</div>
+                <div class="gc-meta" style="color:#0891b2">OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="gApri('infiltrato')" style="border-color:#e11d48;box-shadow:0 6px 20px rgba(225,29,72,.12)">
+            <div class="gc-ico" data-ico="infiltrato" style="background:linear-gradient(135deg,#e11d48,#7c3aed)"></div>
+            <div>
+                <div class="gc-title">L'Infiltrato</div>
+                <div class="gc-desc">Tutti conoscono la parola segreta tranne uno. Smascheratelo prima che la indovini!</div>
+                <div class="gc-meta" style="color:#e11d48">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="gApri('gregge')" style="border-color:#22c55e;box-shadow:0 6px 20px rgba(34,197,94,.14)">
+            <div class="gc-ico" data-ico="gregge" style="background:linear-gradient(135deg,#22c55e,#65a30d)"></div>
+            <div>
+                <div class="gc-title">Il Gregge</div>
+                <div class="gc-desc">Rispondi come la maggioranza per fare punti… e non restare la pecora nera!</div>
+                <div class="gc-meta" style="color:#16a34a">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
             </div>
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
@@ -233,6 +312,31 @@
 
     <!-- MULTI: partita (vista generata dallo stato) -->
     <section class="screen" id="mPlay"><div id="mView"></div></section>
+
+    <!-- GIOCHI CON MOTORE COMUNE: crea / entra -->
+    <section class="screen gtheme" id="gHome">
+        <div class="box center" id="gIntro"></div>
+        <div class="box">
+            <div class="lbl">Il tuo nome</div>
+            <input class="inp" id="gName" maxlength="16" placeholder="Come ti chiami?" autocomplete="off">
+        </div>
+        <div class="box" id="gResumeBox" style="display:none"></div>
+        <div class="box">
+            <div class="lbl">Entra in una stanza</div>
+            <div style="display:flex;gap:8px">
+                <input class="inp" id="gCode" maxlength="4" placeholder="CODICE" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-size:20px;font-weight:900" onkeydown="if(event.key==='Enter')gEntra()">
+                <button class="big-btn" style="width:auto;padding:0 22px" onclick="gEntra()">Entra</button>
+            </div>
+        </div>
+        <div class="box">
+            <div class="lbl">Oppure crea una nuova stanza</div>
+            <div id="gCfg"></div>
+            <button class="big-btn" style="margin-top:16px" onclick="gCrea()">✨ Crea stanza</button>
+        </div>
+        <div class="box"><div class="lbl">Come si gioca</div><div id="gRules"></div></div>
+        <div class="err center" id="gErr"></div>
+    </section>
+    <section class="screen gtheme" id="gPlay"><div id="gView"></div></section>
 
     <!-- NCC: crea / entra -->
     <section class="screen" id="nHome">
@@ -414,6 +518,7 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
+<script src="/giochi-multi.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
@@ -422,6 +527,13 @@ const ICO_PATHS = {
     cluesync: '<path d="M6.5 16A2.5 2.5 0 0 1 4 13.5v-8A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-6L7 20.5V16z"/><path d="M8.9 9.2a3.1 3.1 0 0 1 5.6-1.7"/><path d="M14.9 5.6v2h-2"/><path d="M15.1 9.8a3.1 3.1 0 0 1-5.6 1.7"/><path d="M9.1 13.4v-2h2"/>',
     // foglio con la lettera e le righe da compilare
     ncc: '<rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M6.5 15.5l2.5-7 2.5 7"/><path d="M7.4 13.1h3.2"/><path d="M14.5 8.5h3"/><path d="M14.5 12h3"/><path d="M14.5 15.5h3"/>',
+    // quadrante a semicerchio con la lancetta
+    sintonia: '<path d="M2.5 17.5a9.5 9.5 0 0 1 19 0z"/><path d="M7 17.5a5 5 0 0 1 10 0"/><path d="M12 17.5l3.6-6.2"/><circle cx="12" cy="17.5" r="1.1"/><path d="M12 5.5v1.3"/><path d="M4.9 8.6l.9.9"/><path d="M19.1 8.6l-.9.9"/>',
+    // cappello e occhiali: in incognito
+    infiltrato: '<path d="M2.5 11.5h19"/><path d="M5.5 11.5l1.6-6a1.2 1.2 0 0 1 1.6-.8L12 6l3.3-1.3a1.2 1.2 0 0 1 1.6.8l1.6 6"/><circle cx="7.7" cy="16.3" r="2.8"/><circle cx="16.3" cy="16.3" r="2.8"/><path d="M10.5 16.3c1-.8 2-.8 3 0"/>',
+    // pecorella
+    gregge: '<path d="M6.6 17.2a3 3 0 0 1-1.7-5.4 3 3 0 0 1 3.3-4.3 3.2 3.2 0 0 1 5.6-.4 3 3 0 0 1 4 3.2 2.9 2.9 0 0 1-1 5.3 3 3 0 0 1-3.6 1.6 3 3 0 0 1-3.6.1 3 3 0 0 1-3 .1z"/><path d="M17.2 10.2c1.6-.9 3.6-.2 4 1.4.4 1.5-.7 2.9-2.3 3"/><path d="M8.5 17.6v2.6"/><path d="M14 17.6v2.6"/><path d="M19.6 11.6h.01"/>',
+    eye2: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     phones: '<rect x="3" y="5" width="8" height="15" rx="2"/><rect x="13" y="3" width="8" height="15" rx="2"/><path d="M6.3 17h1.4"/><path d="M16.3 15h1.4"/><path d="M9 2.5c1-.8 2.2-1 3-1"/>',
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/>',
@@ -454,6 +566,7 @@ function vai(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
     current = id;
     const titolo = id === 'sHub' ? 'Giochi'
+        : id[0] === 'g' && G.def ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:${G.def.colori[0]}">${ICO_PATHS[G.def.icona]}</svg>${esc(G.def.titolo)}`
         : id[0] === 'n' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#f97316">${ICO_PATHS.ncc}</svg>Nomi Cose Città`
         : `<svg class="hdr-logo" viewBox="0 0 24 24">${ICO_PATHS.cluesync}</svg>ClueSync`;
     document.getElementById('hdrTitle').innerHTML = titolo;
@@ -461,7 +574,8 @@ function vai(id) {
 }
 function indietro() {
     if (current === 'sHub') { location.href = 'index.html'; return; }
-    if (current === 'dMode' || current === 'nHome') { vai('sHub'); return; }
+    if (current === 'dMode' || current === 'nHome' || current === 'gHome') { vai('sHub'); return; }
+    if (current === 'gPlay') { gEsci(); vai('sHub'); return; }
     if (current === 'nPlay') { nEsci(); vai('sHub'); return; }
     if (current === 'dSetup' || current === 'mHome') { vai('dMode'); return; }
     if (current === 'dEnd') { vai('sHub'); return; }
@@ -1470,12 +1584,15 @@ function nRender() {
 (function () {
     const q = new URLSearchParams(location.search);
     if (!q.get('stanza')) return;
-    if (q.get('gioco') === 'ncc') nApri(); else { vai('dMode'); mApri(); }
+    const gioco = q.get('gioco');
+    if (gioco === 'ncc') nApri();
+    else if (gioco && GIOCHI[gioco]) gApri(gioco);
+    else { vai('dMode'); mApri(); }
 })();
 
 
 window.addEventListener('beforeunload', e => {
-    if (!['sHub', 'dMode', 'dSetup', 'dEnd', 'mHome', 'mPlay', 'nHome', 'nPlay'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
+    if (!['sHub', 'dMode', 'dSetup', 'dEnd', 'mHome', 'mPlay', 'nHome', 'nPlay', 'gHome', 'gPlay'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
 <script src="/sidebar.js?v=2"></script>
