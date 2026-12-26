@@ -287,6 +287,7 @@ function bbTesta(p) {
     const prova = p.stato === 'q' || p.stato === 'rivela' ? ` · ${p.ii + 1}/${p.ni}` : '';
     return `<div class="bb-testa"><span>${n} · ${m.t}${prova}</span>${io && p.scores[io] != null ? `<b>${p.scores[io]} pt</b>` : ''}</div>`;
 }
+const bbSelez = () => X.stato.sel || (X.stato.sel = {});
 const bbK = v => `k:'${v.k || ''}'`;
 
 function bbPlay(p, v, msg) {
@@ -336,7 +337,7 @@ function bbQuiz(p, v) {
     const mia = v.mia ? v.mia.s : X.stato.inviata && X.stato.inviata.k === v.k ? X.stato.inviata.s : null;
     let h = `<div class="bb-q"><div class="bb-cat">${esc(it.cat)}</div>${bbRing(p, p.T.q0)}<div class="bb-dom">${esc(it.q)}</div></div>`;
     if (p.mn === 5 && !r.gioca) h += `<div class="hint center bb-chiaro">Spareggio tra ${p.spar.ents.map(e => esc(xNomeEnt(p, e))).join(' e ')}: guarda chi vince!</div>`;
-    h += `<div class="bb-opts">${it.opts.map((o, i) => `<button class="bb-opt o${i}${mia === i ? ' sel' : ''}${X.stato.sel.q === i && mia == null ? ' prop' : ''}" ${!r.gioca || mia != null ? 'disabled' : ''} onclick="bbRispQuiz(${i})"><span>${BB_LETTERE[i]}</span>${esc(o)}</button>`).join('')}</div>`;
+    h += `<div class="bb-opts">${it.opts.map((o, i) => `<button class="bb-opt o${i}${mia === i ? ' sel' : ''}${bbSelez().q === i && mia == null ? ' prop' : ''}" ${!r.gioca || mia != null ? 'disabled' : ''} onclick="bbRispQuiz(${i})"><span>${BB_LETTERE[i]}</span>${esc(o)}</button>`).join('')}</div>`;
     if (r.gioca && r.sq && !r.cap) h += `<div class="hint center bb-chiaro">Tocca per <b>proporre</b>: conferma il capitano.</div>`;
     if (mia != null) h += `<div class="bb-ok">✔ Risposta inviata</div>`;
     return h + bbProposte(v) + bbStatoRisposte(p);
@@ -344,7 +345,7 @@ function bbQuiz(p, v) {
 async function bbRispQuiz(i) {
     if (X.pending) return;
     const p = X.pub, r = bbRuolo(p);
-    X.pending = true; X.stato.sel.q = i;
+    X.pending = true; bbSelez().q = i;
     const j = await xOp('rispondi', { s: i, k: X.v.k });
     X.pending = false;
     if (j.ok && j.esito && j.esito.inviata) { X.stato.inviata = { k: X.v.k, s: i }; xSuona('tap'); xVibra(25); xRender(); }
@@ -366,7 +367,7 @@ function bbAudio(p, v) {
     </div>`;
     if (!r.gioca) return h + `<div class="hint center bb-chiaro">${r.spettatore ? 'Guarda la sfida!' : 'Ascolta e goditi la sfida.'}</div>` + bbStatoRisposte(p);
     if (v.mia || (X.stato.inviata && X.stato.inviata.k === v.k)) return h + `<div class="bb-ok">✔ Risposta inviata${it.var === 'indizio' ? ` al ${v.liv || 1}° estratto` : ''}</div>` + bbProposte(v) + bbStatoRisposte(p);
-    const sel = X.stato.sel;
+    const sel = bbSelez();
     if (it.var === 'scritta') {
         h += `<div class="bb-form">${it.chiedi !== 'artista' ? `<input class="inp" data-keep="bbT" id="bbT" maxlength="60" placeholder="Titolo del brano" autocomplete="off">` : ''}
             ${it.chiedi !== 'titolo' ? `<input class="inp" data-keep="bbA" id="bbA" maxlength="60" placeholder="Artista" autocomplete="off">` : ''}
@@ -380,7 +381,7 @@ function bbAudio(p, v) {
     return h + bbProposte(v) + bbStatoRisposte(p);
 }
 function bbSel(k, i) {
-    X.stato.sel[k] = i;
+    bbSelez()[k] = i;
     const it = X.pub.item;
     if (!(it.optsT && it.optsA)) { bbRispAudio(); return; }
     xRender();
@@ -406,7 +407,7 @@ async function bbRispAudio() {
         if (it.chiedi !== 'artista' && !String(t || '').trim()) { X.msg = 'Scrivi il titolo'; xRender(); return; }
         if (it.chiedi !== 'titolo' && !String(a || '').trim()) { X.msg = 'Scrivi l\'artista'; xRender(); return; }
         dati = { t: t || '', a: a || '' };
-    } else dati = { t: X.stato.sel.t != null ? X.stato.sel.t : null, a: X.stato.sel.a != null ? X.stato.sel.a : null };
+    } else { const sel = bbSelez(); dati = { t: sel.t != null ? sel.t : null, a: sel.a != null ? sel.a : null }; }
     X.pending = true;
     const j = await xOp('rispondi', Object.assign({ k: X.v.k }, dati));
     X.pending = false;
