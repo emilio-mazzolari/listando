@@ -20,20 +20,22 @@ xRegistra({
         <li>Plurali, accenti e maiuscole non contano. Le risposte troppo generiche non valgono.</li>
         <li><b>A squadre</b>: i compagni suggeriscono in privato, il capitano invia la risposta.</li>
         <li><b>Maestro degli Enigmi</b>: a turno un giocatore inventa l'enigma. Prende un bonus se lo indovinano alcuni, ma non tutti.</li>
+        <li><b>Contro l'app</b>: giochi da solo contro un avversario virtuale. Puoi sceglierne la bravura.</li>
         <li><b>Sfida lampo</b>: risolvi più enigmi che puoi nel tempo a disposizione. Ogni errore ti blocca per 3 secondi.</li></ul>`,
     modi: {
+        solo: { t: 'Contro l\'app', ico: '🤖', d: 'Giochi da solo contro un avversario virtuale.' },
         tutti: { t: 'Tutti contro tutti', ico: '🧩', d: 'Stesse tre parole per tutti, ognuno risponde dal suo telefono.' },
         squadre: { t: 'A squadre', ico: '🤝', d: 'Ci si consulta in squadra, il capitano conferma la risposta.' },
         maestro: { t: 'Maestro degli Enigmi', ico: '🎩', d: 'A turno un giocatore inventa l\'enigma per gli altri.' },
         lampo: { t: 'Sfida lampo', ico: '⚡', d: 'Più enigmi possibili nel tempo: risposta giusta, subito il prossimo.' }
     },
-    cfgDefault: { modo: 'tutti', diff: 'misti', cats: [], round: 8, tempo: 30, indizi: 'auto', bonus: 50, squadre: 2, lampo: 60, maxPl: 12, giro: true },
+    cfgDefault: { forza: 'normale', modo: 'tutti', diff: 'misti', cats: [], round: 8, tempo: 30, indizi: 'auto', bonus: 50, squadre: 2, lampo: 60, maxPl: 12, giro: true },
     usaSquadre: c => c.modo === 'squadre',
     conVoce: false,
     cfgHtml(c, p) {
         const cats = Object.entries(COLL_CAT).filter(([k]) => !['stanza', 'giocatori'].includes(k));
         const sel = c.cats || [];
-        return xChips('Difficoltà', 'diff', [['misti', 'Mista'], ['facile', 'Facile'], ['medio', 'Media'], ['difficile', 'Difficile'], ['esperto', 'Esperto']], c.diff) +
+        return (c.modo === 'solo' ? xChips('Bravura dell\'app', 'forza', [['facile', '😴 Distratta'], ['normale', '🙂 Normale'], ['forte', '🧠 Geniale']], c.forza) : '') + xChips('Difficoltà', 'diff', [['misti', 'Mista'], ['facile', 'Facile'], ['medio', 'Media'], ['difficile', 'Difficile'], ['esperto', 'Esperto']], c.diff) +
             `<div class="k-set col"><span>Categorie</span><div class="chips-wrap">
                 <button class="chip-cat${!sel.length ? ' on' : ''}" onclick="xCfg('cats',[])">Tutte</button>
                 ${cats.map(([k, t]) => `<button class="chip-cat${sel.includes(k) ? ' on' : ''}" onclick='collCat(${JSON.stringify(k)})'>${t}</button>`).join('')}</div></div>` +
@@ -58,7 +60,7 @@ xRegistra({
         return c.modo === 'lampo' ? `${c.lampo} secondi a sfida · ${c.round} sfide · ${d}`
             : `${c.modo === 'maestro' && c.giro ? 'un enigma a testa' : c.round + ' enigmi'} · ${c.tempo} s ciascuno · indizi ${c.indizi === 'auto' ? 'automatici' : 'su richiesta'} · ${d}${(c.cats || []).length ? ' · ' + c.cats.map(k => COLL_CAT[k]).join(', ') : ''}`;
     },
-    async dopoCreazione() {},
+    async dopoCreazione() { if (X.pub && X.pub.cfg.modo === 'solo') { await xOp('ready', { v: true }); await xOp('start'); } },
     onApplica(prima, p, v) {
         if (!prima) return;
         if (p.phase === 'play' && prima.phase !== 'play') { X.stato.risp = ''; X.stato.hintVisti = 0; }

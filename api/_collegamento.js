@@ -23,10 +23,10 @@ function corretta(enigma, risposta) {
 }
 
 function pulisciCfg(c, vecchia) {
-    const v = Object.assign({ modo: 'tutti', diff: 'misti', cats: [], round: 8, tempo: 30, indizi: 'auto', bonus: 50, squadre: 2, lampo: 60, maxPl: 12, giro: true }, vecchia || {}, c || {});
+    const v = Object.assign({ modo: 'tutti', diff: 'misti', cats: [], round: 8, tempo: 30, indizi: 'auto', bonus: 50, squadre: 2, lampo: 60, maxPl: 12, giro: true, forza: 'normale' }, vecchia || {}, c || {});
     const num = (x, a, b, d) => { x = parseInt(x, 10); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
     return {
-        modo: ['tutti', 'squadre', 'maestro', 'lampo'].includes(v.modo) ? v.modo : 'tutti',
+        modo: ['solo', 'tutti', 'squadre', 'maestro', 'lampo'].includes(v.modo) ? v.modo : 'tutti',
         diff: ['facile', 'medio', 'difficile', 'esperto', 'misti'].includes(v.diff) ? v.diff : 'misti',
         cats: Array.isArray(v.cats) ? v.cats.filter(x => typeof x === 'string').slice(0, 14) : [],
         round: num(v.round, 1, 20, 8),
@@ -36,12 +36,13 @@ function pulisciCfg(c, vecchia) {
         squadre: num(v.squadre, 2, 4, 2),
         lampo: [30, 60, 90, 120].includes(+v.lampo) ? +v.lampo : 60,
         maxPl: num(v.maxPl, 2, 12, 12),
-        giro: !!v.giro
+        giro: !!v.giro,
+        forza: ['facile', 'normale', 'forte'].includes(v.forza) ? v.forza : 'normale'
     };
 }
 
 const entitaDi = (pub, id) => pub.cfg.modo === 'squadre' ? (squadraDi(pub, id) >= 0 ? 't' + squadraDi(pub, id) : null) : id;
-const nomeEnt = (pub, e) => e[0] === 't' && pub.cfg.modo === 'squadre' ? 'Squadra ' + pub.teams[+e.slice(1)].name : nome(pub, e);
+const nomeEnt = (pub, e) => e === 'app' ? "🤖 L'App" : e[0] === 't' && pub.cfg.modo === 'squadre' ? 'Squadra ' + pub.teams[+e.slice(1)].name : nome(pub, e);
 // gli indizi automatici compaiono a 8, 16 e 24 secondi su 30 (in proporzione se la manche è più lunga)
 function indiziAuto(pub, now) {
     if (pub.cfg.indizi !== 'auto' || !pub.T.start) return 0;
@@ -66,7 +67,8 @@ function scegliEnigma(pub, priv) {
 
 function partecipanti(pub) {
     if (pub.cfg.modo === 'squadre') return pub.teams.map((t, i) => t.members.length ? 't' + i : null).filter(Boolean);
-    return pub.players.map(p => p.id).filter(id => !(pub.cfg.modo === 'maestro' && id === pub.creatore));
+    const ids = pub.players.map(p => p.id).filter(id => !(pub.cfg.modo === 'maestro' && id === pub.creatore));
+    return pub.cfg.modo === 'solo' ? ids.concat(['app']) : ids;
 }
 
 function iniziaManche(pub, priv, now) {
@@ -100,6 +102,29 @@ function avviaEnigma(pub, priv, enigma, now) {
     for (const e of partecipanti(pub)) { priv.stato[e] = { req: 0, wrong: 0, last: 0, tent: [], sugg: [] }; pub.prog[e] = { solved: false }; }
     pub.phase = 'play';
     pub.T = { start: now + 3000, end: now + 3000 + pub.cfg.tempo * 1000 };
+    if (pub.cfg.modo === 'solo') pianificaApp(pub, priv, enigma);
+}
+
+// l'avversario virtuale: indovina più spesso gli enigmi facili, e più in fretta se è forte
+const APP_PROB = { f: .85, m: .7, d: .5, e: .35 };
+const APP_FORZA = { facile: { k: .7, da: .55, a: .95 }, normale: { k: 1, da: .35, a: .85 }, forte: { k: 1.25, da: .2, a: .65 } };
+function pianificaApp(pub, priv, enigma) {
+    const f = APP_FORZA[pub.cfg.forza] || APP_FORZA.normale;
+    const ok = Math.random() < Math.min(.95, (APP_PROB[enigma.diff] || .6) * f.k);
+    priv.T = priv.T || {};
+    priv.T.app = ok ? pub.T.start + Math.round((f.da + Math.random() * (f.a - f.da)) * pub.cfg.tempo * 1000) : null;
+    priv.appWrong = Math.random() < .3 ? 1 : 0;
+}
+function mossaApp(pub, priv, now) {
+    const s = priv.stato && priv.stato.app;
+    if (!s || s.ok || !priv.T || !priv.T.app || now < priv.T.app) return false;
+    const h = Math.min(priv.enigma.hints.length, indiziAuto(pub, priv.T.app));
+    const vel = Math.round(20 * Math.max(0, pub.T.end - priv.T.app) / (pub.cfg.tempo * 1000));
+    s.ok = true; s.t = priv.T.app - pub.T.start; s.hints = h; s.wrong = priv.appWrong || 0;
+    s.pts = Math.max(0, (BASE[h] ?? 25) + vel - 5 * s.wrong);
+    pub.prog.app.solved = true;
+    priv.T.app = null;
+    return true;
 }
 
 function chiudiManche(pub, priv, now) {
@@ -140,7 +165,7 @@ const def = {
     id: 'collegamento',
     pulisciCfg,
     usaSquadre: c => c.modo === 'squadre',
-    minGiocatori: c => 2,
+    minGiocatori: c => c.modo === 'solo' ? 1 : 2,
     pausabile: pub => ['play', 'lampo', 'crea'].includes(pub.phase),
     azzera(pub, priv) { priv.usati = []; priv.extra = priv.extra || []; pub.last = null; pub.prog = null; pub.enigma = null; pub.finale = null; },
     inizia(pub, priv, now) {
@@ -149,8 +174,10 @@ const def = {
     },
     tick(pub, priv, now) {
         if (pub.phase === 'play' || pub.phase === 'lampo') {
+            const mossa = pub.phase === 'play' && mossaApp(pub, priv, Math.min(now, pub.T.end));
             const finiti = pub.phase === 'play' && Object.values(pub.prog).every(p => p.solved);
             if (now >= pub.T.end || finiti) { chiudiManche(pub, priv, now); return true; }
+            if (mossa) return true;
         }
         if (pub.phase === 'reveal' && now >= pub.T.next) { pub.round++; iniziaManche(pub, priv, now); return true; }
         return false;
@@ -218,6 +245,8 @@ const def = {
                     s.pts = Math.max(0, (BASE[h] ?? 25) + vel - 5 * s.wrong);
                     s.tent.push(testo);
                     pub.prog[e].solved = true;
+                    // da soli non si aspetta: l'app completa subito la mossa che aveva in programma
+                    if (pub.cfg.modo === 'solo' && priv.T && priv.T.app && Object.entries(pub.prog).every(([k, p]) => k === 'app' || p.solved)) mossaApp(pub, priv, priv.T.app);
                     if (Object.values(pub.prog).every(p => p.solved)) chiudiManche(pub, priv, now);
                     return { esito: { ok: true, pts: s.pts, hints: h, vel } };
                 }

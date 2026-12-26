@@ -240,6 +240,7 @@ function xRender() {
     aggiornaPausa();
 }
 function xNomeEnt(p, e) {
+    if (e === 'app') return "🤖 L'App";
     if (e && e[0] === 't' && p.teams && /^t\d$/.test(e)) return 'Squadra ' + p.teams[+e.slice(1)].name;
     const g = p.players.find(x => x.id === e);
     return g ? g.name : '?';
