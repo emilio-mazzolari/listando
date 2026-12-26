@@ -456,14 +456,6 @@
                 <div class="gc-meta" style="color:#0f766e">DA SOLO O IN GRUPPO · 4 MODALITÀ · 1–12 GIOCATORI</div>
             </div>
         </button>
-        <button class="game-card" onclick="xApri('collegamento')" style="border-color:#7c3aed;box-shadow:0 6px 20px rgba(124,58,237,.14)">
-            <div class="gc-ico" data-ico="collegamento" style="background:linear-gradient(135deg,#7c3aed,#f59e0b)"></div>
-            <div>
-                <div class="gc-title">Il Collegamento Segreto</div>
-                <div class="gc-desc">Tre parole apparentemente scollegate: scopri cosa le unisce prima degli altri e con meno indizi.</div>
-                <div class="gc-meta" style="color:#6d28d9">4 MODALITÀ · OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
-            </div>
-        </button>
         <button class="game-card" onclick="gApri('gregge')" style="border-color:#22c55e;box-shadow:0 6px 20px rgba(34,197,94,.14)">
             <div class="gc-ico" data-ico="gregge" style="background:linear-gradient(135deg,#22c55e,#65a30d)"></div>
             <div>
@@ -494,6 +486,14 @@
                 <div class="gc-title">Sintonia</div>
                 <div class="gc-desc">Un indizio per centrare un punto nascosto tra due estremi: siete sulla stessa lunghezza d'onda?</div>
                 <div class="gc-meta" style="color:#0891b2">OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
+            </div>
+        </button>
+        <button class="game-card" onclick="xApri('collegamento')" style="border-color:#7c3aed;box-shadow:0 6px 20px rgba(124,58,237,.14)">
+            <div class="gc-ico" data-ico="collegamento" style="background:linear-gradient(135deg,#7c3aed,#f59e0b)"></div>
+            <div>
+                <div class="gc-title">The Link</div>
+                <div class="gc-desc">Tre parole apparentemente scollegate: scopri cosa le unisce prima degli altri e con meno indizi.</div>
+                <div class="gc-meta" style="color:#6d28d9">4 MODALITÀ · OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
             </div>
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
@@ -575,8 +575,6 @@
         <div class="box">
             <div class="lbl">Il tuo nome</div>
             <input class="inp" id="xName" maxlength="16" placeholder="Come ti chiami?" autocomplete="off">
-            <div class="lbl" style="margin-top:14px">Il tuo avatar</div>
-            <div class="k-avs" id="xAvatars"></div>
         </div>
         <div class="box" id="xResume" style="display:none"></div>
         <div class="box"><div class="lbl">Crea una partita</div><div id="xModi"></div>
@@ -800,8 +798,8 @@
 <script src="/giochi-parole.js?v=1"></script>
 <script src="/giochi-multi.js?v=8"></script>
 <script src="/giochi-cassaforte.js?v=3"></script>
-<script src="/giochi-srv.js?v=1"></script>
-<script src="/giochi-collegamento.js?v=1"></script>
+<script src="/giochi-srv.js?v=2"></script>
+<script src="/giochi-collegamento.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════

@@ -11,7 +11,7 @@ const COLL_ICO = ['🧩', '🔗', '🗝️'];
 function collEnigmiSalvati() { try { return JSON.parse(localStorage.getItem('coll_miei') || '[]'); } catch (e) { return []; } }
 
 xRegistra({
-    id: 'collegamento', titolo: 'Il Collegamento Segreto', icona: 'collegamento', colori: ['#7c3aed', '#f59e0b'],
+    id: 'collegamento', titolo: 'The Link', icona: 'collegamento', colori: ['#7c3aed', '#f59e0b'],
     intro: 'Tre parole apparentemente scollegate. Qual è il legame segreto? Chi lo trova prima e con meno indizi vince.',
     regole: `<ul class="rules">
         <li>Tutti vedono le stesse <b>tre parole</b> nello stesso momento. Scrivi sul tuo telefono <b>cosa le collega</b>.</li>
@@ -121,7 +121,7 @@ function collTesta(p) {
     return xTesta(p, `${p.cfg.modo === 'lampo' ? 'Sfida' : 'Enigma'} ${p.round}/${tot}`);
 }
 function collParole(words, piccole) {
-    return `<div class="coll-words${piccole ? ' small' : ''}">${words.map((w, i) => `<div class="coll-w" style="animation-delay:${i * .12}s"><span>${COLL_ICO[i]}</span>${esc(w.toUpperCase())}</div>`).join('<div class="coll-plus">+</div>')}</div>`;
+    return `<div class="coll-words${piccole ? ' small' : ''}">${words.map((w, i) => `<div class="coll-w" style="animation-delay:${i * .12}s">${esc(w.toUpperCase())}</div>`).join('<div class="coll-plus">+</div>')}</div>`;
 }
 function collStato(p) {
     if (!p.prog) return '';

@@ -64,7 +64,7 @@ function xApri(id) {
     vai('xHome');
 }
 function xRenderHome() {
-    document.getElementById('xAvatars').innerHTML = XAVATAR.map(a => `<button class="k-av${a === X.avatar ? ' on' : ''}" aria-label="Avatar ${a}" onclick="X.avatar='${a}';localStorage.setItem('giochi_avatar','${a}');xRenderHome()">${a}</button>`).join('');
+    if (document.getElementById('xAvatars')) document.getElementById('xAvatars').innerHTML = XAVATAR.map(a => `<button class="k-av${a === X.avatar ? ' on' : ''}" aria-label="Avatar ${a}" onclick="X.avatar='${a}';localStorage.setItem('giochi_avatar','${a}');xRenderHome()">${a}</button>`).join('');
     document.getElementById('xModi').innerHTML = Object.entries(X.def.modi).map(([k, m]) => `<button class="k-modo${X.cfg.modo === k ? ' on' : ''}" onclick="X.cfg.modo='${k}';xRenderHome()"><span class="km-ico">${m.ico}</span><span><b>${m.t}</b><small>${m.d}</small></span></button>`).join('');
 }
 function xErr(t) { document.getElementById('xErr').textContent = t; }
@@ -242,7 +242,7 @@ function xRender() {
 function xNomeEnt(p, e) {
     if (e && e[0] === 't' && p.teams && /^t\d$/.test(e)) return 'Squadra ' + p.teams[+e.slice(1)].name;
     const g = p.players.find(x => x.id === e);
-    return g ? g.avatar + ' ' + g.name : '?';
+    return g ? g.name : '?';
 }
 function xMiaEnt(p) {
     if (p.teams && X.def.usaSquadre && X.def.usaSquadre(p.cfg)) { const t = p.teams.findIndex(x => x.members.includes(X.me)); return t < 0 ? null : 't' + t; }
@@ -278,7 +278,6 @@ function xHtmlLobby(p, msg) {
     const pronti = p.players.filter(x => x.ready).length;
     const squadre = X.def.usaSquadre && X.def.usaSquadre(p.cfg) && p.teams;
     const riga = g => `<div class="k-pl">
-            <span class="k-pl-av">${g.avatar}</span>
             <span class="k-pl-n"><b>${esc(g.name)}</b>${g.id === p.hostId ? '<small>host</small>' : ''}${squadre && p.teams.some(t => t.cap === g.id) ? '<small class="cap">capitano</small>' : ''}</span>
             <span class="k-on${X.present[g.id] ? ' si' : ''}" title="${X.present[g.id] ? 'Connesso' : 'Non connesso'}" aria-label="${X.present[g.id] ? 'Connesso' : 'Non connesso'}"></span>
             <span class="k-ready${g.ready ? ' si' : ''}">${g.ready ? '✔ Pronto' : 'Non pronto'}</span>
