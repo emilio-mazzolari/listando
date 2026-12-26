@@ -1,5 +1,5 @@
-const CACHE_NAME = "lista-spesa-cache-v324";
-const API_CACHE  = "lista-spesa-api-v324";
+const CACHE_NAME = "lista-spesa-cache-v325";
+const API_CACHE  = "lista-spesa-api-v325";
 
 const FILES = [
   "/manifest.json",
@@ -37,6 +37,7 @@ const FILES = [
   "/giochi-mondi-arte.js",
   "/giochi-mondi.js",
   "/giochi-tombola.js",
+  "/giochi-beat.js",
   "/trova.js",
   "/risparmi.html",
   "/spesa.html",

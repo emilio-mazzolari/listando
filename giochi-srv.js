@@ -4,6 +4,12 @@
 const XGIOCHI = {};
 const XAVATAR = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐯', '🐨', '🐵', '🐧', '🦉', '🐢', '🐝', '🦖', '🐳', '🦩'];
 const XSQ_COL = ['#f97316', '#6366f1', '#64748b', '#a16207'];
+const XSQ_SCELTE = ['#f97316', '#6366f1', '#e11d48', '#0d9488', '#eab308', '#7c3aed', '#16a34a', '#0ea5e9'];
+function xNomeSquadra(ti) {
+    const t = X.pub.teams[ti]; if (!t) return;
+    const n = prompt('Nome della squadra', t.name);
+    if (n && n.trim() && n.trim() !== t.name) xOp('tnome', { team: ti, name: n.trim() });
+}
 const X = {
     def: null, code: '', me: '', key: '', avatar: '', pub: null, v: {}, rev: 0, off: 0, ch: null, chT: null, chTKey: null,
     present: {}, poll: null, timer: null, msg: '', pending: false, cfg: null, stato: {}
@@ -49,7 +55,7 @@ function xApri(id) {
     X.def = def; X.me = mId(); X.key = kChiave();
     X.cfg = Object.assign({}, def.cfgDefault, JSON.parse(localStorage.getItem('cfg_' + id) || '{}'));
     X.avatar = localStorage.getItem('giochi_avatar') || XAVATAR[Math.floor(Math.random() * XAVATAR.length)];
-    document.querySelectorAll('.xtheme').forEach(el => { el.style.setProperty('--g1', def.colori[0]); el.style.setProperty('--g2', def.colori[1]); });
+    document.querySelectorAll('.xtheme').forEach(el => { el.style.setProperty('--g1', def.colori[0]); el.style.setProperty('--g2', def.colori[1]); el.dataset.gioco = def.id; });
     document.getElementById('xIntro').innerHTML = `<div class="ico-big" style="background:linear-gradient(135deg,${def.colori[0]},${def.colori[1]})">${ICO[def.icona]}</div><div class="who" style="font-size:24px">${def.titolo}</div><div class="hint">${def.intro}</div>`;
     document.getElementById('xRules').innerHTML = def.regole;
     document.getElementById('xName').value = localStorage.getItem('giochi_nome') || '';
@@ -286,8 +292,11 @@ function xHtmlLobby(p, msg) {
         </div>`;
     let giocatori;
     if (squadre) {
-        giocatori = p.teams.map((t, ti) => `<div class="k-team" style="--tc:${XSQ_COL[ti]}"><div class="k-team-h">Squadra ${t.name} <span>${t.members.length}</span></div>
-            ${t.members.map(id => p.players.find(x => x.id === id)).filter(Boolean).map(g => riga(g) + (host ? `<div class="k-team-sw">${p.teams.map((u, ui) => ui === ti ? '' : `<button onclick="xOp('team',{who:'${g.id}',team:${ui}})">→ ${u.name}</button>`).join('')}${t.cap !== g.id ? `<button onclick="xOp('cap',{who:'${g.id}'})">Rendi capitano</button>` : ''}</div>` : '')).join('') || '<div class="hint" style="padding:6px 0">Nessuno</div>'}</div>`).join('') +
+        const conduttore = p.cfg.hostFuori ? p.players.find(x => x.id === p.hostId) : null;
+        giocatori = (conduttore ? `<div class="k-team" style="--tc:#64748b"><div class="k-team-h">🎤 Conduttore</div>${riga(conduttore)}</div>` : '') +
+            p.teams.map((t, ti) => `<div class="k-team" style="--tc:${t.color || XSQ_COL[ti]}"><div class="k-team-h">Squadra ${esc(t.name)} <span>${t.members.length}</span>${host || t.cap === X.me ? `<button class="k-tn" aria-label="Cambia nome e colore della squadra" onclick="xNomeSquadra(${ti})">✏️</button>` : ''}</div>
+            ${host || t.cap === X.me ? `<div class="k-tcol">${XSQ_SCELTE.map(c => `<button aria-label="Colore ${c}" class="${(t.color || XSQ_COL[ti]) === c ? 'on' : ''}" style="background:${c}" onclick="xOp('tnome',{team:${ti},color:'${c}'})"></button>`).join('')}</div>` : ''}
+            ${t.members.map(id => p.players.find(x => x.id === id)).filter(Boolean).map(g => riga(g) + (host ? `<div class="k-team-sw">${p.teams.map((u, ui) => ui === ti ? '' : `<button onclick="xOp('team',{who:'${g.id}',team:${ui}})">→ ${esc(u.name)}</button>`).join('')}${t.cap !== g.id ? `<button onclick="xOp('cap',{who:'${g.id}'})">Rendi capitano</button>` : ''}</div>` : '')).join('') || '<div class="hint" style="padding:6px 0">Nessuno</div>'}</div>`).join('') +
             (host ? `<button class="chip-cat" style="margin-top:6px" onclick="xOp('shuffle')">🎲 Squadre casuali</button>` : '');
     } else giocatori = p.players.map(riga).join('');
     const m = X.def.modi[p.cfg.modo];

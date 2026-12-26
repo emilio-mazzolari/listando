@@ -16,16 +16,18 @@ const squadraDi = (pub, id) => pub.teams ? pub.teams.findIndex(t => t.members.in
 
 function bilanciaSquadre(pub, n) {
     const vecchie = pub.teams || [];
-    pub.teams = Array.from({ length: n }, (_, i) => ({ name: SQUADRE[i], members: (vecchie[i] ? vecchie[i].members : []).filter(id => pub.players.some(p => p.id === id)), cap: vecchie[i] ? vecchie[i].cap : null }));
+    // con cfg.hostFuori chi crea la stanza conduce e non sta in nessuna squadra
+    const fuori = id => !!(pub.cfg && pub.cfg.hostFuori && id === pub.hostId);
+    pub.teams = Array.from({ length: n }, (_, i) => ({ name: vecchie[i] && vecchie[i].name ? vecchie[i].name : SQUADRE[i], color: vecchie[i] ? vecchie[i].color : undefined, members: (vecchie[i] ? vecchie[i].members : []).filter(id => pub.players.some(p => p.id === id) && !fuori(id)), cap: vecchie[i] ? vecchie[i].cap : null }));
     for (const p of pub.players) {
-        if (pub.teams.some(t => t.members.includes(p.id))) continue;
+        if (fuori(p.id) || pub.teams.some(t => t.members.includes(p.id))) continue;
         pub.teams.reduce((a, b) => b.members.length < a.members.length ? b : a).members.push(p.id);
     }
     for (const t of pub.teams) if (!t.members.includes(t.cap)) t.cap = t.members[0] || null;
 }
 function mescolaSquadre(pub) {
-    const ids = mescola(pub.players.map(p => p.id));
-    pub.teams = pub.teams.map(t => ({ name: t.name, members: [], cap: null }));
+    const ids = mescola(pub.players.map(p => p.id).filter(id => !(pub.cfg && pub.cfg.hostFuori && id === pub.hostId)));
+    pub.teams = pub.teams.map(t => ({ name: t.name, color: t.color, members: [], cap: null }));
     ids.forEach((id, i) => pub.teams[i % pub.teams.length].members.push(id));
     for (const t of pub.teams) t.cap = t.members[0] || null;
 }
@@ -54,6 +56,7 @@ function applicaComune(def, pub, priv, b, now) {
             if (!host || pub.phase !== 'lobby' || !squadre()) return no('Non consentito', 403);
             const t = parseInt(b.team, 10);
             if (!pub.players.some(p => p.id === b.who) || !(t >= 0 && t < pub.teams.length)) return no('Dati non validi');
+            if (pub.cfg.hostFuori && b.who === pub.hostId) return no('Chi conduce non sta in una squadra');
             for (const s of pub.teams) s.members = s.members.filter(x => x !== b.who);
             pub.teams[t].members.push(b.who);
             for (const s of pub.teams) if (!s.members.includes(s.cap)) s.cap = s.members[0] || null;
@@ -64,6 +67,23 @@ function applicaComune(def, pub, priv, b, now) {
             const t = squadraDi(pub, b.who);
             if (t < 0) return no('Dati non validi');
             pub.teams[t].cap = b.who;
+            return {};
+        }
+        case 'tnome': {
+            // nome e colore della squadra: li sceglie il capitano o l'amministratore
+            const t = parseInt(b.team, 10);
+            if (pub.phase !== 'lobby' || !squadre() || !(t >= 0 && t < pub.teams.length)) return no('Non consentito', 403);
+            if (!host && pub.teams[t].cap !== id) return no('Lo sceglie il capitano', 403);
+            if (b.name != null) {
+                const n = String(b.name).replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18);
+                if (!n) return no('Scrivi un nome');
+                if (pub.teams.some((x, i) => i !== t && x.name.toLowerCase() === n.toLowerCase())) return no('Nome già usato da un\'altra squadra');
+                pub.teams[t].name = n;
+            }
+            if (b.color != null) {
+                if (!/^#[0-9a-f]{6}$/i.test(b.color)) return no('Colore non valido');
+                pub.teams[t].color = b.color;
+            }
             return {};
         }
         case 'shuffle':

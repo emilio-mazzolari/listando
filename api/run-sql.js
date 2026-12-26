@@ -5,7 +5,7 @@ const PROJECT_REF  = 'eejdpophfxsrqdvsucye';
 
 const CASSAFORTE = require('./_cassaforte');
 const SRV = require('./_srvgiochi');
-const GIOCHI_SRV = { collegamento: () => require('./_collegamento').def, memory: () => require('./_memory').def, mondi: () => require('./_mondi').def, tombola: () => require('./_tombola').def };
+const GIOCHI_SRV = { collegamento: () => require('./_collegamento').def, memory: () => require('./_memory').def, mondi: () => require('./_mondi').def, tombola: () => require('./_tombola').def, beat: () => require('./_beat').def };
 
 const STATEMENTS = [
     CASSAFORTE.SQL,
@@ -959,6 +959,12 @@ module.exports = async function handler(req, res) {
         if (!g) return res.status(404).json({ ok: false, error: 'Gioco sconosciuto' });
         if (!process.env.SUPABASE_SERVICE_KEY) return res.status(500).json({ ok: false, error: 'Configurazione mancante' });
         return SRV.handle(req, res, createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY), g());
+    }
+    if (req.query?.action === 'beat-repertorio') {
+        // Beat Battle: il repertorio dei brani originali, da ascoltare per allenarsi
+        const B = require('./_beat-dati');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.json({ ok: true, generi: B.GENERI, brani: B.BRANI.map(b => ({ titolo: b.titolo, artista: b.artista, genere: b.genere, dec: b.dec, provenienza: b.provenienza, musica: B.musica(b.id) })) });
     }
     if (req.query?.action === 'cassaforte') {
         if (!process.env.SUPABASE_SERVICE_KEY) return res.status(500).json({ ok: false, error: 'Configurazione mancante' });
