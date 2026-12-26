@@ -1,4 +1,4 @@
-// Mondi Segreti: un narratore descrive una carta, gli altri provano a confonderlo con le loro.
+// Mondi Immaginari: un narratore descrive una carta, gli altri provano a confonderlo con le loro.
 // Le mani, la carta del narratore e i voti restano sul server fino alla rivelazione.
 const { CARTE } = require('../giochi-mondi-carte.js');
 const { mescola, nome, squadraDi } = require('./_srvgiochi');

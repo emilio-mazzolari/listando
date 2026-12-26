@@ -8,7 +8,7 @@ function mgCarta(id, opz) {
 function mgNomeCarta(id) { const c = MONDI_CARTE.CARTE.find(x => x.id === id); return c ? c.nome : ''; }
 
 xRegistra({
-    id: 'mondi', titolo: 'Mondi Segreti', icona: 'mondi', colori: ['#6d28d9', '#db2777'],
+    id: 'mondi', titolo: 'Mondi Immaginari', icona: 'mondi', colori: ['#6d28d9', '#db2777'],
     intro: 'Un narratore descrive una carta con un indizio. Gli altri giocano la loro carta più simile per confondere. Trovate quella giusta!',
     regole: `<ul class="rules">
         <li>A turno un giocatore fa il <b>narratore</b>: sceglie una carta dalla sua mano e dà un indizio (una parola, una frase, un titolo, un suono…).</li>

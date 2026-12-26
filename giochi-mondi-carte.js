@@ -1,4 +1,4 @@
-// Mondi Segreti: catalogo delle carte illustrate, usato sia dal server (temi per l'allenamento)
+// Mondi Immaginari: catalogo delle carte illustrate, usato sia dal server (temi per l'allenamento)
 // sia dall'app (per disegnarle). Ogni carta è una scena originale: ambiente + protagonista + dettaglio.
 (function (root) {
     const SCENE = {
@@ -48,7 +48,7 @@
 
     // generatore deterministico: le carte sono sempre le stesse su server e telefoni
     let seme = 20261226;
-    const r = n => { seme = (seme * 1103515245 + 12345) % 2147483648; return seme % n; };
+    const r = n => { seme = (seme * 1103515245 + 12345) % 2147483648; return Math.floor(seme / 65536) % n; };
     const kS = Object.keys(SCENE), kG = Object.keys(SOGG), kA = Object.keys(ACC), kE = Object.keys(EXTRA), kD = Object.keys(GRANDE);
     const CARTE = [];
     const visti = new Set();
@@ -60,14 +60,15 @@
         if (visti.has(scena + sog)) continue;
         visti.add(scena + sog);
         const acc = r(3) === 0 ? 'nessuno' : kA[1 + r(kA.length - 1)];
-        const extra = r(4) === 0 ? 'nessuno' : kE[1 + r(kE.length - 1)];
+        const amico = r(3) === 0 ? kG[r(kG.length)] : null;
+        const extra = kE[1 + r(kE.length - 1)];
         const dim = kD[r(6) === 0 ? 0 : r(5) === 0 ? 2 : 1];
         const col = COLORI[r(COLORI.length)];
         const n = String(CARTE.length + 1).padStart(3, '0');
         const g = SOGG[sog];
         const nome = [g[0], ACC[acc][0], SCENE[scena].t, EXTRA[extra][0]].filter(Boolean).join(' ');
         const tag = Array.from(new Set([].concat(SCENE[scena].tag, g[1], ACC[acc][1], EXTRA[extra][1], GRANDE[dim][1])));
-        CARTE.push({ id: 'm' + n, scena, sog, acc, extra, dim, col, nome, tag, x: 22 + r(30), flip: r(2) === 1 });
+        CARTE.push({ id: 'm' + n, scena, sog, acc, extra, dim, col, nome, tag, x: 22 + r(30), flip: r(2) === 1, amico, col2: COLORI[r(COLORI.length)], v: r(1000) });
     }
     const out = { CARTE, SCENE, SOGG, ACC, EXTRA };
     if (typeof module !== 'undefined' && module.exports) module.exports = out; else root.MONDI_CARTE = out;
