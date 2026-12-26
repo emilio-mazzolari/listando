@@ -788,7 +788,7 @@ registraGioco({
                 if (s.phase !== 'answer') return false;
                 const v = String(a.text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
                 if (!v) { ctx.rifiuta(a.from, 'Scrivi una risposta'); return false; }
-                s.answers[a.from] = v; this.forse(s); return true;
+                s.answers[a.from] = v.toLocaleUpperCase('it-IT'); this.forse(s); return true;
             }
             case 'unanswer':
                 if (s.phase !== 'answer') return false;
@@ -841,7 +841,7 @@ registraGioco({
             return domanda + (mia != null
                 ? `<div class="box center"><div class="hint">La tua risposta</div><div class="who" style="font-size:26px">${esc(mia)}</div><div class="hint">In attesa degli altri: <b>${fatti}/${r.length}</b></div><button class="link-btn" onclick="gAction('unanswer')">✏️ Cambia risposta</button></div>`
                 : `<div class="box"><div class="lbl">Cosa risponderà la maggioranza?</div>
-                    <input class="inp" id="greAns" data-keep="greans${s.round}" maxlength="40" placeholder="La tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('answer',{text:gInputVal('greAns')})">
+                    <input class="inp upper" autocapitalize="characters" id="greAns" data-keep="greans${s.round}" maxlength="40" placeholder="La tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('answer',{text:gInputVal('greAns')})">
                     <button class="big-btn" style="margin-top:10px" onclick="gAction('answer',{text:gInputVal('greAns')})">Invia</button>
                     <div class="hint center" style="margin-top:8px">Hanno risposto: ${fatti}/${r.length}</div></div>`) +
                 (ctx.isArb && fatti && fatti < r.length ? `<button class="ghost-btn" onclick="gAction('close')">Chiudi le risposte senza aspettare</button>` : '') +
