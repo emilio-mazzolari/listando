@@ -162,7 +162,7 @@ window.tgSorgente = function (s) {
     const salta = primo && primo.da <= 0.05 ? primo.a : 0;
     if (salta) audio.addEventListener('loadedmetadata', () => { if (audio.src === s.url || audio.currentSrc === s.url) audio.currentTime = salta; }, { once: true });
     tgUrlTagliato(s).then(url => {
-        if (queue[queueIdx] !== s && queue[queueIdx]?.id !== s.id) return;
+        const q = queue[queueIdx]; if (!q || (q !== s && (q.id !== s.id || tgChiave(q) !== k))) return;
         const dur = audio.duration && isFinite(audio.duration) ? audio.duration : 36000;
         const t = tgOrigToOut(tgPiano(tagli, dur), audio.currentTime || 0);
         const suonava = !audio.paused;
@@ -177,6 +177,7 @@ window.tgApplicaBuffer = function (buf, s) {
     return tagli.length ? tgAudioBuffer(tgRender(buf, tagli)) : buf;
 };
 window.tgHaTagli = s => tgLista(s).length > 0;
+window.tgLista = tgLista;
 
 // ── Editor ────────────────────────────────────────────────────────
 const E = { song: null, buf: null, peaks: null, zoom: 1, cuts: [], sel: null, cur: 0, fade: 2, sel_cut: -1, ro: false,
@@ -199,14 +200,22 @@ function build() {
     document.body.appendChild(ov);
 }
 
-window.tgApri = async function (songId) {
+window.tgApri = async function (songId, opt) {
     const s = (typeof findSong === 'function' ? findSong(songId) : null) || songs.find(x => x.id === songId);
     if (!s || !s.url) { toast('Audio non disponibile'); return; }
     if (!ov) build();
     const shared = (sharedSongs || []).find(x => x.id === songId);
     E.song = s; E.ro = !!(shared && shared._mittente && !shared._coreoMod);
-    E.cuts = tgLista(s).map(t => ({ ...t })); E.sel = null; E.cur = 0; E.sel_cut = -1; E.zoom = 1; E.buf = null; E.dirty = false;
-    document.getElementById('tgTitolo').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '');
+    E.sheet = null;
+    let iniziali = tgLista(s);
+    if (opt && opt.coreo && typeof coreoData !== 'undefined' && coreoData && coreoData.sheets && coreoData.sheets[coreoSheetIdx]) {
+        E.sheet = coreoData.sheets[coreoSheetIdx];
+        E.ro = !!coreoReadOnly;
+        if (Array.isArray(E.sheet.tagli)) iniziali = E.sheet.tagli;
+    }
+    E.cuts = iniziali.map(t => ({ ...t })); E.sel = null; E.cur = 0; E.sel_cut = -1; E.zoom = 1; E.buf = null; E.dirty = false;
+    const nomeFoglio = E.sheet ? String(E.sheet.name || '').replace(/^coreo[_\s]*/i, '').trim() || 'Coreografia' : '';
+    document.getElementById('tgTitolo').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '') + (E.sheet ? ' · coreo: ' + nomeFoglio : '');
     document.getElementById('tgBody').innerHTML = `<div class="tg-load">⏳ Carico la forma d'onda…</div>`;
     document.getElementById('tgFoot').innerHTML = '';
     ov.classList.add('open');
@@ -516,20 +525,34 @@ window.tgPlayGiunz = function (i) {
 window.tgSalva = async function () {
     if (E.ro) return;
     const btn = document.getElementById('tgSalva'); btn.disabled = true; btn.textContent = 'SALVO…';
+    const lista = E.cuts.map(c => ({ da: +c.da.toFixed(3), a: +c.a.toFixed(3), f: c.f }));
     try {
-        const r = await fetch(`/api/run-sql?action=save-tagli&id=${E.song.id}`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tagli: E.cuts.map(c => ({ da: +c.da.toFixed(3), a: +c.a.toFixed(3), f: c.f })) })
-        });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || d.ok === false) throw new Error(d.error || r.status);
-        E.song.tagli = d.tagli || null;
-        (sharedSongs || []).forEach(x => { if (x.id === E.song.id) x.tagli = E.song.tagli; });
-        E.dirty = false;
-        toast(E.cuts.length ? '✓ Tagli salvati: il brano si ascolta già tagliato' : '✓ Brano ripristinato per intero');
-        if (queue[queueIdx]?.id === E.song.id) { const was = !audio.paused; audio.src = tgSorgente(E.song); if (was) audio.play().catch(() => {}); }
-        if (typeof tgAggiornaBadge === 'function') tgAggiornaBadge();
-        tgChiudi(true);
+        if (E.sheet) {
+            // tagli della singola coreografia: salvati nel foglio insieme alla coreo
+            const prima = E.sheet.tagli;
+            E.sheet.tagli = lista;
+            const ok = await salvaCoreo();
+            if (!ok) { E.sheet.tagli = prima; throw new Error('salvataggio coreografia non riuscito'); }
+            E.dirty = false;
+            toast(lista.length ? '✓ Tagli salvati per questa coreografia' : '✓ Coreografia con brano intero');
+            if (window.tgDopoSalvaCoreo) tgDopoSalvaCoreo();
+            tgChiudi(true);
+        } else {
+            const r = await fetch(`/api/run-sql?action=save-tagli&id=${E.song.id}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tagli: lista })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || d.ok === false) throw new Error(d.error || r.status);
+            E.song.tagli = d.tagli || null;
+            (sharedSongs || []).forEach(x => { if (x.id === E.song.id) x.tagli = E.song.tagli; });
+            E.dirty = false;
+            toast(E.cuts.length ? '✓ Tagli salvati: il brano si ascolta già tagliato' : '✓ Brano ripristinato per intero');
+            const q = queue[queueIdx];
+            if (q && q.id === E.song.id && !q._coreo) { const was = !audio.paused; audio.src = tgSorgente(E.song); if (was) audio.play().catch(() => {}); }
+            if (typeof renderSongLists === 'function') renderSongLists();
+            tgChiudi(true);
+        }
     } catch (e) { toast('Errore: ' + e.message); }
     if (btn) { btn.disabled = false; btn.textContent = '💾 Salva tagli'; }
 };

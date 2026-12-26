@@ -822,7 +822,7 @@
             <div class="coreo-header-label">Coreografia</div>
             <div class="coreo-header-title" id="coreoSongTitle"></div>
         </div>
-        <button class="btn-coreo-upload" onclick="tgApri(coreoSongId)" title="Taglia una parte del brano con sfumatura">✂️ Taglia brano</button>
+        <button class="btn-coreo-upload" onclick="tgApri(coreoSongId, {coreo: true})" title="Taglia una parte del brano con sfumatura">✂️ Taglia brano</button>
         <label class="btn-coreo-upload">
             📤 Carica Excel
             <input type="file" accept=".xlsx,.xls" onchange="coreoCaricaExcel(event)" style="display:none">
@@ -1619,8 +1619,8 @@ function updateNowPlaying(s) {
     document.getElementById('expArt').classList.add('playing');
     document.getElementById('playerBar').classList.add('visible');
     const cp = document.getElementById('coreoPlayer');
-    if (cp) { cp.style.display = ''; document.getElementById('coreoPlayerTitle').textContent = title + (artist ? ' — ' + artist : ''); }
     updatePlayBtn(false);
+    aggiornaCoreoPlayer();
     renderSongLists();
 }
 
@@ -1641,7 +1641,7 @@ function updatePlayBtn(paused) {
     const art = document.getElementById('expArt');
     paused ? art.classList.remove('playing') : art.classList.add('playing');
     const cb = document.getElementById('coreoPlayBtn');
-    if (cb) cb.innerHTML = paused ? `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>` : `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+    if (cb) cb.innerHTML = (paused || !coreoInRiproduzione()) ? `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>` : `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
 }
 
 function togglePlay() {
@@ -1774,7 +1774,7 @@ audio.addEventListener('timeupdate', () => {
     document.getElementById('expTimeCur').textContent = fmtTime(audio.currentTime);
     document.getElementById('expTimeTot').textContent = fmtTime(audio.duration);
     const csf = document.getElementById('coreoSeekFill');
-    if (csf) {
+    if (csf && coreoInRiproduzione()) {
         csf.style.width = pct + '%';
         document.getElementById('coreoTimeCur').textContent = fmtTime(audio.currentTime);
         document.getElementById('coreoTimeTot').textContent = fmtTime(audio.duration);
@@ -1787,7 +1787,7 @@ function miniSeekClick(e) {
     audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
 }
 function coreoSeekClick(e) {
-    if (!audio.duration) return;
+    if (!audio.duration || !coreoInRiproduzione()) return;
     const rect = e.currentTarget.getBoundingClientRect();
     audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
 }
@@ -2796,21 +2796,7 @@ function apriCoreo(songId) {
     if (badge) badge.style.display = ro ? '' : 'none';
     _coreoSnapshot = coreoFingerprint();
     document.getElementById('coreoPanel').classList.add('open');
-    const cp = document.getElementById('coreoPlayer');
-    if (cp) {
-        cp.style.display = '';
-        const s = findSong(songId) || {};
-        document.getElementById('coreoPlayerTitle').textContent = s.titolo + (s.artista ? ' — ' + s.artista : '');
-        const ytLink = document.getElementById('coreoYtLink');
-        if (ytLink) { ytLink.href = s.youtube_url || '#'; ytLink.style.display = s.youtube_url ? '' : 'none'; }
-        updatePlayBtn(audio.paused);
-        if (audio.duration) {
-            const pct = (audio.currentTime / audio.duration) * 100;
-            document.getElementById('coreoSeekFill').style.width = pct + '%';
-            document.getElementById('coreoTimeCur').textContent = fmtTime(audio.currentTime);
-            document.getElementById('coreoTimeTot').textContent = fmtTime(audio.duration);
-        }
-    }
+    aggiornaCoreoPlayer();
 }
 
 let _coreoSnapshot = null;
@@ -2943,6 +2929,7 @@ function switchCoreoSheet(idx) {
     renderCoreoContent();
     updateCoreoBpmChip();
     updateCoreoSheetYt();
+    aggiornaCoreoPlayer();
 }
 
 const DEFAULT_COLS = [
@@ -3643,15 +3630,72 @@ async function salvaCoreo() {
     return ok;
 }
 
-function coreoTogglePlay() {
-    if (queue[queueIdx]?.id === coreoSongId) {
-        togglePlay();
+// Il player della coreografia suona sempre il brano della coreo con i tagli del foglio attivo
+function coreoTagliFoglio() {
+    const sh = coreoData?.sheets?.[coreoSheetIdx];
+    if (sh && Array.isArray(sh.tagli)) return sh.tagli;
+    const song = findSong(coreoSongId);
+    return (window.tgLista ? tgLista(song) : []) || [];
+}
+function coreoBrano() {
+    const song = findSong(coreoSongId);
+    if (!song) return null;
+    const sh = coreoData?.sheets?.[coreoSheetIdx];
+    return Object.assign({}, song, { tagli: coreoTagliFoglio(), _coreo: true, _foglio: sh ? sh.name : '' });
+}
+function coreoInRiproduzione() {
+    const q = queue[queueIdx];
+    if (!q || !coreoSongId || q.id !== coreoSongId || !q._coreo) return false;
+    return JSON.stringify(q.tagli || []) === JSON.stringify(coreoTagliFoglio());
+}
+function aggiornaCoreoPlayer() {
+    const cp = document.getElementById('coreoPlayer');
+    if (!cp || !coreoSongId) return;
+    cp.style.display = '';
+    const s = findSong(coreoSongId) || {};
+    const nT = coreoTagliFoglio().length;
+    document.getElementById('coreoPlayerTitle').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '') + (nT ? ' ✂️' : '');
+    const ytLink = document.getElementById('coreoYtLink');
+    if (ytLink) { ytLink.href = s.youtube_url || '#'; ytLink.style.display = s.youtube_url ? '' : 'none'; }
+    const attivo = coreoInRiproduzione();
+    updatePlayBtnCoreo(!attivo || audio.paused);
+    const fill = document.getElementById('coreoSeekFill');
+    if (attivo && audio.duration) {
+        fill.style.width = (audio.currentTime / audio.duration * 100) + '%';
+        document.getElementById('coreoTimeCur').textContent = fmtTime(audio.currentTime);
+        document.getElementById('coreoTimeTot').textContent = fmtTime(audio.duration);
     } else {
-        playSong(coreoSongId);
+        fill.style.width = '0%';
+        document.getElementById('coreoTimeCur').textContent = '0:00';
+        document.getElementById('coreoTimeTot').textContent = '–:––';
     }
 }
+function updatePlayBtnCoreo(paused) {
+    const cb = document.getElementById('coreoPlayBtn');
+    if (cb) cb.innerHTML = paused ? `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>` : `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+}
+function coreoAvvia() {
+    const b = coreoBrano();
+    if (!b || !b.url) { toast('Audio non disponibile'); return; }
+    origQueue = [b]; queue = [b]; queueIdx = 0;
+    loadAndPlay();
+}
+function coreoTogglePlay() {
+    if (coreoInRiproduzione()) togglePlay();
+    else coreoAvvia();
+}
+window.tgDopoSalvaCoreo = function () {
+    const q = queue[queueIdx];
+    if (q && q._coreo && q.id === coreoSongId && !coreoInRiproduzione()) {
+        const suonava = !audio.paused;
+        audio.pause();
+        if (suonava) coreoAvvia();
+    }
+    aggiornaCoreoPlayer();
+};
 
 function coreoStop() {
+    if (!coreoInRiproduzione()) { aggiornaCoreoPlayer(); return; }
     if (!audio.paused) { audio.pause(); }
     audio.currentTime = 0;
     updatePlayBtn(true);
@@ -3661,9 +3705,9 @@ function coreoStop() {
     if (cur) cur.textContent = '0:00';
 }
 function coreoGoToStart() {
+    if (!coreoInRiproduzione()) { coreoAvvia(); return; }
     audio.currentTime = 0;
-    if (audio.paused && queue[queueIdx]?.id === coreoSongId) audio.play();
-    else if (queue[queueIdx]?.id !== coreoSongId) playSong(coreoSongId);
+    if (audio.paused) audio.play();
 }
 
 function ricalcolaTempi(sheet) {
@@ -3951,7 +3995,7 @@ function condividiCoreoWA() {
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
 <script src="/sidebar.js?v=2"></script>
-<script src="/canzoni-taglio.js?v=1"></script>
+<script src="/canzoni-taglio.js?v=2"></script>
 <style>
 #_ttbox{position:fixed;background:rgba(22,22,22,0.92);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:99999;max-width:220px;white-space:normal;text-align:center;line-height:1.4;font-family:inherit;letter-spacing:.2px;box-shadow:0 2px 14px rgba(0,0,0,.35);transition:opacity .1s;display:none;opacity:0}
 </style>
