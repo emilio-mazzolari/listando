@@ -136,6 +136,121 @@ function tgWav(r) {
     return new Blob([ab], { type: 'audio/wav' });
 }
 
+// ── Pulizia audio (non distruttiva) ───────────────────────────────
+function tgPul(s) {
+    let p = s && s.pulizia;
+    if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = null; } }
+    return tgPulNorm(p);
+}
+function tgPulNorm(p) {
+    if (!p || typeof p !== 'object') return null;
+    const o = { hiss: Math.max(0, Math.min(3, Math.round(+p.hiss || 0))), rumble: !!p.rumble, norm: !!p.norm };
+    return (o.hiss || o.rumble || o.norm) ? o : null;
+}
+const PUL_HISS = [null, { a: 1.3, fl: 0.30 }, { a: 2.0, fl: 0.18 }, { a: 3.0, fl: 0.10 }];
+function fft(re, im, inv) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+        if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+        const ang = 2 * Math.PI / len * (inv ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+        for (let i = 0; i < n; i += len) {
+            let cr = 1, ci = 0;
+            for (let k = 0; k < h; k++) {
+                const a = i + k, b = a + h;
+                const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+                re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+                const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+            }
+        }
+    }
+    if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+const pausa = () => new Promise(r => setTimeout(r, 0));
+// Riduzione fruscio: sottrazione spettrale con profilo del rumore preso dai frammenti più silenziosi.
+// I due canali viaggiano insieme in una sola FFT complessa (L reale, R immaginario).
+async function tgDenoise(L, R, livello, prog) {
+    const cfg = PUL_HISS[livello]; if (!cfg) return;
+    const N = 2048, H = 1024, n = L.length, B = N / 2 + 1;
+    const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+    const nfr = Math.max(1, Math.ceil(n / H));
+    const re = new Float64Array(N), im = new Float64Array(N);
+    const carica = f => { const o = f * H - H; for (let i = 0; i < N; i++) { const j = o + i, w = win[i]; re[i] = (j >= 0 && j < n) ? L[j] * w : 0; im[i] = (j >= 0 && j < n) ? R[j] * w : 0; } };
+    const potenze = (out) => { for (let k = 0; k < B; k++) { const k2 = (N - k) % N;
+        const lr = (re[k] + re[k2]) / 2, li = (im[k] - im[k2]) / 2, rr = (im[k] + im[k2]) / 2, ri = (re[k2] - re[k]) / 2;
+        out[k] = (lr * lr + li * li + rr * rr + ri * ri) / 2; } };
+    const en = [];
+    for (let f = 0; f < nfr; f++) { let e = 0; const o = f * H; for (let i = 0; i < H && o + i < n; i += 4) e += L[o + i] * L[o + i] + R[o + i] * R[o + i]; if (e > 1e-7) en.push([e, f]); }
+    en.sort((a, b) => a[0] - b[0]);
+    const scelti = en.slice(0, Math.max(8, Math.floor(en.length * 0.08)));
+    const rum = new Float64Array(B), pw = new Float64Array(B);
+    for (const [, f] of scelti) { carica(f + 1); fft(re, im, false); potenze(pw); for (let k = 0; k < B; k++) rum[k] += pw[k]; }
+    for (let k = 0; k < B; k++) rum[k] /= scelti.length || 1;
+    const oL = new Float32Array(n), oR = new Float32Array(n), g = new Float64Array(B), gPrev = new Float64Array(B).fill(1);
+    for (let f = 0; f <= nfr; f++) {
+        carica(f); fft(re, im, false); potenze(pw);
+        for (let k = 0; k < B; k++) {
+            const x = Math.max(1e-12, pw[k]);
+            let v = Math.max(cfg.fl, 1 - cfg.a * Math.sqrt(rum[k] / x));
+            v = Math.max(v, gPrev[k] * 0.55);  // evita il "gorgoglio" sulle code
+            g[k] = v;
+        }
+        for (let k = 0; k < B; k++) { const sm = (g[Math.max(0, k - 1)] + 2 * g[k] + g[Math.min(B - 1, k + 1)]) / 4; gPrev[k] = g[k];
+            re[k] *= sm; im[k] *= sm; if (k > 0 && k < N / 2) { re[N - k] *= sm; im[N - k] *= sm; } }
+        fft(re, im, true);
+        const o = f * H - H;
+        for (let i = 0; i < N; i++) { const j = o + i; if (j >= 0 && j < n) { oL[j] += re[i] * win[i]; oR[j] += im[i] * win[i]; } }
+        if (f % 300 === 0) { if (prog) prog(f / nfr); await pausa(); }
+    }
+    L.set(oL); R.set(oR);
+}
+const _pulCache = new WeakMap();
+// Ritorna un buffer (stessa interfaccia di AudioBuffer in lettura) con la pulizia applicata
+function tgPulisci(buf, pul, prog) {
+    pul = tgPulNorm(pul);
+    if (!pul) return Promise.resolve(buf);
+    const k = JSON.stringify(pul);
+    let m = _pulCache.get(buf); if (!m) { m = new Map(); _pulCache.set(buf, m); }
+    if (m.has(k)) return m.get(k);
+    const p = (async () => {
+        const sr = buf.sampleRate, nc = buf.numberOfChannels, n = buf.length;
+        let L = new Float32Array(buf.getChannelData(0)), R = nc > 1 ? new Float32Array(buf.getChannelData(1)) : null;
+        if (pul.hiss) { const r2 = R || new Float32Array(L); await tgDenoise(L, r2, pul.hiss, prog); if (R) R = r2; }
+        if (pul.rumble || pul.norm) {
+            const off = new OfflineAudioContext(R ? 2 : 1, n, sr);
+            const b = off.createBuffer(R ? 2 : 1, n, sr); b.copyToChannel(L, 0); if (R) b.copyToChannel(R, 1);
+            const src = off.createBufferSource(); src.buffer = b; let nodo = src;
+            if (pul.rumble) { const hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70; hp.Q.value = 0.7; nodo.connect(hp); nodo = hp; }
+            if (pul.norm) { const c = off.createDynamicsCompressor(); c.threshold.value = -26; c.knee.value = 20; c.ratio.value = 3; c.attack.value = 0.01; c.release.value = 0.3; nodo.connect(c); nodo = c; }
+            nodo.connect(off.destination); src.start(0);
+            const r = await off.startRendering();
+            L = new Float32Array(r.getChannelData(0)); if (R) R = new Float32Array(r.getChannelData(1));
+        }
+        if (pul.norm) {
+            let pk = 0; for (const ch of R ? [L, R] : [L]) for (let i = 0; i < n; i++) { const a = Math.abs(ch[i]); if (a > pk) pk = a; }
+            if (pk > 0.001) { const gn = 0.89 / pk; for (const ch of R ? [L, R] : [L]) for (let i = 0; i < n; i++) ch[i] *= gn; }
+        }
+        const chs = R ? [L, R] : [L];
+        return { sampleRate: sr, numberOfChannels: chs.length, length: n, duration: n / sr, getChannelData: c => chs[c] };
+    })();
+    m.set(k, p); p.catch(() => m.delete(k));
+    return p;
+}
+async function tgElabora(buf, tagli, pul, prog) {
+    const src = await tgPulisci(buf, pul, prog);
+    return tgRender(src, tagli);
+}
+// Silenzio iniziale/finale (sotto circa -45 dB)
+function tgSilenzi(buf) {
+    const sr = buf.sampleRate, n = buf.length, nc = buf.numberOfChannels, soglia = 0.006, fin = Math.floor(sr * 0.02);
+    const forte = i => { for (let c = 0; c < nc; c++) { const d = buf.getChannelData(c); for (let j = i; j < Math.min(n, i + fin); j++) if (Math.abs(d[j]) > soglia) return true; } return false; };
+    let a = 0; while (a < n && !forte(a)) a += fin;
+    let z = n - fin; while (z > a && !forte(z)) z -= fin;
+    return { inizio: a / sr, fine: Math.min(n, z + fin) / sr };
+}
+
 // ── Decodifica e cache ────────────────────────────────────────────
 const _dec = new Map();
 function tgDecode(url) {
@@ -149,12 +264,12 @@ function tgDecode(url) {
     return p;
 }
 const _urls = new Map(); // chiave id|tagli -> objectURL
-function tgChiave(s) { return s.id + '|' + JSON.stringify(tgLista(s)); }
+function tgChiave(s) { return s.id + '|' + JSON.stringify(tgLista(s)) + '|' + JSON.stringify(tgPul(s)); }
 async function tgUrlTagliato(s) {
     const k = tgChiave(s);
     if (_urls.has(k)) return _urls.get(k);
     const buf = await tgDecode(s.url);
-    const url = URL.createObjectURL(tgWav(tgRender(buf, tgLista(s))));
+    const url = URL.createObjectURL(tgWav(await tgElabora(buf, tgLista(s), tgPul(s))));
     _urls.set(k, url);
     for (const [kk, u] of _urls) if (_urls.size > 3 && kk !== k && audio.src !== u) { URL.revokeObjectURL(u); _urls.delete(kk); }
     return url;
@@ -164,7 +279,7 @@ async function tgUrlTagliato(s) {
 // Ritorna l'URL da riprodurre subito; se il brano ha tagli lo sostituisce appena pronto
 window.tgSorgente = function (s) {
     const tagli = tgLista(s);
-    if (!tagli.length || !s.url) return s.url;
+    if ((!tagli.length && !tgPul(s)) || !s.url) return s.url;
     const k = tgChiave(s);
     if (_urls.has(k)) return _urls.get(k);
     const piano0 = tgPiano(tagli, 36000);
@@ -179,14 +294,15 @@ window.tgSorgente = function (s) {
         audio.src = url;
         audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.max(0, t); audio.playbackRate = currentSpeed; }, { once: true });
         if (suonava) audio.play().catch(() => {});
-    }).catch(e => { console.warn('tagli:', e); toast('Tagli non applicati: ' + e.message); });
+    }).catch(e => { console.warn('tagli:', e); toast('Tagli/pulizia non applicati: ' + e.message); });
     return s.url;
 };
-window.tgApplicaBuffer = function (buf, s) {
-    const tagli = tgLista(s);
-    return tagli.length ? tgAudioBuffer(tgRender(buf, tagli)) : buf;
+window.tgApplicaBuffer = async function (buf, s) {
+    const tagli = tgLista(s), pul = tgPul(s);
+    return (tagli.length || pul) ? tgAudioBuffer(await tgElabora(buf, tagli, pul)) : buf;
 };
-window.tgHaTagli = s => tgLista(s).length > 0;
+window.tgHaTagli = s => tgLista(s).length > 0 || !!tgPul(s);
+window.tgPul = tgPul;
 window.tgLista = tgLista;
 
 // ── Editor ────────────────────────────────────────────────────────
@@ -210,6 +326,7 @@ function build() {
           <div><b>1</b> Scegli la parte da <u>togliere</u>: trascina sulla forma d'onda, scrivi i minuti (es. 2:19 o 2:19.5), premi <i>Inizio qui</i> / <i>Fine qui</i> mentre ascolti, oppure usa i tagli rapidi.</div>
           <div><b>2</b> Scegli la sfumatura (0 = taglio netto).</div>
           <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">✂️ Taglia</span>, ascolta il punto di taglio e poi <span style="color:#1db954;font-weight:900">💾 Salva</span>. L'originale resta sempre intatto.</div>
+          <div><b>🧽</b> In "Pulizia audio" puoi ridurre il fruscio, togliere il rimbombo, rendere il volume uniforme e togliere i silenzi. Usa "Prima" / "Dopo" per confrontare.</div>
           <div><b>✋</b> Per regolare un taglio già fatto trascina i suoi bordi rossi sulla forma d'onda, oppure correggi i minuti nella lista "Tagli fatti".</div>
         </div>
         <div class="tg-body" id="tgBody"></div>
@@ -224,13 +341,15 @@ window.tgApri = async function (songId, opt) {
     const shared = (sharedSongs || []).find(x => x.id === songId);
     E.song = s; E.ro = !!(shared && shared._mittente && !shared._coreoMod);
     E.sheet = null;
-    let iniziali = tgLista(s);
+    let iniziali = tgLista(s), pulIniz = tgPul(s);
     if (opt && opt.coreo && typeof coreoData !== 'undefined' && coreoData && coreoData.sheets && coreoData.sheets[coreoSheetIdx]) {
         E.sheet = coreoData.sheets[coreoSheetIdx];
         E.sheetIdx = coreoSheetIdx; E.sheetName = E.sheet.name;
         E.ro = !!coreoReadOnly;
         if (Array.isArray(E.sheet.tagli)) iniziali = E.sheet.tagli;
+        if (Object.prototype.hasOwnProperty.call(E.sheet, 'pulizia')) pulIniz = E.sheet.pulizia;
     }
+    E.pul = Object.assign({ hiss: 0, rumble: false, norm: false }, tgPulNorm(pulIniz) || {});
     E.cuts = iniziali.map(t => ({ ...t })); E.sel = null; E.cur = 0; E.sel_cut = -1; E.zoom = 1; E.buf = null; E.dirty = false;
     const nomeFoglio = E.sheet ? String(E.sheet.name || '').replace(/^coreo[_\s]*/i, '').trim() || 'Coreografia' : '';
     document.getElementById('tgTitolo').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '') + (E.sheet ? ' · coreo: ' + nomeFoglio : '');
@@ -303,15 +422,16 @@ function layout() {
         <div class="tg-row" id="tgFadeRow" style="margin-top:4px"></div>
         <div class="tg-hint">In mezzo: le due parti si sovrappongono sfumando. All'inizio: il brano entra sfumando. Alla fine: esce sfumando. 0 = taglio netto.</div>
       </div>
+      <div class="tg-box" id="tgPulBox"></div>
       <div class="tg-h3">Tagli fatti</div>
       <div id="tgCuts"></div>`;
     const foot = document.getElementById('tgFoot');
     foot.innerHTML = `<button class="tg-btn" id="tgPlayRes" onclick="tgPlayRis(0)">▶ Ascolta risultato</button>` +
-        (E.ro ? '' : `<button class="tg-btn pri" id="tgSalva" onclick="tgSalva()">💾 Salva tagli</button>`);
+        (E.ro ? '' : `<button class="tg-btn pri" id="tgSalva" onclick="tgSalva()">💾 Salva</button>`);
     wrap = document.getElementById('tgWrap'); cv = document.getElementById('tgCv');
     bindCanvas();
     window.addEventListener('resize', onResize);
-    renderFade(); renderSel(); renderCuts(); renderDurate();
+    renderFade(); renderSel(); renderCuts(); renderDurate(); renderPul();
     sizeCanvas();
 }
 function onResize() { if (ov && ov.classList.contains('open') && cv) sizeCanvas(); }
@@ -633,19 +753,65 @@ window.tgPlayOrig = function () {
     const c = document.getElementById('tgPlayCur'); if (c) c.textContent = '⏸ Pausa';
 };
 window.tgPlaySel = function () { if (!E.sel) return; E.cur = E.sel.da; playBuf(E.buf, E.sel.da, E.sel.a - E.sel.da, 'orig'); };
-function risultato() {
-    const k = JSON.stringify(E.cuts);
-    if (!E.playRes || E.playRes.k !== k) { const r = tgRender(E.buf, E.cuts); E.playRes = { k, piano: r.piano, ab: tgAudioBuffer(r) }; }
+function renderPul() {
+    const el = document.getElementById('tgPulBox'); if (!el) return;
+    const p = E.pul, dis = E.ro ? 'disabled' : '';
+    const ch = (on, txt, fn) => `<button class="tg-chip${on ? ' on' : ''}" ${dis} onclick="${fn}">${txt}</button>`;
+    el.innerHTML = `<div class="tg-box-t">🧽 Pulizia audio <span class="tg-lbl" style="font-weight:700">· vale per tutto il brano, l'originale resta intatto</span></div>
+      <div class="tg-row" style="margin-top:6px"><span class="tg-lbl" style="min-width:120px">Fruscio / rumore</span>
+        ${['Nessuna', 'Leggera', 'Media', 'Forte'].map((t, i) => ch(p.hiss === i, t, `tgSetPul('hiss',${i})`)).join('')}</div>
+      <div class="tg-row"><span class="tg-lbl" style="min-width:120px">Rimbombo / ronzio</span>
+        ${ch(!p.rumble, 'No', "tgSetPul('rumble',false)")}${ch(p.rumble, 'Togli bassi sotto 70 Hz', "tgSetPul('rumble',true)")}</div>
+      <div class="tg-row"><span class="tg-lbl" style="min-width:120px">Volume</span>
+        ${ch(!p.norm, 'Originale', "tgSetPul('norm',false)")}${ch(p.norm, 'Uniforme e più alto', "tgSetPul('norm',true)")}</div>
+      <div class="tg-row">
+        ${E.ro ? '' : `<button class="tg-btn tg-sm" onclick="tgTogliSilenzi()">✂️ Togli silenzi a inizio e fine</button>`}
+        <span style="flex:1"></span>
+        <span class="tg-lbl">Confronta dal cursore:</span>
+        <button class="tg-btn tg-sm" onclick="tgConfronta(false)">▶ Prima</button>
+        <button class="tg-btn tg-sm pri" onclick="tgConfronta(true)">▶ Dopo</button>
+      </div>
+      <div class="tg-hint" id="tgPulStato">Per il fruscio dei dischi vecchi di solito basta "Media"; "Forte" può rendere il suono un po' metallico.</div>`;
+}
+window.tgSetPul = function (k, v) { if (E.ro) return; E.pul[k] = v; E.dirty = true; stop(); renderPul(); };
+window.tgTogliSilenzi = function () {
+    const dur = E.buf.duration, s = tgSilenzi(E.buf), nuovi = [];
+    if (s.inizio > 0.15) nuovi.push({ da: 0, a: Math.max(0, s.inizio - 0.05), f: 0 });
+    if (dur - s.fine > 0.15) nuovi.push({ da: Math.min(dur, s.fine + 0.1), a: dur, f: 0 });
+    if (!nuovi.length) { toast('Nessun silenzio da togliere'); return; }
+    E.cuts = tgNorm([...E.cuts, ...nuovi], dur); E.dirty = true; stop();
+    renderCuts(); renderDurate(); draw();
+    toast('✂️ Silenzi tolti: ' + nuovi.map(c => (c.a - c.da).toFixed(1).replace('.', ',') + ' s').join(' + '));
+};
+async function pulito() {
+    const st = document.getElementById('tgPulStato');
+    const r = await tgPulisci(E.buf, E.pul, f => { if (st) st.textContent = '⏳ Pulisco il brano… ' + Math.round(f * 100) + '%'; });
+    if (st && tgPulNorm(E.pul)) st.textContent = '✓ Pulizia pronta';
+    return r;
+}
+window.tgConfronta = async function (dopo) {
+    ctx(); stop();
+    const t = E.cur;
+    if (!dopo) { playBuf(E.buf, t, 10, 'orig'); return; }
+    if (!tgPulNorm(E.pul)) { toast('Scegli prima almeno una pulizia'); return; }
+    const p = await pulito();
+    playBuf(tgAudioBuffer({ sampleRate: p.sampleRate, channels: Array.from({ length: p.numberOfChannels }, (_, c) => p.getChannelData(c)), length: p.length }), t, 10, 'orig');
+};
+async function risultato() {
+    const k = JSON.stringify(E.cuts) + JSON.stringify(tgPulNorm(E.pul));
+    if (!E.playRes || E.playRes.k !== k) { const src = await pulito(); const r = tgRender(src, E.cuts); E.playRes = { k, piano: r.piano, ab: tgAudioBuffer(r) }; }
     return E.playRes;
 }
-window.tgPlayRis = function (da) {
+window.tgPlayRis = async function (da) {
     if (E.playMode === 'ris' && !da) { stop(); return; }
-    const r = risultato();
+    ctx();
+    const r = await risultato();
     playBuf(r.ab, da || 0, 0, 'ris');
     const b = document.getElementById('tgPlayRes'); if (b) b.textContent = '⏸ Ferma';
 };
-window.tgPlayGiunz = function (i) {
-    const r = risultato(), c = E.cuts[i], dur = E.buf.duration;
+window.tgPlayGiunz = async function (i) {
+    ctx();
+    const r = await risultato(), c = E.cuts[i], dur = E.buf.duration;
     E.sel_cut = i; renderCuts();
     const tOut = c.da <= 0.05 ? 0 : tgOrigToOut(r.piano, c.da);
     const da = Math.max(0, tOut - 5 - c.f / 2);
@@ -662,23 +828,23 @@ window.tgSalva = async function () {
             // coreoData può essere stato sostituito (annulla): ritrova il foglio attuale
             const fogli = (coreoData && coreoData.sheets) || [];
             E.sheet = fogli.find(x => x.name === E.sheetName) || fogli[E.sheetIdx] || E.sheet;
-            const prima = E.sheet.tagli;
-            E.sheet.tagli = lista;
+            const prima = E.sheet.tagli, primaP = E.sheet.pulizia;
+            E.sheet.tagli = lista; E.sheet.pulizia = tgPulNorm(E.pul);
             const ok = await salvaCoreo();
-            if (!ok) { E.sheet.tagli = prima; throw new Error('salvataggio coreografia non riuscito'); }
+            if (!ok) { E.sheet.tagli = prima; E.sheet.pulizia = primaP; throw new Error('salvataggio coreografia non riuscito'); }
             E.dirty = false;
-            toast(lista.length ? '✓ Tagli salvati per questa coreografia' : '✓ Coreografia con brano intero');
+            toast((lista.length || E.sheet.pulizia) ? '✓ Tagli e pulizia salvati per questa coreografia' : '✓ Coreografia con brano originale');
             if (window.tgDopoSalvaCoreo) tgDopoSalvaCoreo();
             tgChiudi(true);
         } else {
             const r = await fetch(`/api/run-sql?action=save-tagli&id=${E.song.id}`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tagli: lista })
+                body: JSON.stringify({ tagli: lista, pulizia: tgPulNorm(E.pul) })
             });
             const d = await r.json().catch(() => ({}));
             if (!r.ok || d.ok === false) throw new Error(d.error || r.status);
-            E.song.tagli = d.tagli || null;
-            (sharedSongs || []).forEach(x => { if (x.id === E.song.id) x.tagli = E.song.tagli; });
+            E.song.tagli = d.tagli || null; E.song.pulizia = d.pulizia || null;
+            (sharedSongs || []).forEach(x => { if (x.id === E.song.id) { x.tagli = E.song.tagli; x.pulizia = E.song.pulizia; } });
             E.dirty = false;
             toast(E.cuts.length ? '✓ Tagli salvati: il brano si ascolta già tagliato' : '✓ Brano ripristinato per intero');
             const q = queue[queueIdx];
@@ -687,6 +853,6 @@ window.tgSalva = async function () {
             tgChiudi(true);
         }
     } catch (e) { toast('Errore: ' + e.message); }
-    if (btn) { btn.disabled = false; btn.textContent = '💾 Salva tagli'; }
+    if (btn) { btn.disabled = false; btn.textContent = '💾 Salva'; }
 };
 })();

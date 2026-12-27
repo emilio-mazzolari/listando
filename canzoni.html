@@ -1162,6 +1162,7 @@ fetch('/api/run-sql?solo=canzoni_in_playlist').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_album').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_coreo').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_tagli').catch(() => {});
+fetch('/api/run-sql?solo=canzoni_pulizia').catch(() => {});
 fetch('/api/run-sql?solo=cond_coreo_cols').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_condivisioni_create').catch(() => {});
 fetch('/api/run-sql?solo=canzoni_condivisioni_rls').catch(() => {});
@@ -2111,7 +2112,7 @@ async function avviaScaricaWav() {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         let decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
         await ctx.close();
-        if (window.tgApplicaBuffer) decoded = tgApplicaBuffer(decoded, s);
+        if (window.tgApplicaBuffer) decoded = await tgApplicaBuffer(decoded, s);
 
         const speed = _scaricaSpeed;
         const outLen = Math.ceil(decoded.length / speed);
@@ -3638,6 +3639,11 @@ function coreoTagliFoglio() {
     const song = findSong(coreoSongId);
     return (window.tgLista ? tgLista(song) : []) || [];
 }
+function coreoPulFoglio() {
+    const sh = coreoData?.sheets?.[coreoSheetIdx];
+    if (sh && Object.prototype.hasOwnProperty.call(sh, 'pulizia')) return sh.pulizia || null;
+    return window.tgPul ? tgPul(findSong(coreoSongId)) : null;
+}
 function coreoChiaveVers() {
     const sh = coreoData?.sheets?.[coreoSheetIdx];
     return 'coreo_orig_' + coreoSongId + '_' + (sh ? sh.name : '');
@@ -3658,25 +3664,26 @@ function coreoBrano() {
     const song = findSong(coreoSongId);
     if (!song) return null;
     const sh = coreoData?.sheets?.[coreoSheetIdx];
-    return Object.assign({}, song, { tagli: coreoTagliAttivi(), _coreo: true, _foglio: sh ? sh.name : '' });
+    return Object.assign({}, song, { tagli: coreoTagliAttivi(), pulizia: coreoUsaOriginale() ? null : coreoPulFoglio(), _coreo: true, _foglio: sh ? sh.name : '' });
 }
 function coreoInRiproduzione() {
     const q = queue[queueIdx];
     if (!q || !coreoSongId || q.id !== coreoSongId || !q._coreo) return false;
-    return JSON.stringify(q.tagli || []) === JSON.stringify(coreoTagliAttivi());
+    return JSON.stringify(q.tagli || []) === JSON.stringify(coreoTagliAttivi())
+        && JSON.stringify(q.pulizia || null) === JSON.stringify(coreoUsaOriginale() ? null : (coreoPulFoglio() || null));
 }
 function aggiornaCoreoPlayer() {
     const cp = document.getElementById('coreoPlayer');
     if (!cp || !coreoSongId) return;
     cp.style.display = '';
     const s = findSong(coreoSongId) || {};
-    const nT = coreoTagliFoglio().length;
+    const nT = coreoTagliFoglio().length + (coreoPulFoglio() ? 1 : 0);
     document.getElementById('coreoPlayerTitle').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '');
     const vb = document.getElementById('coreoVersBtn');
     if (vb) {
         vb.style.display = nT ? '' : 'none';
         const orig = coreoUsaOriginale();
-        vb.textContent = orig ? '▶ Originale · passa a ✂️' : '✂️ Tagliato · passa a originale';
+        vb.textContent = orig ? '▶ Originale · passa a ✂️ modificato' : '✂️ Modificato · passa a originale';
         vb.style.borderColor = orig ? '#bbb' : '#e74c3c'; vb.style.color = orig ? '#555' : '#c0392b'; vb.style.background = orig ? '#f5f5f5' : '#fff6f5';
     }
     const ytLink = document.getElementById('coreoYtLink');
@@ -4020,7 +4027,7 @@ function condividiCoreoWA() {
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
 <script src="/sidebar.js?v=2"></script>
-<script src="/canzoni-taglio.js?v=5"></script>
+<script src="/canzoni-taglio.js?v=6"></script>
 <style>
 #_ttbox{position:fixed;background:rgba(22,22,22,0.92);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:99999;max-width:220px;white-space:normal;text-align:center;line-height:1.4;font-family:inherit;letter-spacing:.2px;box-shadow:0 2px 14px rgba(0,0,0,.35);transition:opacity .1s;display:none;opacity:0}
 </style>

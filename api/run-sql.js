@@ -56,6 +56,7 @@ const STATEMENTS = [
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS coreo jsonb -- canzoni_coreo`,
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS youtube_url text -- canzoni_youtube`,
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS tagli jsonb -- canzoni_tagli`,
+    `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS pulizia jsonb -- canzoni_pulizia`,
     `CREATE TABLE IF NOT EXISTS vendita_annunci (
         id bigint generated always as identity primary key,
         email_utente text not null,
@@ -1093,9 +1094,11 @@ module.exports = async function handler(req, res) {
             const cur = await fetch(`${SUPABASE_URL}/rest/v1/canzoni?id=eq.${id}&select=coreo`, { headers: { 'apikey': key, 'Authorization': `Bearer ${key}` } }).then(r => r.ok ? r.json() : null);
             const vecchi = (cur && cur[0] && cur[0].coreo && Array.isArray(cur[0].coreo.sheets)) ? cur[0].coreo.sheets : [];
             if (Array.isArray(coreo.sheets)) coreo.sheets.forEach((sh, i) => {
-                if (!sh || typeof sh !== 'object' || Object.prototype.hasOwnProperty.call(sh, 'tagli')) return;
+                if (!sh || typeof sh !== 'object') return;
                 const v = vecchi.find(x => x && x.name === sh.name) || (vecchi.length === coreo.sheets.length ? vecchi[i] : null);
-                if (v && Array.isArray(v.tagli) && v.tagli.length) sh.tagli = v.tagli;
+                if (!v) return;
+                if (!Object.prototype.hasOwnProperty.call(sh, 'tagli') && Array.isArray(v.tagli) && v.tagli.length) sh.tagli = v.tagli;
+                if (!Object.prototype.hasOwnProperty.call(sh, 'pulizia') && v.pulizia) sh.pulizia = v.pulizia;
             });
         } catch (e) {}
         // PostgREST PATCH — gestisce JSON nativo, nessun rischio di SQL injection/escaping
@@ -1124,17 +1127,22 @@ module.exports = async function handler(req, res) {
             .filter(t => t.da !== null && t.a !== null && t.da >= 0 && t.a > t.da && t.a < 36000)
             .map(t => ({ da: t.da, a: t.a, f: Math.max(0, Math.min(10, t.f ?? 2)) }));
         const val = tagli.length ? tagli : null;
+        const pb = req.body?.pulizia;
+        const pul = (pb && typeof pb === 'object') ? { hiss: Math.max(0, Math.min(3, Math.round(+pb.hiss || 0))), rumble: !!pb.rumble, norm: !!pb.norm } : null;
+        const pulVal = pul && (pul.hiss || pul.rumble || pul.norm) ? pul : null;
         const patch = () => fetch(`${SUPABASE_URL}/rest/v1/canzoni?id=eq.${id}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': `Bearer ${key}`, 'Prefer': 'return=minimal' },
-            body: JSON.stringify({ tagli: val })
+            body: JSON.stringify({ tagli: val, pulizia: pulVal })
         });
         let pr = await patch();
-        if (pr.ok) return res.status(200).json({ ok: true, tagli: val });
+        if (pr.ok) return res.status(200).json({ ok: true, tagli: val, pulizia: pulVal });
         await runSql(key, `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS tagli jsonb`).catch(() => {});
-        const r = await runSql(key, val ? `UPDATE canzoni SET tagli = '${JSON.stringify(val)}'::jsonb WHERE id = ${id}` : `UPDATE canzoni SET tagli = NULL WHERE id = ${id}`);
+        await runSql(key, `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS pulizia jsonb`).catch(() => {});
+        const j = v => v ? `'${JSON.stringify(v)}'::jsonb` : 'NULL';
+        const r = await runSql(key, `UPDATE canzoni SET tagli = ${j(val)}, pulizia = ${j(pulVal)} WHERE id = ${id}`);
         await runSql(key, `SELECT pg_notify('pgrst', 'reload schema')`).catch(() => {});
-        return res.status(r.ok ? 200 : 500).json({ ...r, tagli: val });
+        return res.status(r.ok ? 200 : 500).json({ ...r, tagli: val, pulizia: pulVal });
     }
 
     if (req.query?.action === 'save-youtube') {
