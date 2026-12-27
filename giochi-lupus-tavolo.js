@@ -102,7 +102,7 @@ function lptTema(t) { document.body.dataset.lpt = t; }
 // ─── voce ───
 // Prima scelta: frase letta da una voce maschile profonda generata sul server (e salvata in cache sul
 // telefono, così poi funziona anche senza rete). Se non arriva in tempo: voce del telefono, più grave.
-const LPT_VOCE_V = 2, LPT_VOCE_CACHE = 'lp-voce-v' + LPT_VOCE_V;
+const LPT_VOCE_V = 3, LPT_VOCE_CACHE = 'lp-voce-v' + LPT_VOCE_V;
 const LPT_AUDIO = typeof Audio !== 'undefined' ? new Audio() : null;
 const LPT_URL = new Map();
 const LPT_SILENZIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';

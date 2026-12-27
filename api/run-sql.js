@@ -969,13 +969,13 @@ async function handleLupusVoce(req, res) {
     const voce = VOCI.includes(req.query.voce) ? req.query.voce : 'Charon';
     // Indicazioni "di regia": descrivere chi parla e dove rende l'intonazione molto meno da lettura.
     const prompt = `# PROFILO
-Un cantastorie italiano di mezza età. Voce maschile bassa, profonda e calda, appena roca.
+Un cantastorie italiano di mezza età. Voce maschile bassa, profonda e calda, roca e un po' graffiata, come di chi ha parlato a lungo accanto al fumo del fuoco.
 
 # SCENA
 È notte, un gruppo di amici è seduto in cerchio attorno al fuoco e lui racconta, vicino a loro, senza microfono.
 
 # NOTE DI REGIA
-Parla come una persona vera che racconta, non come un annunciatore né come chi legge: intonazione naturale e varia, che sale e scende come nel parlato. Ritmo calmo, respiri e brevi pause dove cadono naturalmente. Nei momenti di tensione abbassa un po' la voce; nelle frasi tranquille un tono più disteso. Niente enfasi teatrale, niente cantilena. Pronuncia italiana neutra.
+Parla come una persona vera che racconta, non come un annunciatore né come chi legge: intonazione naturale e varia, che sale e scende come nel parlato. Ritmo calmo, respiri e brevi pause dove cadono naturalmente. Il tono di fondo è cupo e grave, come chi racconta una storia che fa paura e sa come andrà a finire. Nei momenti di tensione la voce scende ancora, quasi un sussurro roco; nelle frasi tranquille resta comunque scura. Niente enfasi teatrale, niente cantilena. Pronuncia italiana neutra.
 
 # TESTO DA DIRE (solo questo, esattamente così)
 ${testo}`;
