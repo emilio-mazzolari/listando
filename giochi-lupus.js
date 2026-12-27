@@ -1036,3 +1036,23 @@ body.lp-body[data-lpt="giorno"] .lp-msg-n{filter:brightness(.8)}
 `;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
+
+// Le tendine (Durata delle fasi, Accessibilità, Chi ha votato chi…) restano aperte anche quando la
+// schermata si ridisegna con l'aggiornamento periodico: si ricorda quali sono aperte, per titolo.
+(function () {
+    const aperte = new Set();
+    let ripristino = false;
+    const chiave = d => { const s = d.querySelector(':scope > summary'); return s ? s.textContent.trim().slice(0, 80) : ''; };
+    document.addEventListener('toggle', e => {
+        const d = e.target;
+        if (ripristino || !(d instanceof HTMLDetailsElement) || !d.closest('.xtheme, #lpOverlay, #xSolo')) return;
+        const k = chiave(d); if (!k) return;
+        if (d.open) aperte.add(k); else aperte.delete(k);
+    }, true);
+    new MutationObserver(() => {
+        if (!aperte.size) return;
+        ripristino = true;
+        document.querySelectorAll('.xtheme details:not([open]), #lpOverlay details:not([open]), #xSolo details:not([open])').forEach(d => { if (aperte.has(chiave(d))) d.open = true; });
+        setTimeout(() => { ripristino = false; }, 0);
+    }).observe(document.body, { childList: true, subtree: true });
+})();
