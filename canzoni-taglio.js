@@ -29,11 +29,18 @@ const css = `
 .tg-cut-t{font-size:13px;font-weight:800;color:#a33;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tg-foot{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1.5px solid #eee;background:#fff}
 .tg-foot .tg-btn{flex:1;padding:12px}
+.tg-guida{background:#f4fbf6;border:1.5px solid #cdebd6;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;color:#335;line-height:1.5;margin-bottom:10px}
+.tg-guida b{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#1db954;color:#fff;align-items:center;justify-content:center;font-size:11px;margin-right:6px}
+.tg-legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:11px;font-weight:800;color:#666}
+.tg-legenda span{display:inline-flex;align-items:center;gap:5px}
+.tg-legenda i{display:inline-block;width:14px;height:10px;border-radius:2px}
+.tg-box{margin-top:10px;padding:10px 12px;border:1.5px solid #eee;border-radius:12px}
+.tg-box-t{font-size:13px;font-weight:900;color:#333}
 .tg-hint{font-size:12px;color:#888;font-weight:600;margin-top:6px;line-height:1.4}
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-const SFUMATURE = [0.5, 1, 2, 3, 5, 8];
+const SFUMATURE = [0, 0.5, 1, 2, 3, 5, 8];
 const ZOOM = [1, 2, 4, 8, 16, 32, 64];
 
 // ── Calcolo ────────────────────────────────────────────────────────
@@ -238,22 +245,53 @@ window.tgChiudi = function (forza) {
 function layout() {
     const body = document.getElementById('tgBody');
     body.innerHTML = `
+      <div class="tg-guida">
+        <div><b>1</b> Scegli la parte da <u>togliere</u>: trascina sulla forma d'onda, oppure ascolta e premi <i>Inizio qui</i> / <i>Fine qui</i>, oppure usa i tagli rapidi.</div>
+        <div><b>2</b> Scegli la sfumatura (0 = taglio netto).</div>
+        <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">✂️ Taglia</span>, ascolta il punto di taglio e poi <span style="color:#1db954;font-weight:900">💾 Salva</span>. L'originale resta sempre intatto.</div>
+      </div>
       <div class="tg-durate" id="tgDurate"></div>
       <div class="tg-wrap" id="tgWrap"><canvas id="tgCv"></canvas></div>
-      <div class="tg-row">
-        <span class="tg-lbl">Zoom</span>
-        <button class="tg-btn tg-sm" onclick="tgZoom(-1)">−</button>
-        <span class="tg-lbl" id="tgZoomL">1×</span>
-        <button class="tg-btn tg-sm" onclick="tgZoom(1)">+</button>
-        <span style="flex:1"></span>
-        <button class="tg-btn tg-sm" id="tgPlayCur" onclick="tgPlayOrig()">▶ Dal cursore</button>
-        <button class="tg-btn tg-sm" onclick="tgStop()">■</button>
+      <div class="tg-legenda">
+        <span><i style="background:#1db954"></i>rimane</span>
+        <span><i style="background:repeating-linear-gradient(45deg,#f6c3bd 0 3px,#e74c3c 3px 5px)"></i>tolto</span>
+        <span><i style="background:#f39c12;height:3px"></i>sfumatura</span>
+        <span><i style="background:rgba(52,120,246,.45)"></i>selezione</span>
+        <span><i style="background:#111;width:3px"></i>cursore</span>
       </div>
-      <div class="tg-hint">Trascina sulla forma d'onda per selezionare la parte da togliere (inizio, fine o in mezzo). Tocca per spostare il cursore. Trascina i bordi blu per regolare.</div>
+      <div class="tg-box">
+        <div class="tg-box-t">🎧 Ascolta e posizionati</div>
+        <div class="tg-row" style="margin-top:4px">
+          <button class="tg-btn tg-sm" id="tgPlayCur" onclick="tgPlayOrig()">▶ Ascolta dal cursore</button>
+          <button class="tg-btn tg-sm" onclick="tgStop()">■ Stop</button>
+          <span class="tg-lbl">Cursore <b id="tgCurT" style="color:#111">0:00.0</b></span>
+          <span style="flex:1"></span>
+          <span class="tg-lbl">Zoom</span>
+          <button class="tg-btn tg-sm" onclick="tgZoom(-1)">−</button>
+          <span class="tg-lbl" id="tgZoomL">1×</span>
+          <button class="tg-btn tg-sm" onclick="tgZoom(1)">+</button>
+        </div>
+        <div class="tg-hint">Tocca la forma d'onda per spostare il cursore.</div>
+      </div>
+      <div class="tg-box" ${E.ro ? 'style="display:none"' : ''}>
+        <div class="tg-box-t">✂️ Cosa vuoi togliere?</div>
+        <div class="tg-row" style="margin-top:4px">
+          <button class="tg-btn tg-sm" onclick="tgSegna('da')">⟦ Inizio qui</button>
+          <button class="tg-btn tg-sm" onclick="tgSegna('a')">Fine qui ⟧</button>
+          <span class="tg-lbl">segna inizio e fine della parte da togliere, anche mentre ascolti</span>
+        </div>
+        <div class="tg-row">
+          <button class="tg-btn tg-sm" onclick="tgRapido('inizio')">⏮ Togli dall'inizio al cursore</button>
+          <button class="tg-btn tg-sm" onclick="tgRapido('fine')">Togli dal cursore alla fine ⏭</button>
+        </div>
+      </div>
       <div id="tgSelBox"></div>
-      <div class="tg-h3">Sfumatura per i nuovi tagli</div>
-      <div class="tg-row" id="tgFadeRow" style="margin-top:0"></div>
-      <div class="tg-h3">Tagli</div>
+      <div class="tg-box">
+        <div class="tg-box-t">〰️ Sfumatura dei nuovi tagli</div>
+        <div class="tg-row" id="tgFadeRow" style="margin-top:4px"></div>
+        <div class="tg-hint">In mezzo: le due parti si sovrappongono sfumando. All'inizio: il brano entra sfumando. Alla fine: esce sfumando. 0 = taglio netto.</div>
+      </div>
+      <div class="tg-h3">Tagli fatti</div>
       <div id="tgCuts"></div>`;
     const foot = document.getElementById('tgFoot');
     foot.innerHTML = `<button class="tg-btn" id="tgPlayRes" onclick="tgPlayRis(0)">▶ Ascolta risultato</button>` +
@@ -338,6 +376,7 @@ function draw() {
     }
     // cursore / testina
     const pt = E.playMode ? playPosOrig() : E.cur;
+    const ct = document.getElementById('tgCurT'); if (ct) ct.textContent = fmt(pt, 1);
     g.fillStyle = '#111'; g.fillRect(tx(pt) * k - dpr, 12 * dpr, 2 * dpr, H);
 }
 
@@ -397,7 +436,7 @@ function renderDurate() {
 }
 function renderFade() {
     const el = document.getElementById('tgFadeRow'); if (!el) return;
-    el.innerHTML = SFUMATURE.map(f => `<button class="tg-chip${E.fade === f ? ' on' : ''}" onclick="tgSetFade(${f})">${String(f).replace('.', ',')} s</button>`).join('');
+    el.innerHTML = SFUMATURE.map(f => `<button class="tg-chip${E.fade === f ? ' on' : ''}" onclick="tgSetFade(${f})">${f === 0 ? '0 · netto' : String(f).replace('.', ',') + ' s'}</button>`).join('');
 }
 window.tgSetFade = f => { E.fade = f; renderFade(); };
 
@@ -406,12 +445,12 @@ function renderSel() {
     if (!E.sel) { el.innerHTML = ''; return; }
     const s = E.sel, nud = (lato, d, txt) => `<button class="tg-btn tg-sm" onclick="tgNudge('${lato}',${d})">${txt}</button>`;
     el.innerHTML = `<div class="tg-sel">
-        Selezione ${fmt(s.da, 1)} → ${fmt(s.a, 1)} &nbsp;<span style="color:#777">(${(s.a - s.da).toFixed(1).replace('.', ',')} s)</span><br>
+        <b>Parte da togliere:</b> ${fmt(s.da, 1)} → ${fmt(s.a, 1)} &nbsp;<span style="color:#777">(${(s.a - s.da).toFixed(1).replace('.', ',')} s)</span><br>
         <span class="tg-nud">Inizio ${nud('da', -0.5, '«')}${nud('da', -0.1, '‹')}${nud('da', 0.1, '›')}${nud('da', 0.5, '»')}</span>
         <span class="tg-nud">Fine ${nud('a', -0.5, '«')}${nud('a', -0.1, '‹')}${nud('a', 0.1, '›')}${nud('a', 0.5, '»')}</span>
         <div class="tg-row">
           <button class="tg-btn tg-sm" onclick="tgPlaySel()">▶ Ascolta selezione</button>
-          ${E.ro ? '' : `<button class="tg-btn red tg-sm" onclick="tgTaglia()">✂️ Taglia selezione</button>`}
+          ${E.ro ? '' : `<button class="tg-btn red" onclick="tgTaglia()">✂️ Taglia questa parte</button>`}
           <button class="tg-btn tg-sm" onclick="tgDesel()">Annulla</button>
         </div></div>`;
 }
@@ -420,6 +459,23 @@ window.tgNudge = (lato, d) => {
     const dur = E.buf.duration;
     if (lato === 'da') E.sel.da = Math.max(0, Math.min(E.sel.a - 0.05, E.sel.da + d));
     else E.sel.a = Math.min(dur, Math.max(E.sel.da + 0.05, E.sel.a + d));
+    renderSel(); draw();
+};
+function posAttuale() { return E.playMode ? playPosOrig() : E.cur; }
+window.tgSegna = function (lato) {
+    const t = posAttuale(), dur = E.buf.duration;
+    if (!E.sel) E.sel = lato === 'da' ? { da: t, a: dur } : { da: 0, a: t };
+    else if (lato === 'da') E.sel.da = t; else E.sel.a = t;
+    if (E.sel.a < E.sel.da) { const x = E.sel.a; E.sel.a = E.sel.da; E.sel.da = x; }
+    if (E.sel.a - E.sel.da < 0.05) E.sel.a = Math.min(dur, E.sel.da + 0.05);
+    E.sel_cut = -1; renderSel(); draw();
+    toast(lato === 'da' ? 'Inizio della parte da togliere: ' + fmt(t, 1) : 'Fine della parte da togliere: ' + fmt(t, 1));
+};
+window.tgRapido = function (tipo) {
+    const t = posAttuale(), dur = E.buf.duration;
+    if (tipo === 'inizio' ? t < 0.1 : t > dur - 0.1) { toast('Sposta prima il cursore nel punto in cui tagliare'); return; }
+    stop();
+    E.sel = tipo === 'inizio' ? { da: 0, a: t } : { da: t, a: dur };
     renderSel(); draw();
 };
 window.tgDesel = () => { E.sel = null; renderSel(); draw(); };
@@ -441,12 +497,12 @@ function renderCuts() {
     const dur = E.buf.duration;
     el.innerHTML = E.cuts.map((c, i) => {
         const dove = c.da <= 0.05 ? 'inizio' : (c.a >= dur - 0.05 ? 'fine' : 'in mezzo');
-        const desc = dove === 'inizio' ? 'il brano parte sfumando' : dove === 'fine' ? 'il brano finisce sfumando' : 'dissolvenza incrociata';
+        const desc = c.f === 0 ? 'taglio netto' : dove === 'inizio' ? 'il brano parte sfumando' : dove === 'fine' ? 'il brano finisce sfumando' : 'dissolvenza incrociata';
         return `<div class="tg-cut${i === E.sel_cut ? ' on' : ''}" onclick="tgSelCut(${i})">
           <div class="tg-cut-t">✂️ ${fmt(c.da, 1)} → ${fmt(c.a, 1)} <span style="color:#888;font-weight:700">· ${(c.a - c.da).toFixed(1).replace('.', ',')} s tolti · ${dove}</span></div>
           <div class="tg-row" style="margin-top:6px" onclick="event.stopPropagation()">
             <span class="tg-lbl">Sfumatura</span>
-            ${SFUMATURE.map(f => `<button class="tg-chip${Math.abs(c.f - f) < 0.01 ? ' on' : ''}" ${E.ro ? 'disabled' : ''} onclick="tgCutFade(${i},${f})">${String(f).replace('.', ',')}</button>`).join('')}
+            ${SFUMATURE.map(f => `<button class="tg-chip${Math.abs(c.f - f) < 0.01 ? ' on' : ''}" ${E.ro ? 'disabled' : ''} onclick="tgCutFade(${i},${f})">${f === 0 ? 'netto' : String(f).replace('.', ',')}</button>`).join('')}
             <span class="tg-lbl">s · ${desc}</span>
           </div>
           <div class="tg-row" style="margin-top:6px" onclick="event.stopPropagation()">
@@ -477,7 +533,7 @@ function stop() {
     if (E.playMode === 'orig') E.cur = playPosOrig();
     E.playMode = null; cancelAnimationFrame(E.raf);
     const b = document.getElementById('tgPlayRes'); if (b) b.textContent = '▶ Ascolta risultato';
-    const c = document.getElementById('tgPlayCur'); if (c) c.textContent = '▶ Dal cursore';
+    const c = document.getElementById('tgPlayCur'); if (c) c.textContent = '▶ Ascolta dal cursore';
     draw();
 }
 window.tgStop = stop;
