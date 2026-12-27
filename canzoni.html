@@ -388,6 +388,8 @@
         .coreo-table tr.coreo-now td { background: #d4f7e2 !important; transition: background .25s; }
         .coreo-table tr.coreo-now td:first-child { box-shadow: inset 5px 0 0 var(--music); }
         .coreo-table tr.coreo-now td.col-time { color: var(--music-dark); font-weight: 900; }
+        .coreo-table td[data-conto] { position: relative; }
+        .coreo-table td[data-conto]::after { content: attr(data-conto); position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: var(--music); color: #fff; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 8px; pointer-events: none; font-variant-numeric: tabular-nums; }
         .coreo-table tr.coreo-now td:not(.col-del):not(.col-add-ph) { font-weight: 800; }
         .coreo-table tr.coreo-free td.col-time { font-style: italic; color: #b06000; }
         .coreo-table tr.coreo-free td.col-time::after { content: " ⌛"; font-size: 10px; opacity: 0.6; font-style: normal; }
@@ -3038,7 +3040,7 @@ function renderCoreoContent() {
             const align = (col.type === 'number' || col.type === 'time') ? 'text-align:center;' : '';
             const bg = (isSec || isFree) ? '' : `background:${c.td};`;
             const ctxEvt = coreoReadOnly ? '' : `oncontextmenu="showCoreoCellCtx(event,${i},'${col.key}')"`;
-            return `<td contenteditable="${coreoReadOnly ? 'false' : 'true'}" ${coreoReadOnly ? '' : `onblur="coreoCell(${i},'${col.key}',this)" onkeydown="coreoCellKeydown(event,${i},${ci})"`} ${ctxEvt} class="${col.type === 'time' ? 'col-time' : ''}" style="${align}${bg}${coreoReadOnly ? 'cursor:default;' : ''}"${rowspanAttr}>${escH(row[col.key] ?? '')}</td>`;
+            return `<td contenteditable="${coreoReadOnly ? 'false' : 'true'}" ${coreoReadOnly ? '' : `onblur="coreoCell(${i},'${col.key}',this)" onkeydown="coreoCellKeydown(event,${i},${ci})"`} ${ctxEvt} data-k="${col.key}" class="${col.type === 'time' ? 'col-time' : ''}" style="${align}${bg}${coreoReadOnly ? 'cursor:default;' : ''}"${rowspanAttr}>${escH(row[col.key] ?? '')}</td>`;
         }).join('');
         const dragAttrs = coreoReadOnly ? '' : `draggable="true" ondragstart="coreoDragStart(event,${i})" ondragover="coreoDragOver(event,${i})" ondrop="coreoDrop(event,${i})" ondragend="coreoDragEnd(event)"`;
         const rowNum = `<span class="coreo-row-num">${i + 1}</span>`;
@@ -3067,27 +3069,53 @@ function coreoSecondi(txt) {
     const m = [...String(txt || '').matchAll(/(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)|(\d+):(\d{1,2}(?:[.,]\d+)?)/g)];
     return m.map(x => x[4] != null ? (+x[4]) * 60 + parseFloat(x[5].replace(',', '.')) : (+(x[1] || 0)) * 3600 + (+x[2]) * 60 + parseFloat(x[3].replace(',', '.')));
 }
-function coreoTrovaRiga(sheet, t) {
+// Istanti esatti di ogni riga: stessi conti × ripetizioni ÷ BPM con cui la tabella scrive ⏱,
+// ma senza l'arrotondamento al secondo. Righe senza conti: si usa il tempo scritto a mano.
+function coreoTempiPrecisi(sheet) {
     const tk = sheet.cols.find(c => c.type === 'time')?.key;
-    if (!tk) return -1;
-    // ogni riga con un tempo apre un tratto; le righe senza tempo (celle unite) restano nel tratto sopra
-    const tratti = [];
+    const ck = sheet.cols.find(c => c.key === 'count')?.key;
+    const rk = (sheet.cols.find(c => c.key === 'rip') || sheet.cols.find(c => /rip/i.test(c.label)))?.key;
+    const bpm = sheet.bpm || findSong(coreoSongId)?.bpm;
+    const out = sheet.rows.map(() => null);
+    if (!tk) return out;
+    if (!ck || !bpm || bpm < 20) {
+        sheet.rows.forEach((r, i) => { const v = coreoSecondi(r[tk]); if (v.length) out[i] = { da: v[0], a: v[1] ?? null, beat: null }; });
+        return out;
+    }
+    let cur = sheet.startSec ?? 0;
+    const sec = 60 / bpm;
     sheet.rows.forEach((r, i) => {
-        const v = coreoSecondi(r[tk]);
-        if (v.length) tratti.push({ i, da: v[0], a: v.length > 1 ? v[1] : null });
+        const beats = parseFloat(r[ck]);
+        if (!beats || beats <= 0) {
+            const v = coreoSecondi(r[tk]);
+            if (v.length >= 2 && v[1] > v[0]) { out[i] = { da: cur, a: cur + (v[1] - v[0]), beat: null }; cur += v[1] - v[0]; }
+            return;
+        }
+        const rip = rk ? (parseFloat(r[rk]) || 1) : 1;
+        const dur = beats * rip * sec;
+        out[i] = { da: cur, a: cur + dur, beat: sec, conti: beats, rip };
+        cur += dur;
     });
+    return out;
+}
+function coreoTrovaRiga(sheet, t) {
+    const tempi = coreoTempiPrecisi(sheet);
     let trov = -1;
-    tratti.forEach((x, k) => {
-        const fine = x.a != null && x.a > x.da ? x.a : (tratti[k + 1] ? tratti[k + 1].da : Infinity);
-        if (t >= x.da && t < fine) trov = x.i;
+    tempi.forEach((x, i) => {
+        if (!x) return;
+        let fine = x.a;
+        if (fine == null || fine <= x.da) { const nx = tempi.slice(i + 1).find(Boolean); fine = nx ? nx.da : Infinity; }
+        if (t >= x.da && t < fine) trov = i;
     });
-    return trov;
+    return { idx: trov, info: trov >= 0 ? tempi[trov] : null };
 }
 function coreoEvidenzia() {
     const table = document.getElementById('coreoTable');
     if (!table) return;
     const sheet = coreoData && coreoData.sheets && (coreoData.sheets[coreoSheetIdx] || coreoData.sheets[0]);
-    const idx = sheet && coreoInRiproduzione() && audio.duration ? coreoTrovaRiga(sheet, audio.currentTime) : -1;
+    const trov = sheet && coreoInRiproduzione() && audio.duration ? coreoTrovaRiga(sheet, audio.currentTime) : { idx: -1 };
+    const idx = trov.idx;
+    coreoMostraConto(table, idx, trov.info);
     if (idx === coreoRigaAttiva && (idx < 0 || table.querySelector('tr.coreo-now'))) return;
     coreoRigaAttiva = idx;
     table.querySelectorAll('tr.coreo-now').forEach(tr => tr.classList.remove('coreo-now'));
@@ -3096,7 +3124,7 @@ function coreoEvidenzia() {
     // la riga attiva e quelle senza tempo che le appartengono (celle unite)
     const tk = sheet.cols.find(c => c.type === 'time')?.key;
     for (let i = idx; i < sheet.rows.length; i++) {
-        if (i > idx && coreoSecondi(sheet.rows[i][tk]).length) break;
+        if (i > idx && (coreoSecondi(sheet.rows[i][tk]).length || parseFloat(sheet.rows[i].count) > 0)) break;
         const tr = righe.find(r => +r.dataset.i === i);
         if (tr) tr.classList.add('coreo-now');
     }
@@ -3111,6 +3139,23 @@ function coreoEvidenzia() {
         wrap.scrollTo({ top: Math.max(0, top - vis / 3), behavior: 'smooth' });
     }
 }
+// Conto in corso dentro la riga accesa ("5/8", e la ripetizione se ce n'è più d'una)
+function coreoMostraConto(table, idx, info) {
+    table.querySelectorAll('td[data-conto]').forEach(td => { if (+td.parentElement.dataset.i !== idx) td.removeAttribute('data-conto'); });
+    if (idx < 0 || !info || !info.beat) return;
+    const td = table.querySelector(`tr[data-i="${idx}"] td[data-k="count"]`);
+    if (!td) return;
+    const n = Math.floor((audio.currentTime - info.da) / info.beat);
+    const per = Math.round(info.conti);
+    const conto = (n % per) + 1, giro = Math.floor(n / per) + 1;
+    const testo = conto + '/' + per + (info.rip > 1 ? ' · ' + Math.min(giro, info.rip) + 'ª' : '');
+    if (td.dataset.conto !== testo) td.dataset.conto = testo;
+}
+// timeupdate arriva solo ~4 volte al secondo: a 185 BPM un conto dura 0,32 s, serve un passo più fitto
+(function coreoGiro() {
+    if (!audio.paused && document.getElementById('coreoTable')?.offsetParent) coreoEvidenzia();
+    requestAnimationFrame(coreoGiro);
+})();
 (function () {
     const wrap = document.getElementById('coreoTableWrap');
     if (!wrap) return;
