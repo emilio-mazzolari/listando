@@ -383,7 +383,7 @@
         .coreo-table td:last-child { border-right: none; }
         .coreo-table td[contenteditable]:focus { background: #f0fdf8 !important; }
         .coreo-table td.col-time:empty::before { content: "00:00 - 00:00"; color: #ccc; pointer-events: none; font-size: 11px; letter-spacing: 0.5px; }
-        .coreo-table tr.coreo-section td { background: #f7fef9 !important; font-weight: 800; color: var(--music-dark); }
+        .coreo-table tr.coreo-section td { background: #f7fef9 !important; font-weight: 600; font-style: italic; color: var(--music-dark); }
         .coreo-table tr.coreo-free td { background: #fffbf0 !important; }
         .coreo-table tr.coreo-sel td { box-shadow: inset 0 2px 0 #9bd5b5, inset 0 -2px 0 #9bd5b5; }
         .btn-add-coreo-row:disabled { opacity: .4; cursor: default; }
@@ -3436,7 +3436,7 @@ function showCoreoCellCtx(e, rowIdx, colKey) {
     document.getElementById('coreoCellCtxExpand').style.display = hasBelow && span > 1 ? '' : 'none';
     document.getElementById('coreoCellCtxGroup').style.display = rowsBelow >= 2 ? '' : 'none';
     document.getElementById('coreoCellCtxSplit').style.display = span > 1 ? '' : 'none';
-    document.getElementById('coreoCellCtxSection').textContent = isSection ? '✕ Togli grassetto sezione' : '✓ Imposta come sezione';
+    document.getElementById('coreoCellCtxSection').textContent = isSection ? '✕ Togli corsivo sezione' : '✓ Imposta come sezione';
     const ctx = document.getElementById('coreoCellCtx');
     ctx.classList.add('open');
     ctx.style.left = Math.min(e.clientX, window.innerWidth - 200) + 'px';
@@ -4170,7 +4170,7 @@ function esportaCoreoPdf(orientation) {
     th{padding:6px 8px;font-size:9px;font-weight:900;text-transform:uppercase;border-bottom:2px solid #ccc;border-right:1px solid rgba(0,0,0,.1);white-space:nowrap}
     td{padding:5px 8px;border-bottom:1px solid #ddd;border-right:1px solid #e8e8e8;font-size:11px}
     th:last-child,td:last-child{border-right:none}
-    tr.sec td{font-weight:800;color:#1db954;background:#f7fef9!important}
+    tr.sec td{font-weight:600;font-style:italic;color:#1db954;background:#f7fef9!important}
     </style></head><body>
     <h2>${escH(title)}</h2><p>${escH(sheetName)}</p>
     <table><thead><tr>${header}</tr></thead><tbody>${bodyRows}</tbody></table>
