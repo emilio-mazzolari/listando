@@ -57,6 +57,7 @@ const STATEMENTS = [
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS youtube_url text -- canzoni_youtube`,
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS tagli jsonb -- canzoni_tagli`,
     `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS pulizia jsonb -- canzoni_pulizia`,
+    `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS passi jsonb -- canzoni_passi`,
     `CREATE TABLE IF NOT EXISTS vendita_annunci (
         id bigint generated always as identity primary key,
         email_utente text not null,
@@ -1099,6 +1100,7 @@ module.exports = async function handler(req, res) {
                 if (!v) return;
                 if (!Object.prototype.hasOwnProperty.call(sh, 'tagli') && Array.isArray(v.tagli) && v.tagli.length) sh.tagli = v.tagli;
                 if (!Object.prototype.hasOwnProperty.call(sh, 'pulizia') && v.pulizia) sh.pulizia = v.pulizia;
+                if (!Object.prototype.hasOwnProperty.call(sh, 'passi') && Array.isArray(v.passi) && v.passi.length) sh.passi = v.passi;
             });
         } catch (e) {}
         // PostgREST PATCH — gestisce JSON nativo, nessun rischio di SQL injection/escaping
@@ -1123,6 +1125,13 @@ module.exports = async function handler(req, res) {
         const raw = req.body?.tagli;
         if (!id || isNaN(id) || !Array.isArray(raw)) return res.status(400).json({ error: 'parametri non validi' });
         const num = v => (typeof v === 'number' && isFinite(v)) ? Math.round(v * 1000) / 1000 : null;
+        const pulisciTagli = arr => (Array.isArray(arr) ? arr : []).slice(0, 60).map(t => ({ da: num(t?.da), a: num(t?.a), f: num(t?.f) }))
+            .filter(t => t.da !== null && t.a !== null && t.da >= 0 && t.a > t.da && t.a < 36000)
+            .map(t => ({ da: t.da, a: t.a, f: Math.max(0, Math.min(10, t.f ?? 2)) }));
+        const pulisciPul = pb => { const o = (pb && typeof pb === 'object') ? { hiss: Math.max(0, Math.min(3, Math.round(+pb.hiss || 0))), rumble: !!pb.rumble, norm: !!pb.norm } : null; return o && (o.hiss || o.rumble || o.norm) ? o : null; };
+        const passi = (Array.isArray(req.body?.passi) ? req.body.passi : []).slice(0, 20)
+            .map(x => ({ tagli: pulisciTagli(x?.tagli), pulizia: pulisciPul(x?.pulizia) })).filter(x => x.tagli.length || x.pulizia);
+        const passiVal = passi.length ? passi : null;
         const tagli = raw.slice(0, 60).map(t => ({ da: num(t?.da), a: num(t?.a), f: num(t?.f) }))
             .filter(t => t.da !== null && t.a !== null && t.da >= 0 && t.a > t.da && t.a < 36000)
             .map(t => ({ da: t.da, a: t.a, f: Math.max(0, Math.min(10, t.f ?? 2)) }));
@@ -1133,16 +1142,17 @@ module.exports = async function handler(req, res) {
         const patch = () => fetch(`${SUPABASE_URL}/rest/v1/canzoni?id=eq.${id}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': `Bearer ${key}`, 'Prefer': 'return=minimal' },
-            body: JSON.stringify({ tagli: val, pulizia: pulVal })
+            body: JSON.stringify({ tagli: val, pulizia: pulVal, passi: passiVal })
         });
         let pr = await patch();
-        if (pr.ok) return res.status(200).json({ ok: true, tagli: val, pulizia: pulVal });
+        if (pr.ok) return res.status(200).json({ ok: true, tagli: val, pulizia: pulVal, passi: passiVal });
+        await runSql(key, `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS passi jsonb`).catch(() => {});
         await runSql(key, `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS tagli jsonb`).catch(() => {});
         await runSql(key, `ALTER TABLE IF EXISTS canzoni ADD COLUMN IF NOT EXISTS pulizia jsonb`).catch(() => {});
         const j = v => v ? `'${JSON.stringify(v)}'::jsonb` : 'NULL';
-        const r = await runSql(key, `UPDATE canzoni SET tagli = ${j(val)}, pulizia = ${j(pulVal)} WHERE id = ${id}`);
+        const r = await runSql(key, `UPDATE canzoni SET tagli = ${j(val)}, pulizia = ${j(pulVal)}, passi = ${j(passiVal)} WHERE id = ${id}`);
         await runSql(key, `SELECT pg_notify('pgrst', 'reload schema')`).catch(() => {});
-        return res.status(r.ok ? 200 : 500).json({ ...r, tagli: val, pulizia: pulVal });
+        return res.status(r.ok ? 200 : 500).json({ ...r, tagli: val, pulizia: pulVal, passi: passiVal });
     }
 
     if (req.query?.action === 'save-youtube') {

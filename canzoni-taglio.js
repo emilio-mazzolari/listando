@@ -39,6 +39,11 @@ const css = `
 .tg-box-t{font-size:13px;font-weight:900;color:#333}
 .tg-time{width:78px;padding:6px 8px;border-radius:8px;border:2px solid #cfd8e3;font-size:13px;font-weight:800;font-family:inherit;text-align:center}
 .tg-time.err{border-color:#e74c3c}
+.tg-scelta{max-width:560px;margin:10px auto}
+.tg-sc{display:block;width:100%;text-align:left;margin-bottom:10px;padding:14px 16px;border-radius:14px;border:2px solid #e4e4e4;background:#fff;cursor:pointer;font-family:inherit}
+.tg-sc:hover{border-color:#1db954;background:#f4fbf6}
+.tg-sc b{display:block;font-size:15px;font-weight:900;color:#222;margin-bottom:3px}
+.tg-sc span{display:block;font-size:12.5px;font-weight:600;color:#777;line-height:1.4}
 .tg-hint{font-size:12px;color:#888;font-weight:600;margin-top:6px;line-height:1.4}
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -251,6 +256,33 @@ function tgSilenzi(buf) {
     return { inizio: a / sr, fine: Math.min(n, z + fin) / sr };
 }
 
+// ── Catena di modifiche: [{tagli, pulizia}, ...] applicate una dopo l'altra ──
+// Il primo passo sta in tagli/pulizia, i successivi in "passi".
+function tgCatena(o) {
+    if (!o) return [];
+    const c = [{ tagli: tgLista(o), pulizia: tgPul(o) }];
+    let p = o.passi;
+    if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = null; } }
+    if (Array.isArray(p)) p.forEach(x => { if (x && typeof x === 'object') c.push({ tagli: tgLista(x), pulizia: tgPul(x) }); });
+    return c.filter(l => l.tagli.length || l.pulizia);
+}
+function tgDividi(c) {
+    c = (c || []).filter(l => (l.tagli && l.tagli.length) || l.pulizia);
+    return { tagli: c[0] ? c[0].tagli : [], pulizia: c[0] ? (c[0].pulizia || null) : null, passi: c.slice(1).map(l => ({ tagli: l.tagli || [], pulizia: l.pulizia || null })) };
+}
+const comeBuffer = r => ({ sampleRate: r.sampleRate, numberOfChannels: r.channels.length, length: r.length, duration: r.length / r.sampleRate, getChannelData: c => r.channels[c] });
+async function tgElaboraCatena(buf, catena, prog) {
+    let src = buf, r = null;
+    for (const l of catena) { r = await tgElabora(src, l.tagli || [], l.pulizia, prog); src = comeBuffer(r); }
+    if (!r) r = { sampleRate: buf.sampleRate, channels: Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), length: buf.length };
+    return r;
+}
+function tgMappaCatena(catena, dur, t) {
+    for (const l of catena) { const pi = tgPiano(l.tagli || [], dur); t = tgOrigToOut(pi, t); dur = pi.durata; }
+    return t;
+}
+window.tgCatena = tgCatena; window.tgDividi = tgDividi;
+
 // ── Decodifica e cache ────────────────────────────────────────────
 const _dec = new Map();
 function tgDecode(url) {
@@ -264,12 +296,12 @@ function tgDecode(url) {
     return p;
 }
 const _urls = new Map(); // chiave id|tagli -> objectURL
-function tgChiave(s) { return s.id + '|' + JSON.stringify(tgLista(s)) + '|' + JSON.stringify(tgPul(s)); }
+function tgChiave(s) { return s.id + '|' + JSON.stringify(tgCatena(s)); }
 async function tgUrlTagliato(s) {
     const k = tgChiave(s);
     if (_urls.has(k)) return _urls.get(k);
     const buf = await tgDecode(s.url);
-    const url = URL.createObjectURL(tgWav(await tgElabora(buf, tgLista(s), tgPul(s))));
+    const url = URL.createObjectURL(tgWav(await tgElaboraCatena(buf, tgCatena(s))));
     _urls.set(k, url);
     for (const [kk, u] of _urls) if (_urls.size > 3 && kk !== k && audio.src !== u) { URL.revokeObjectURL(u); _urls.delete(kk); }
     return url;
@@ -278,18 +310,18 @@ async function tgUrlTagliato(s) {
 // ── Aggancio al player principale ─────────────────────────────────
 // Ritorna l'URL da riprodurre subito; se il brano ha tagli lo sostituisce appena pronto
 window.tgSorgente = function (s) {
-    const tagli = tgLista(s);
-    if ((!tagli.length && !tgPul(s)) || !s.url) return s.url;
+    const catena = tgCatena(s);
+    if (!catena.length || !s.url) return s.url;
     const k = tgChiave(s);
     if (_urls.has(k)) return _urls.get(k);
-    const piano0 = tgPiano(tagli, 36000);
+    const piano0 = tgPiano(catena[0].tagli, 36000);
     const primo = piano0.cuts[0];
     const salta = primo && primo.da <= 0.05 ? primo.a : 0;
     if (salta) audio.addEventListener('loadedmetadata', () => { if (audio.src === s.url || audio.currentSrc === s.url) audio.currentTime = salta; }, { once: true });
     tgUrlTagliato(s).then(url => {
         const q = queue[queueIdx]; if (!q || (q !== s && (q.id !== s.id || tgChiave(q) !== k))) return;
         const dur = audio.duration && isFinite(audio.duration) ? audio.duration : 36000;
-        const t = tgOrigToOut(tgPiano(tagli, dur), audio.currentTime || 0);
+        const t = tgMappaCatena(catena, dur, audio.currentTime || 0);
         const suonava = !audio.paused;
         audio.src = url;
         audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.max(0, t); audio.playbackRate = currentSpeed; }, { once: true });
@@ -298,8 +330,8 @@ window.tgSorgente = function (s) {
     return s.url;
 };
 window.tgApplicaBuffer = async function (buf, s) {
-    const tagli = tgLista(s), pul = tgPul(s);
-    return (tagli.length || pul) ? tgAudioBuffer(await tgElabora(buf, tagli, pul)) : buf;
+    const c = tgCatena(s);
+    return c.length ? tgAudioBuffer(await tgElaboraCatena(buf, c)) : buf;
 };
 // ── Esporta MP3 (encoder lamejs caricato solo quando serve) ───────
 let _lame = null;
@@ -329,13 +361,13 @@ async function tgMp3(r, prog) {
     return new Blob(parti, { type: 'audio/mpeg' });
 }
 // Scarica come MP3 il brano con tagli e pulizia indicati
-window.tgScaricaMp3 = async function (s, tagli, pulizia, etichetta) {
+window.tgScaricaMp3 = async function (s, catena, etichetta) {
     if (!s || !s.url) { toast('Audio non disponibile'); return; }
     const avanz = t => toast('⏳ ' + t);
     try {
         avanz('Preparo il brano…');
         const buf = await tgDecode(s.url);
-        const r = await tgElabora(buf, tagli || [], tgPulNorm(pulizia), f => avanz('Pulisco il brano… ' + Math.round(f * 100) + '%'));
+        const r = await tgElaboraCatena(buf, catena || [], f => avanz('Pulisco il brano… ' + Math.round(f * 100) + '%'));
         const blob = await tgMp3(r, f => avanz('Creo l\'MP3… ' + Math.round(f * 100) + '%'));
         const nome = ((s.titolo || 'brano') + (etichetta ? ' - ' + etichetta : '')).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.mp3';
         const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -344,7 +376,7 @@ window.tgScaricaMp3 = async function (s, tagli, pulizia, etichetta) {
         toast('✓ MP3 scaricato (' + (blob.size / 1048576).toFixed(1).replace('.', ',') + ' MB)');
     } catch (e) { console.error(e); toast('Errore MP3: ' + e.message); }
 };
-window.tgHaTagli = s => tgLista(s).length > 0 || !!tgPul(s);
+window.tgHaTagli = s => tgCatena(s).length > 0;
 window.tgPul = tgPul;
 window.tgLista = tgLista;
 
@@ -363,7 +395,7 @@ function esc(x) { return String(x || '').replace(/[&<>"]/g, c => ({ '&': '&amp;'
 function build() {
     ov = document.createElement('div'); ov.className = 'tg-ov'; ov.id = 'tgOverlay';
     ov.innerHTML = `<div class="tg-head"><button class="tg-x" onclick="tgChiudi()">✕</button>
-        <div class="tg-tit"><b>✂️ Taglia brano</b><span id="tgTitolo"></span></div>
+        <div class="tg-tit"><b>✂️ Modifica brano</b><span id="tgTitolo"></span></div>
         <button class="tg-info" onclick="tgInfo()" title="Come si taglia">i</button></div>
         <div class="tg-guida" id="tgGuida" style="display:none">
           <div><b>1</b> Scegli la parte da <u>togliere</u>: trascina sulla forma d'onda, scrivi i minuti (es. 2:19 o 2:19.5), premi <i>Inizio qui</i> / <i>Fine qui</i> mentre ascolti, oppure usa i tagli rapidi.</div>
@@ -384,24 +416,46 @@ window.tgApri = async function (songId, opt) {
     const shared = (sharedSongs || []).find(x => x.id === songId);
     E.song = s; E.ro = !!(shared && shared._mittente && !shared._coreoMod);
     E.sheet = null;
-    let iniziali = tgLista(s), pulIniz = tgPul(s);
+    let fonte = s;
     if (opt && opt.coreo && typeof coreoData !== 'undefined' && coreoData && coreoData.sheets && coreoData.sheets[coreoSheetIdx]) {
         E.sheet = coreoData.sheets[coreoSheetIdx];
         E.sheetIdx = coreoSheetIdx; E.sheetName = E.sheet.name;
         E.ro = !!coreoReadOnly;
-        if (Array.isArray(E.sheet.tagli)) iniziali = E.sheet.tagli;
-        if (Object.prototype.hasOwnProperty.call(E.sheet, 'pulizia')) pulIniz = E.sheet.pulizia;
+        if (['tagli', 'pulizia', 'passi'].some(k => Object.prototype.hasOwnProperty.call(E.sheet, k))) fonte = E.sheet;
     }
-    E.pul = Object.assign({ hiss: 0, rumble: false, norm: false }, tgPulNorm(pulIniz) || {});
-    E.cuts = iniziali.map(t => ({ ...t })); E.sel = null; E.cur = 0; E.sel_cut = -1; E.zoom = 1; E.buf = null; E.dirty = false;
+    E.catena = tgCatena(fonte);
+    E.sel = null; E.cur = 0; E.sel_cut = -1; E.zoom = 1; E.buf = null; E.orig = null; E.dirty = false; E.prev = [];
     const nomeFoglio = E.sheet ? String(E.sheet.name || '').replace(/^coreo[_\s]*/i, '').trim() || 'Coreografia' : '';
     document.getElementById('tgTitolo').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '') + (E.sheet ? ' · coreo: ' + nomeFoglio : '');
-    document.getElementById('tgBody').innerHTML = `<div class="tg-load">⏳ Carico la forma d'onda…</div>`;
     document.getElementById('tgFoot').innerHTML = '';
     ov.classList.add('open');
     if (!audio.paused) { audio.pause(); if (typeof updatePlayBtn === 'function') updatePlayBtn(true); }
-    try { E.buf = await tgDecode(s.url); }
-    catch (e) { document.getElementById('tgBody').innerHTML = `<div class="tg-load">Impossibile leggere l'audio: ${esc(e.message)}</div>`; return; }
+    if (!E.catena.length || E.ro) { tgInizia(E.catena.length ? 'corr' : 'orig'); return; }
+    const n = E.catena.length;
+    document.getElementById('tgBody').innerHTML = `<div class="tg-scelta">
+        <div class="tg-box-t" style="font-size:16px;margin-bottom:4px">Da dove vuoi partire?</div>
+        <div class="tg-hint" style="margin-bottom:12px">Questo brano ha già ${n === 1 ? 'delle modifiche' : n + ' gruppi di modifiche'}. L'originale resta comunque sempre intatto.</div>
+        <button class="tg-sc" onclick="tgInizia('mod')"><b>▶ Dal brano modificato</b><span>Lavori sul brano già tagliato e pulito, come se fosse un nuovo brano, e aggiungi altre modifiche.</span></button>
+        <button class="tg-sc" onclick="tgInizia('corr')"><b>✏️ Correggi le modifiche fatte</b><span>Vedi l'originale con i tagli già fatti e puoi spostarli, toglierli o cambiare la pulizia.</span></button>
+        <button class="tg-sc" onclick="tgInizia('orig')"><b>↺ Dall'originale</b><span>Riparti da zero: al salvataggio le modifiche precedenti vengono sostituite.</span></button>
+    </div>`;
+};
+window.tgInizia = async function (modo) {
+    const s = E.song;
+    document.getElementById('tgBody').innerHTML = `<div class="tg-load">⏳ Carico la forma d'onda…</div>`;
+    let layer = { tagli: [], pulizia: null };
+    if (modo === 'mod') E.prev = E.catena.slice();
+    else if (modo === 'corr') { E.prev = E.catena.slice(0, -1); layer = E.catena[E.catena.length - 1] || layer; }
+    else E.prev = [];
+    E.modo = modo;
+    E.pul = Object.assign({ hiss: 0, rumble: false, norm: false }, tgPulNorm(layer.pulizia) || {});
+    E.cuts = (layer.tagli || []).map(t => ({ ...t }));
+    E.dirty = modo === 'orig' && E.catena.length > 0;
+    try {
+        E.orig = await tgDecode(s.url);
+        E.buf = E.prev.length ? tgAudioBuffer(await tgElaboraCatena(E.orig, E.prev, f => {
+            const el = document.querySelector('#tgBody .tg-load'); if (el) el.textContent = '⏳ Preparo il brano modificato… ' + Math.round(f * 100) + '%'; })) : E.orig;
+    } catch (e) { document.getElementById('tgBody').innerHTML = `<div class="tg-load">Impossibile leggere l'audio: ${esc(e.message)}</div>`; return; }
     if (E.song !== s) return;
     E.cuts = tgNorm(E.cuts, E.buf.duration);
     layout();
@@ -409,7 +463,7 @@ window.tgApri = async function (songId, opt) {
 
 window.tgChiudi = function (forza) {
     if (!forza && E.dirty && !E.ro) {
-        if (!confirm('Hai tagli non salvati. Uscire senza salvare?')) return;
+        if (!confirm('Hai modifiche non salvate. Uscire senza salvare?')) return;
     }
     stop(); ov.classList.remove('open'); E.buf = null; E.peaks = null;
 };
@@ -417,6 +471,7 @@ window.tgChiudi = function (forza) {
 function layout() {
     const body = document.getElementById('tgBody');
     body.innerHTML = `
+      ${E.prev && E.prev.length ? `<div class="tg-hint" style="margin:0 0 6px;color:#1a7f3c">Stai lavorando sul brano già modificato: i tempi qui sotto sono quelli del brano modificato.</div>` : ''}
       <div class="tg-durate" id="tgDurate"></div>
       <div class="tg-wrap" id="tgWrap"><canvas id="tgCv"></canvas></div>
       <div class="tg-legenda">
@@ -636,7 +691,8 @@ window.tgZoom = function (d) {
 function renderDurate() {
     const el = document.getElementById('tgDurate'); if (!el || !E.buf) return;
     const p = tgPiano(E.cuts, E.buf.duration);
-    el.innerHTML = `Originale ${fmt(E.buf.duration)} &nbsp;→&nbsp; <em>Con i tagli ${fmt(p.durata)}</em>` +
+    const base = E.prev && E.prev.length ? `Originale ${fmt(E.orig.duration)} &nbsp;→&nbsp; Brano modificato ${fmt(E.buf.duration)}` : `Originale ${fmt(E.buf.duration)}`;
+    el.innerHTML = `${base} &nbsp;→&nbsp; <em>Risultato ${fmt(p.durata)}</em>` +
         (E.cuts.length ? ` <span style="color:#a33">(− ${fmt(E.buf.duration - p.durata)})</span>` : '');
 }
 function renderFade() {
@@ -862,40 +918,45 @@ window.tgPlayGiunz = async function (i) {
     playBuf(r.ab, da, (c.a >= dur - 0.05 ? c.f + 6 : 10 + c.f), 'ris');
 };
 
+function catenaEditor() {
+    const l = { tagli: E.cuts.map(c => ({ da: +c.da.toFixed(3), a: +c.a.toFixed(3), f: c.f })), pulizia: tgPulNorm(E.pul) };
+    return [...(E.prev || []), l].filter(x => x.tagli.length || x.pulizia);
+}
 window.tgEsportaEditor = function () {
     stop();
     const nome = E.sheet ? String(E.sheet.name || '').replace(/^coreo[_\s]*/i, '').trim() : '';
-    tgScaricaMp3(E.song, E.cuts, E.pul, (nome ? nome + ' ' : '') + 'modificato');
+    tgScaricaMp3(E.song, catenaEditor(), (nome ? nome + ' ' : '') + 'modificato');
 };
 window.tgSalva = async function () {
     if (E.ro) return;
     const btn = document.getElementById('tgSalva'); btn.disabled = true; btn.textContent = 'SALVO…';
-    const lista = E.cuts.map(c => ({ da: +c.da.toFixed(3), a: +c.a.toFixed(3), f: c.f }));
+    const st = tgDividi(catenaEditor());
+    const lista = st.tagli;
     try {
         if (E.sheet) {
             // tagli della singola coreografia: salvati nel foglio insieme alla coreo
             // coreoData può essere stato sostituito (annulla): ritrova il foglio attuale
             const fogli = (coreoData && coreoData.sheets) || [];
             E.sheet = fogli.find(x => x.name === E.sheetName) || fogli[E.sheetIdx] || E.sheet;
-            const prima = E.sheet.tagli, primaP = E.sheet.pulizia;
-            E.sheet.tagli = lista; E.sheet.pulizia = tgPulNorm(E.pul);
+            const prima = E.sheet.tagli, primaP = E.sheet.pulizia, primaS = E.sheet.passi;
+            E.sheet.tagli = st.tagli; E.sheet.pulizia = st.pulizia; E.sheet.passi = st.passi;
             const ok = await salvaCoreo();
-            if (!ok) { E.sheet.tagli = prima; E.sheet.pulizia = primaP; throw new Error('salvataggio coreografia non riuscito'); }
+            if (!ok) { E.sheet.tagli = prima; E.sheet.pulizia = primaP; E.sheet.passi = primaS; throw new Error('salvataggio coreografia non riuscito'); }
             E.dirty = false;
-            toast((lista.length || E.sheet.pulizia) ? '✓ Tagli e pulizia salvati per questa coreografia' : '✓ Coreografia con brano originale');
+            toast((st.tagli.length || st.pulizia || st.passi.length) ? '✓ Modifiche salvate per questa coreografia' : '✓ Coreografia con brano originale');
             if (window.tgDopoSalvaCoreo) tgDopoSalvaCoreo();
             tgChiudi(true);
         } else {
             const r = await fetch(`/api/run-sql?action=save-tagli&id=${E.song.id}`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tagli: lista, pulizia: tgPulNorm(E.pul) })
+                body: JSON.stringify(st)
             });
             const d = await r.json().catch(() => ({}));
             if (!r.ok || d.ok === false) throw new Error(d.error || r.status);
-            E.song.tagli = d.tagli || null; E.song.pulizia = d.pulizia || null;
-            (sharedSongs || []).forEach(x => { if (x.id === E.song.id) { x.tagli = E.song.tagli; x.pulizia = E.song.pulizia; } });
+            E.song.tagli = d.tagli || null; E.song.pulizia = d.pulizia || null; E.song.passi = d.passi || null;
+            (sharedSongs || []).forEach(x => { if (x.id === E.song.id) { x.tagli = E.song.tagli; x.pulizia = E.song.pulizia; x.passi = E.song.passi; } });
             E.dirty = false;
-            toast(E.cuts.length ? '✓ Tagli salvati: il brano si ascolta già tagliato' : '✓ Brano ripristinato per intero');
+            toast(tgCatena(E.song).length ? '✓ Modifiche salvate: il brano si ascolta già modificato' : '✓ Brano ripristinato originale');
             const q = queue[queueIdx];
             if (q && q.id === E.song.id && !q._coreo) { const was = !audio.paused; audio.src = tgSorgente(E.song); if (was) audio.play().catch(() => {}); }
             if (typeof renderSongLists === 'function') renderSongLists();
