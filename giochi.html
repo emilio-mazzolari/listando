@@ -697,12 +697,12 @@
                 <div class="gc-meta" style="color:#e11d48">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
             </div>
         </button>
-        <button class="game-card" onclick="xApri('lupus')" style="border-color:#6d28d9;box-shadow:0 6px 20px rgba(76,29,149,.18)">
-            <div class="gc-ico" data-ico="lupus" style="background:linear-gradient(135deg,#6d28d9,#1e1b4b)"></div>
+        <button class="game-card" onclick="xApri('lupus')" style="border-color:#1c2436;box-shadow:0 6px 20px rgba(13,18,28,.18)">
+            <div class="gc-ico" data-ico="lupus" style="background:linear-gradient(135deg,#2a3350,#0d121c);color:#d9a35b"></div>
             <div>
-                <div class="gc-title">Lupus in Fabula</div>
+                <div class="gc-title">Lupus</div>
                 <div class="gc-desc">Lupi mannari nascosti nel villaggio: ruoli segreti, notti di paura, sospetti, bluff e votazioni.</div>
-                <div class="gc-meta" style="color:#6d28d9">RUOLI SEGRETI · 6 MODALITÀ · STESSA STANZA O ONLINE · 5–20 GIOCATORI</div>
+                <div class="gc-meta" style="color:#a8732f">RUOLI SEGRETI · 6 MODALITÀ · STESSA STANZA O ONLINE · 5–20 GIOCATORI</div>
             </div>
         </button>
         <button class="game-card" onclick="xApri('memory')" style="border-color:#8b5cf6;box-shadow:0 6px 20px rgba(0,0,0,.08)">
@@ -1064,8 +1064,8 @@
 <script src="/giochi-mondi.js?v=2"></script>
 <script src="/giochi-tombola.js?v=1"></script>
 <script src="/giochi-beat.js?v=7"></script>
-<script src="/giochi-lupus-arte.js?v=1"></script>
-<script src="/giochi-lupus.js?v=1"></script>
+<script src="/giochi-lupus-arte.js?v=2"></script>
+<script src="/giochi-lupus.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
@@ -1089,7 +1089,7 @@ const ICO_PATHS = {
     unisono: '<path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h7A2.5 2.5 0 0 1 15 6.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-3.5 3v-3A2.5 2.5 0 0 1 3 10.5z"/><path d="M15 9h3.5A2.5 2.5 0 0 1 21 11.5v4a2.5 2.5 0 0 1-2.5 2.5V21l-3.5-3h-4a2.5 2.5 0 0 1-2.5-2.5"/><path d="M6.5 7.6h5"/><path d="M6.5 10h5"/><path d="M12.5 13.6h5"/><path d="M12.5 16h5"/>',
     // cuffie con una nota: Beat Battle
     beat: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="14" width="4.5" height="7" rx="1.8"/><rect x="17" y="14" width="4.5" height="7" rx="1.8"/><path d="M11 15.5V9.5l3.5-1v5"/><circle cx="10" cy="15.8" r="1.3"/><circle cx="13.5" cy="13.8" r="1.3"/>',
-    // luna crescente sopra il bosco: Lupus in Fabula
+    // luna crescente sopra il bosco: Lupus
     lupus: '<path d="M15.5 3.5a7 7 0 1 0 5 11.5 6 6 0 0 1-5-11.5z"/><path d="M3 21l3-6 3 6"/><path d="M8 21l3.5-8 3.5 8"/><path d="M2 21h20"/>',
     pausa: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6"/><path d="M14 9v6"/>',
     eye2: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',

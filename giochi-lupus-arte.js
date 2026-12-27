@@ -1,185 +1,192 @@
-// ═════════════════════ LUPUS IN FABULA · illustrazioni originali ═════════════════════
-// Grafica vettoriale disegnata per questo gioco: villaggio misterioso, boschi notturni, lune, lanterne.
-// Per sostituirla con illustrazioni definitive basta mettere un URL in LP_IMG (es. LP_IMG.lupo = '/lupus/lupo.webp'):
-// la carta userà l'immagine al posto del disegno vettoriale.
+// ═════════════════════ LUPUS · illustrazioni originali ═════════════════════
+// Stile "carta ritagliata": paesaggi a strati, figure in silhouette e un solo dettaglio luminoso per ruolo.
+// Tutto vettoriale e disegnato per questo gioco. Per usare illustrazioni definitive basta un URL in LP_IMG
+// (es. LP_IMG.lupo = '/lupus/lupo.webp'): la carta mostrerà l'immagine al posto del disegno.
 const LP_IMG = {};
 
-// gli id dei gradienti sono fissi per disegno: lo stesso disegno ripetuto usa definizioni identiche
-function lpCielo(u, c1, c2, luna) {
-    return `<defs>
-        <linearGradient id="cs${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
-        <radialGradient id="cl${u}"><stop offset="0" stop-color="${luna}" stop-opacity=".9"/><stop offset=".35" stop-color="${luna}" stop-opacity=".25"/><stop offset="1" stop-color="${luna}" stop-opacity="0"/></radialGradient>
-        <linearGradient id="cn${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#cbd5f5" stop-opacity=".35"/></linearGradient>
-    </defs>
-    <rect width="200" height="240" fill="url(#cs${u})"/>
-    ${[[18, 22], [44, 54], [168, 30], [150, 70], [26, 96], [92, 18], [184, 110], [120, 44]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? .9 : 1.4}" fill="#fff" opacity=".8"/>`).join('')}`;
+// tavolozze per ruolo: cielo alto, cielo basso, luna, colline lontane, bosco, primo piano, dettaglio luminoso
+const LP_PAL = {
+    lupo: ['#151c2b', '#3b4159', '#eee5cf', '#2b3247', '#1d2333', '#0b0f17', '#e0a55a'],
+    abitante: ['#1a2133', '#4a4762', '#efe3c6', '#2f3349', '#20243a', '#0c0f18', '#e8ac58'],
+    veggente: ['#161935', '#40396e', '#ece6f5', '#2b2b52', '#1d1c3c', '#0b0b19', '#8fd6d9'],
+    guardiano: ['#141f2c', '#3c536b', '#e7eef2', '#283b50', '#1a2838', '#0a1019', '#a9c1d6'],
+    guaritrice: ['#13211f', '#385a50', '#e8f0e2', '#24403a', '#172c27', '#08110f', '#93d1a0'],
+    cacciatore: ['#191f1a', '#4d553a', '#f0e8c8', '#323a28', '#20271b', '#0b0e09', '#d0703f'],
+    cupido: ['#241a29', '#6d4762', '#f6e6ea', '#4a3048', '#301f31', '#120b13', '#e8838f'],
+    solitario: ['#170f13', '#4d2127', '#df8a6e', '#33181d', '#220f13', '#0a0507', '#df8a6e'],
+    sindaco: ['#1d1a25', '#524659', '#f1e6c9', '#3a3243', '#26212f', '#0d0b11', '#d9b25e'],
+    medium: ['#121722', '#333a50', '#e4eef5', '#262c3e', '#191d2b', '#080a10', '#bcd9ea']
+};
+
+function lpGrana(id) {
+    return `<filter id="gr${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0"/></filter>`;
 }
-function lpLuna(u, x, y, r, col) {
-    return `<circle cx="${x}" cy="${y}" r="${r * 3}" fill="url(#cl${u})"/><circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${x - r * .3}" cy="${y - r * .2}" r="${r * .18}" fill="#000" opacity=".08"/><circle cx="${x + r * .35}" cy="${y + r * .3}" r="${r * .12}" fill="#000" opacity=".08"/>`;
+function lpPini(col, base, xs) {
+    return xs.map(([x, h, w]) => `<path d="M${x} ${base}l${w / 2} -${h * .55} -${w * .22} 0 ${w * .36} -${h * .45} ${w * .36} ${h * .45} -${w * .22} 0 ${w / 2} ${h * .55}z" fill="${col}"/>`).join('');
 }
-function lpAlberi(col, y, k) {
-    let h = ''; k = k || 1;
-    for (let i = 0; i < 9; i++) { const x = i * 25 - 5, hh = (40 + (i * 37 % 30)) * k; h += `<path d="M${x} ${y} L${x + 12} ${y - hh} L${x + 24} ${y} Z" fill="${col}"/>`; }
-    return h;
-}
-function lpCase(col, fin, y) {
-    return `<g fill="${col}"><path d="M8 ${y}v-26l16-14 16 14v26z"/><path d="M150 ${y}v-30l20-16 20 16v30z"/><rect x="172" y="${y - 52}" width="6" height="12"/></g>
-        <rect x="20" y="${y - 18}" width="7" height="8" fill="${fin}"/><rect x="164" y="${y - 22}" width="8" height="9" fill="${fin}"/>`;
-}
-function lpNebbia(u) { return `<rect y="170" width="200" height="70" fill="url(#cn${u})"/><path d="M0 200c30-8 60 6 100-2s70 4 100-2v44H0z" fill="#e2e8f0" opacity=".12"/>`; }
-function lpCornice(col) {
-    const ang = (x, y, sx, sy) => `<path transform="translate(${x} ${y}) scale(${sx} ${sy})" d="M0 22V6a6 6 0 0 1 6-6h16M5 14c3-1 6-4 6-9M12 5c-2 3 0 6 3 6" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`;
-    return `<rect x="5" y="5" width="190" height="230" rx="10" fill="none" stroke="${col}" stroke-width="2.4"/><rect x="10" y="10" width="180" height="220" rx="7" fill="none" stroke="${col}" stroke-width=".8" opacity=".6"/>
-        ${ang(9, 9, 1, 1)}${ang(191, 9, -1, 1)}${ang(9, 231, 1, -1)}${ang(191, 231, -1, -1)}
-        <path d="M86 8h28l-14 7z" fill="${col}"/><path d="M86 232h28l-14-7z" fill="${col}"/>`;
+function lpCasette(col, luce, base) {
+    return `<g fill="${col}"><path d="M18 ${base}v-20l12-10 12 10v20z"/><path d="M40 ${base}v-14l9-8 9 8v14z"/><path d="M150 ${base}v-24l13-11 13 11v24z"/><path d="M172 ${base}v-16l9-8 9 8v16z"/><path d="M163 ${base - 35}v-9h3v9z"/></g>
+        <rect x="27" y="${base - 13}" width="4" height="5" fill="${luce}" opacity=".9"/><rect x="159" y="${base - 15}" width="4" height="5" fill="${luce}" opacity=".9"/><rect x="179" y="${base - 9}" width="3" height="4" fill="${luce}" opacity=".7"/>`;
 }
 
-// figure dei ruoli (in primo piano, sopra cielo e paesaggio)
+// figure: silhouette S, dettaglio luminoso A, luce chiara L
 const LP_FIG = {
-    lupo: () => `<path d="M58 210c0-30 10-52 20-64l-6-30 18 16c6-3 14-3 20 0l18-16-6 30c10 12 20 34 20 64z" fill="#2b2645" stroke="#a5b4fc" stroke-width="1.4" stroke-opacity=".7"/>
-        <path d="M78 146c-6 10-10 30-10 60M122 146c6 10 10 30 10 60" stroke="#c7d2fe" stroke-width="1" opacity=".35" fill="none"/>
-        <path d="M96 122c-10-20-8-40-2-52l8 16 8-16c6 12 8 32-2 52z" fill="#3a3358"/>
-        <path d="M78 116l-12-36 22 22zM122 116l12-36-22 22z" fill="#3a3358" stroke="#a5b4fc" stroke-width="1" stroke-opacity=".6"/>
-        <path d="M80 140c8-6 32-6 40 0l-8 26c-4 6-20 6-24 0z" fill="#4a4270"/>
-        <path d="M84 132l10 4M116 132l-10 4" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/>
-        <circle cx="88" cy="134" r="1.6" fill="#fff7c2"/><circle cx="112" cy="134" r="1.6" fill="#fff7c2"/>
-        <path d="M96 160h8l-4 5z" fill="#0b0a14"/>`,
-    abitante: () => `<path d="M70 214c0-34 12-56 30-56s30 22 30 56z" fill="#7c4a2d"/>
-        <path d="M82 214c0-26 8-42 18-42s18 16 18 42z" fill="#a16207"/>
-        <circle cx="100" cy="140" r="17" fill="#f2c9a0"/><path d="M82 136c2-14 10-20 18-20s16 6 18 20c-6-6-12-8-18-8s-12 2-18 8z" fill="#5b3a1e"/>
-        <path d="M94 146c3 3 9 3 12 0" stroke="#7c4a2d" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-        <circle cx="94" cy="139" r="1.4" fill="#3b2412"/><circle cx="106" cy="139" r="1.4" fill="#3b2412"/>
-        <path d="M134 168v28" stroke="#3f2a18" stroke-width="2"/><rect x="128" y="196" width="12" height="16" rx="3" fill="#fbbf24"/><rect x="126" y="194" width="16" height="4" rx="1" fill="#3f2a18"/>
-        <circle cx="134" cy="204" r="14" fill="#fde68a" opacity=".25"/>`,
-    veggente: () => `<path d="M64 216c0-40 12-74 36-92 24 18 36 52 36 92z" fill="#4c1d95"/>
-        <path d="M78 140c4-22 12-34 22-38 10 4 18 16 22 38-6-6-14-8-22-8s-16 2-22 8z" fill="#6d28d9"/>
-        <ellipse cx="100" cy="142" rx="13" ry="15" fill="#e9d5ff" opacity=".25"/>
-        <circle cx="94" cy="141" r="1.6" fill="#f5d0fe"/><circle cx="106" cy="141" r="1.6" fill="#f5d0fe"/>
-        <circle cx="100" cy="190" r="20" fill="#a5f3fc" opacity=".3"/><circle cx="100" cy="190" r="13" fill="#67e8f9" opacity=".85"/>
-        <path d="M94 186a7 7 0 0 1 8-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M86 206h28l-4 6H90z" fill="#f59e0b"/>
-        <path d="M100 116l2 5 5 .5-4 3 1 5-4-3-4 3 1-5-4-3 5-.5z" fill="#fde68a"/>`,
-    guardiano: () => `<path d="M66 214c0-36 14-58 34-58s34 22 34 58z" fill="#1e3a5f"/>
-        <circle cx="100" cy="140" r="16" fill="#e8c39e"/><path d="M82 140c0-14 8-24 18-24s18 10 18 24h-6c0-6-5-10-12-10s-12 4-12 10z" fill="#94a3b8"/><path d="M98 112h4v8h-4z" fill="#cbd5e1"/>
-        <circle cx="94" cy="142" r="1.4" fill="#1f2937"/><circle cx="106" cy="142" r="1.4" fill="#1f2937"/>
-        <path d="M78 172h44v18c0 14-10 22-22 26-12-4-22-12-22-26z" fill="#94a3b8" stroke="#e2e8f0" stroke-width="2"/>
-        <path d="M100 178v32M86 190h28" stroke="#1e3a5f" stroke-width="4"/>
-        <path d="M144 96v120" stroke="#78350f" stroke-width="3"/><path d="M144 84l6 14h-12z" fill="#cbd5e1"/>`,
-    guaritrice: () => `<path d="M64 216c2-36 16-60 36-60s34 24 36 60z" fill="#166534"/>
-        <path d="M80 150c-4-20 6-36 20-36s24 16 20 36c-2-12-10-18-20-18s-18 6-20 18z" fill="#9a3412"/>
-        <path d="M80 150c-2 18-6 30-10 36M120 150c2 18 6 30 10 36" stroke="#9a3412" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="100" cy="144" r="14" fill="#f1c7a3"/>
-        <circle cx="95" cy="143" r="1.4" fill="#3b2412"/><circle cx="105" cy="143" r="1.4" fill="#3b2412"/><path d="M96 149c2 2 6 2 8 0" stroke="#9a3412" stroke-width="1.4" fill="none"/>
-        <path d="M78 196c0 10 10 16 22 16s22-6 22-16z" fill="#a16207"/><path d="M90 196c2-10 6-14 10-20M104 196c0-8 4-12 8-16M96 196c-2-6-4-10-10-12" stroke="#22c55e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <path d="M138 170h10v8l6 10v18h-22v-18l6-10z" fill="#86efac" opacity=".85"/><rect x="138" y="164" width="10" height="6" fill="#78350f"/>`,
-    cacciatore: () => `<path d="M66 216c0-36 14-60 34-60s34 24 34 60z" fill="#3f6212"/>
-        <path d="M78 214c2-18 8-28 22-28s20 10 22 28z" fill="#713f12"/>
-        <circle cx="100" cy="142" r="15" fill="#e0b48c"/><path d="M80 134c4-14 12-18 20-18s16 4 20 18z" fill="#4d7c0f"/><path d="M76 134h48" stroke="#365314" stroke-width="4" stroke-linecap="round"/><path d="M116 124c8-8 14-12 22-14-4 6-10 10-18 16z" fill="#dc2626"/>
-        <path d="M90 150c4 6 16 6 20 0" fill="#5b3a1e"/><circle cx="94" cy="142" r="1.4" fill="#1c1917"/><circle cx="106" cy="142" r="1.4" fill="#1c1917"/>
-        <path d="M146 110c-14 20-14 64 0 84" stroke="#92400e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M146 110v84" stroke="#e7e5e4" stroke-width="1"/>
-        <path d="M58 200l92-56" stroke="#a8a29e" stroke-width="2"/><path d="M150 144l-9 1 4 6z" fill="#e7e5e4"/>`,
-    cupido: () => `<path d="M70 150c-26-14-34-34-30-50 14 8 26 22 30 40zM130 150c26-14 34-34 30-50-14 8-26 22-30 40z" fill="#fbcfe8" opacity=".9"/>
-        <path d="M76 214c0-30 10-50 24-50s24 20 24 50z" fill="#f9a8d4"/>
-        <circle cx="100" cy="142" r="17" fill="#fcd9bd"/><path d="M84 138c0-14 8-22 16-22s16 8 16 22c-2-8-4-10-6-10 0 4-4 6-10 6s-10-2-10-6c-2 0-4 2-6 10z" fill="#fbbf24"/>
-        <circle cx="94" cy="142" r="1.5" fill="#831843"/><circle cx="106" cy="142" r="1.5" fill="#831843"/><path d="M95 149c3 3 7 3 10 0" stroke="#be185d" stroke-width="1.5" fill="none"/>
-        <path d="M58 184c10-20 28-30 42-30" stroke="#92400e" stroke-width="3" fill="none"/><path d="M60 182l84-14" stroke="#e5e7eb" stroke-width="1.6"/>
-        <path d="M150 166c-3-6-11-4-10 2 0 4 5 7 10 11 5-4 10-7 10-11 1-6-7-8-10-2z" fill="#e11d48"/>`,
-    solitario: () => `<path d="M30 214l40-60h70l40 60z" fill="#111019"/>
-        <path d="M82 156c0-14 6-26 14-32l-4-18 12 10c6-2 12-2 18 2l10-12-2 20c8 8 10 18 8 30z" fill="#1c1a2b"/>
-        <path d="M110 124c4-16 10-26 18-30-2 12-6 22-12 30z" fill="#1c1a2b"/>
-        <path d="M86 156c-10 0-18 6-22 14h86c-4-8-12-14-22-14z" fill="#1c1a2b"/>
-        <circle cx="116" cy="128" r="2.2" fill="#f87171"/>
-        <path d="M64 170c-10 4-16 2-22-4" stroke="#1c1a2b" stroke-width="6" stroke-linecap="round" fill="none"/>`,
-    sindaco: () => `<path d="M64 216c0-38 16-62 36-62s36 24 36 62z" fill="#1f2937"/>
-        <path d="M76 160l48 50" stroke="#b91c1c" stroke-width="10"/><path d="M76 160l48 50" stroke="#16a34a" stroke-width="3" transform="translate(-3 3)"/>
-        <circle cx="100" cy="184" r="8" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
-        <circle cx="100" cy="138" r="16" fill="#efc7a4"/><path d="M86 152c4 8 24 8 28 0-6 3-22 3-28 0z" fill="#e5e7eb"/>
-        <path d="M80 126h40v-4c0-10-40-10-40 0z" fill="#111827"/><rect x="86" y="96" width="28" height="28" rx="2" fill="#111827"/><rect x="86" y="116" width="28" height="4" fill="#b91c1c"/>
-        <circle cx="94" cy="138" r="1.4" fill="#1f2937"/><circle cx="106" cy="138" r="1.4" fill="#1f2937"/>`,
-    medium: () => `<path d="M66 216c0-38 14-64 34-64s34 26 34 64z" fill="#334155"/>
-        <path d="M80 146c0-20 8-32 20-32s20 12 20 32c-4-8-10-12-20-12s-16 4-20 12z" fill="#0f172a"/>
-        <circle cx="100" cy="146" r="13" fill="#e2c6a8"/><path d="M94 146h4M102 146h4" stroke="#334155" stroke-width="1.6" stroke-linecap="round"/>
-        <rect x="58" y="186" width="8" height="22" fill="#f8fafc"/><path d="M62 186c-3-5 0-9 0-12 3 3 4 7 0 12z" fill="#fbbf24"/><circle cx="62" cy="180" r="10" fill="#fde68a" opacity=".2"/>
-        <rect x="134" y="190" width="8" height="18" fill="#f8fafc"/><path d="M138 190c-3-5 0-9 0-12 3 3 4 7 0 12z" fill="#fbbf24"/><circle cx="138" cy="184" r="10" fill="#fde68a" opacity=".2"/>
-        <path d="M120 120c10-10 24-8 30 2s-2 22-10 20c6-6 4-14-4-16s-10 6-6 10c-6-2-14-8-10-16z" fill="#e0f2fe" opacity=".55"/>
-        <path d="M66 104c-8-8-6-20 4-24s18 4 16 12c-4-6-12-6-14 0s4 10 8 10c-6 4-12 4-14 2z" fill="#e0f2fe" opacity=".4"/>`
+    lupo: (S, A, L) => `<path d="M46 222c10-18 34-26 58-26s46 8 56 26z" fill="${S}"/>
+        <g transform="translate(0 -10)"><path d="M150 214c10-2 18-14 12-26-4 8-10 12-16 10 0-16-4-32-14-42-4-10-8-22-10-36-1-8-4-16-10-22l2-14-8 10c-6-2-12-6-20-14l-6-4c2 6 6 12 12 16l-4 2c6 4 12 10 16 20 2 12 0 28-4 44-2 14-2 30 2 44l-2 14h12c-2-10 0-18 4-24 4 10 8 18 10 24z" fill="${S}"/>
+        <circle cx="99" cy="90" r="1.8" fill="${A}"/>
+        <path d="M72 66c-5-5-5-12-2-17M64 70c-9-7-9-18-4-26" stroke="${L}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".45"/></g>`,
+    abitante: (S, A) => `<circle cx="136" cy="170" r="20" fill="${A}" opacity=".16"/><circle cx="136" cy="170" r="10" fill="${A}" opacity=".3"/>
+        <path d="M74 108q26-9 52 0q-26 6-52 0z" fill="${S}"/><path d="M88 106q1-15 12-17q11 2 12 17z" fill="${S}"/><circle cx="100" cy="116" r="8" fill="${S}"/>
+        <path d="M91 124q-9 4-12 22l-9 60h60l-9-60q-3-18-12-22z" fill="${S}"/>
+        <path d="M118 138q12 8 18 18l-4 3q-6-9-16-13z" fill="${S}"/><path d="M76 132l-10 74" stroke="${S}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M136 156v6" stroke="${S}" stroke-width="1.4"/><rect x="129" y="160" width="14" height="3" rx="1" fill="${S}"/><rect x="131" y="163" width="10" height="13" rx="2" fill="${A}"/><path d="M136 163v13M131 169h10" stroke="${S}" stroke-width="1"/><rect x="130" y="176" width="12" height="2.5" rx="1" fill="${S}"/>`,
+    veggente: (S, A, L) => `<circle cx="100" cy="158" r="28" fill="${A}" opacity=".14"/><circle cx="100" cy="158" r="16" fill="${A}" opacity=".26"/>
+        <path d="M100 76c13 8 19 22 19 36 7 14 11 48 17 94H64c6-46 10-80 17-94 0-14 6-28 19-36z" fill="${S}"/>
+        <circle cx="97.5" cy="112" r="1.2" fill="${A}" opacity=".9"/><circle cx="103" cy="112" r="1.2" fill="${A}" opacity=".9"/>
+        <circle cx="100" cy="157" r="10" fill="${A}"/><path d="M95 152a6 6 0 0 1 6-3" stroke="${L}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/>
+        <path d="M86 160q4 12 14 12t14-12l-4-2q-4 9-10 9t-10-9z" fill="${S}"/>
+        ${[[66, 118, 3], [136, 100, 4], [130, 138, 2.6], [74, 84, 2.4]].map(([x, y, r]) => `<path d="M${x} ${y - r}l${r * .28} ${r * .72} ${r * .72} ${r * .28} -${r * .72} ${r * .28} -${r * .28} ${r * .72} -${r * .28} -${r * .72} -${r * .72} -${r * .28} ${r * .72} -${r * .28}z" fill="${A}" opacity=".8"/>`).join('')}`,
+    guardiano: (S, A) => `<path d="M134 64v142" stroke="${S}" stroke-width="3"/><path d="M134 50l5 15h-10z" fill="${A}"/>
+        <path d="M88 112q0-18 12-20 12 2 12 20z" fill="${S}"/><path d="M99 92q1-10 10-13-3 8-6 13z" fill="${S}"/>
+        <path d="M86 118h28l10 22 4 66H72l4-66z" fill="${S}"/><path d="M114 128l20-8v6l-18 8z" fill="${S}"/>
+        <path d="M76 136h42v28q0 26-21 38-21-12-21-38z" fill="${S}" stroke="${A}" stroke-width="1.3" stroke-opacity=".8"/>
+        <path d="M89 172v-18h3v3h3v-3h4v3h3v-3h3v18z" fill="${A}" opacity=".85"/>`,
+    guaritrice: (S, A, L) => `<circle cx="128" cy="99" r="22" fill="${A}" opacity=".16"/>
+        <path d="M91 104q1-11 9-11t9 11q3 16 7 28H84q4-12 7-28z" fill="${S}"/><circle cx="100" cy="106" r="8" fill="${S}"/>
+        <path d="M90 118q-6 8-8 22l-12 66h60l-12-66q-2-14-8-22z" fill="${S}"/>
+        <path d="M110 124q12-4 16-16l4 2q-4 16-18 22z" fill="${S}"/>
+        <rect x="125" y="84" width="6" height="8" fill="${S}"/><circle cx="128" cy="100" r="8.5" fill="${A}"/>
+        <circle cx="125" cy="99" r="1.3" fill="${L}" opacity=".8"/><circle cx="130" cy="96" r=".9" fill="${L}" opacity=".7"/>
+        <path d="M70 150q0 12 12 12t12-12z" fill="${S}"/><path d="M76 150q-2-8 2-12M82 150q0-9 5-13M88 150q2-7 0-11" stroke="${A}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>`,
+    cacciatore: (S, A, L) => `<path d="M84 100q12-12 24 0z" fill="${S}"/><path d="M82 101l30-2v3l-30 2z" fill="${S}"/><path d="M106 96q12-12 20-14-8 10-18 16z" fill="${A}"/>
+        <circle cx="96" cy="107" r="7.5" fill="${S}"/>
+        <path d="M88 114h18l6 38-8 54h-8v-44l-6 44H80l4-54z" fill="${S}"/>
+        <path d="M80 118l-6 30 4 1 6-30z" fill="${S}"/>
+        <path d="M104 118l32 18-2 5-32-15z" fill="${S}"/><path d="M100 121l12 19-4 2-12-18z" fill="${S}"/>
+        <path d="M134 90q24 50 0 100" stroke="${S}" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+        <path d="M134 90l-22 50 22 50" stroke="${L}" stroke-width=".8" fill="none" opacity=".5"/>
+        <path d="M112 140l50-3" stroke="${S}" stroke-width="1.8"/><path d="M164 137l-9-4 1 8z" fill="${A}"/><path d="M114 136l-6-3M114 143l-6 3" stroke="${A}" stroke-width="1.4"/>`,
+    cupido: (S, A) => `<ellipse cx="100" cy="206" rx="20" ry="3" fill="${S}" opacity=".6"/>
+        <path d="M96 128c-22-20-38-16-44-4 14-2 18 8 12 16 12-6 22-2 32-4z" fill="${S}" opacity=".9"/><path d="M104 128c22-20 38-16 44-4-14-2-18 8-12 16-12-6-22-2-32-4z" fill="${S}" opacity=".9"/>
+        <path d="M70 126c8-2 16 0 22 4M130 126c-8-2-16 0-22 4" stroke="${A}" stroke-width=".9" fill="none" opacity=".5"/>
+        <circle cx="100" cy="114" r="9" fill="${S}"/><circle cx="93" cy="108" r="3.4" fill="${S}"/><circle cx="100" cy="105" r="3.6" fill="${S}"/><circle cx="107" cy="108" r="3.4" fill="${S}"/>
+        <path d="M92 124q8-4 16 0l4 32H88z" fill="${S}"/><path d="M92 156l-2 18h6l2-18zM102 156l2 18h6l-2-18z" fill="${S}"/>
+        <path d="M116 116q14 20 0 40" stroke="${S}" stroke-width="2.4" fill="none"/><path d="M90 136h48" stroke="${S}" stroke-width="1.4"/>
+        <path d="M146 136c-2-5-9-4-8 1 0 3 4 6 8 9 4-3 8-6 8-9 1-5-6-6-8-1z" fill="${A}"/>
+        <path d="M70 90c-1.5-4-7-3-6 1 0 2 3 4.5 6 7 3-2.5 6-5 6-7 1-4-4.5-5-6-1z" fill="${A}" opacity=".7"/>`,
+    solitario: (S) => `<path d="M108 184l92-6v82H92c8-26 12-52 16-76z" fill="${S}"/>
+        <path d="M58 150l10-4c6-6 12-10 18-12l4-11 4 11c8 0 16 4 24 6 14 0 28 0 38 4 8 2 14 6 20 14 6 8 8 16 2 24-4-10-8-16-14-18v12h-6l-2-14c-8 2-18 2-26 0v14h-6l-2-16c-8-6-16-8-26-8-10 0-18-2-24-4z" fill="${S}"/>`,
+    sindaco: (S, A) => `<g fill="${S}" opacity=".85"><path d="M18 206v-56h64v56z"/><path d="M14 152l36-28 36 28z"/><path d="M42 124v-24h16v24z"/><path d="M40 102l10-18 10 18z"/></g>
+        <circle cx="50" cy="112" r="4" fill="${A}" opacity=".8"/><rect x="28" y="164" width="7" height="10" fill="${A}" opacity=".7"/><rect x="64" y="164" width="7" height="10" fill="${A}" opacity=".5"/>
+        <rect x="110" y="80" width="20" height="22" fill="${S}"/><rect x="104" y="101" width="32" height="3" fill="${S}"/>
+        <circle cx="120" cy="112" r="8" fill="${S}"/><path d="M108 122h24l6 28-2 56h-32l-2-56z" fill="${S}"/>
+        <path d="M110 124l24 36-4 4-24-36z" fill="#a8452f"/><circle cx="122" cy="146" r="5" fill="${A}"/>`,
+    medium: (S, A, L) => `<path d="M118 40c12-6 22 4 18 16-2 8-10 10-14 16-2-10-12-12-10-22 2-6 4-8 6-10z" fill="${A}" opacity=".35"/>
+        <path d="M100 98c-10-16 12-26 4-40-6-10 4-18 12-20" stroke="${A}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".6"/>
+        <path d="M100 100c10 6 14 16 14 26 6 8 10 24 12 50H74c2-26 6-42 12-50 0-10 4-20 14-26z" fill="${S}"/>
+        <path d="M62 176h76v6H62zM68 182h4v24h-4zM128 182h4v24h-4z" fill="${S}"/>
+        ${[72, 128].map(x => `<circle cx="${x}" cy="160" r="12" fill="${A}" opacity=".18"/><rect x="${x - 2.5}" y="162" width="5" height="14" fill="${L}" opacity=".85"/><path d="M${x} 152q3 5 0 9q-3-4 0-9z" fill="${A}"/>`).join('')}`
 };
-const LP_SCENA = {
-    lupo: ['#0b1026', '#3b1f4a', '#fef3c7'], abitante: ['#13213d', '#3c3a5a', '#fde68a'], veggente: ['#1e1145', '#4c1d95', '#e9d5ff'],
-    guardiano: ['#0c1d36', '#24456e', '#e0f2fe'], guaritrice: ['#0c2a22', '#1f4d3a', '#dcfce7'], cacciatore: ['#152211', '#3f4d1c', '#fef9c3'],
-    cupido: ['#3a1030', '#7a2650', '#fce7f3'], solitario: ['#160b14', '#4a1222', '#fecaca'], sindaco: ['#1a1a2e', '#44334f', '#fde68a'], medium: ['#0f172a', '#334155', '#e0f2fe']
-};
+
 function lpArte(ruolo) {
     if (LP_IMG[ruolo]) return `<img class="lp-img" src="${LP_IMG[ruolo]}" alt="">`;
-    const u = 'r' + ruolo, [c1, c2, luna] = LP_SCENA[ruolo] || LP_SCENA.abitante;
-    const lx = ruolo === 'solitario' ? 100 : 150, ly = ruolo === 'solitario' ? 70 : 52, lr = ruolo === 'solitario' ? 30 : 20;
-    return `<svg viewBox="0 0 200 240" role="img" aria-hidden="true" class="lp-svg">${lpCielo(u, c1, c2, luna)}${lpLuna(u, lx, ly, lr, luna)}
-        ${lpAlberi('rgba(5,8,20,.55)', 186)}${ruolo === 'solitario' ? '' : lpCase('rgba(10,12,28,.8)', '#fbbf24', 214)}
-        ${(LP_FIG[ruolo] || LP_FIG.abitante)()}${lpNebbia(u)}${lpCornice('#d4af6a')}</svg>`;
+    const [c1, c2, luna, far, mid, near, acc] = LP_PAL[ruolo] || LP_PAL.abitante;
+    const id = 'r' + ruolo, sol = ruolo === 'solitario';
+    const lx = sol ? 92 : 148, ly = sol ? 104 : 54, lr = sol ? 46 : 18;
+    const S = near, L = '#f3ecdc';
+    return `<svg viewBox="0 0 200 260" class="lp-svg" aria-hidden="true"><defs>
+        <linearGradient id="c${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+        <radialGradient id="h${id}"><stop offset="0" stop-color="${luna}" stop-opacity=".5"/><stop offset="1" stop-color="${luna}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="n${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L}" stop-opacity="0"/><stop offset="1" stop-color="${L}" stop-opacity=".16"/></linearGradient>
+        ${lpGrana(id)}</defs>
+        <rect width="200" height="260" fill="url(#c${id})"/>
+        ${[[22, 26], [48, 60], [176, 22], [120, 34], [30, 110], [186, 96], [70, 30]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? .7 : 1.1}" fill="${L}" opacity=".7"/>`).join('')}
+        <circle cx="${lx}" cy="${ly}" r="${lr * 2.6}" fill="url(#h${id})"/><circle cx="${lx}" cy="${ly}" r="${lr}" fill="${luna}"/>
+        <path d="M0 176c28-12 54-8 84-18s70 2 116-10v112H0z" fill="${far}"/>
+        ${sol ? '' : lpPini(mid, 206, [[-4, 62, 24], [14, 48, 20], [150, 58, 24], [170, 70, 26], [188, 46, 20]])}
+        ${sol ? lpPini(mid, 214, [[0, 40, 18], [16, 30, 14], [40, 36, 16]]) : lpCasette(mid, acc, 206)}
+        <path d="M0 206c40-6 120-6 200 0v54H0z" fill="${near}"/>
+        ${(LP_FIG[ruolo] || LP_FIG.abitante)(S, acc, L)}
+        <rect y="190" width="200" height="70" fill="url(#n${id})"/>
+        <rect width="200" height="260" filter="url(#gr${id})"/>
+        <rect x="7" y="7" width="186" height="246" rx="6" fill="none" stroke="${L}" stroke-opacity=".45" stroke-width="1"/>
+        <rect x="11" y="11" width="178" height="238" rx="4" fill="none" stroke="${L}" stroke-opacity=".18" stroke-width=".6"/>
+        <path d="M100 4l3 3-3 3-3-3zM100 250l3 3-3 3-3-3z" fill="${L}" opacity=".6"/></svg>`;
 }
-// dorso della carta coperta
 function lpDorso() {
-    const u = 'dorso';
-    return `<svg viewBox="0 0 200 240" class="lp-svg" aria-hidden="true">${lpCielo(u, '#0b1026', '#1e1b4b', '#fef3c7')}
-        <g fill="none" stroke="#d4af6a" stroke-width="1.2" opacity=".55">${Array.from({ length: 6 }, (_, i) => `<circle cx="100" cy="120" r="${16 + i * 13}"/>`).join('')}</g>
-        ${lpLuna(u, 100, 120, 22, '#fef3c7')}<path d="M100 74l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" fill="#d4af6a"/>
-        <text x="100" y="196" text-anchor="middle" font-family="Georgia,serif" font-size="15" fill="#d4af6a" letter-spacing="3">LUPUS</text>
-        <text x="100" y="212" text-anchor="middle" font-family="Georgia,serif" font-size="9" fill="#d4af6a" letter-spacing="4">IN FABULA</text>${lpCornice('#d4af6a')}</svg>`;
+    const L = '#e9dfc7';
+    return `<svg viewBox="0 0 200 260" class="lp-svg" aria-hidden="true"><defs><radialGradient id="dorsoh"><stop offset="0" stop-color="#2a3350"/><stop offset="1" stop-color="#0d121c"/></radialGradient>${lpGrana('dorso')}</defs>
+        <rect width="200" height="260" fill="url(#dorsoh)"/>
+        <g fill="none" stroke="${L}" opacity=".22">${[30, 44, 58, 72].map(r => `<circle cx="100" cy="122" r="${r}" stroke-width="${r === 72 ? 1 : .6}"/>`).join('')}</g>
+        <g stroke="${L}" stroke-width=".6" opacity=".25">${Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return `<path d="M${(100 + Math.cos(a) * 34).toFixed(1)} ${(122 + Math.sin(a) * 34).toFixed(1)}L${(100 + Math.cos(a) * 70).toFixed(1)} ${(122 + Math.sin(a) * 70).toFixed(1)}"/>`; }).join('')}</g>
+        <path d="M112 100a24 24 0 1 0 6 36 19 19 0 0 1-6-36z" fill="${L}" opacity=".92"/>
+        <text x="100" y="222" text-anchor="middle" font-family="'Cormorant Garamond',Georgia,serif" font-size="20" font-weight="600" fill="${L}" letter-spacing="7">LUPUS</text>
+        <rect width="200" height="260" filter="url(#grdorso)"/>
+        <rect x="7" y="7" width="186" height="246" rx="6" fill="none" stroke="${L}" stroke-opacity=".45"/><rect x="11" y="11" width="178" height="238" rx="4" fill="none" stroke="${L}" stroke-opacity=".18" stroke-width=".6"/></svg>`;
 }
-// scene di fase: notte, alba, giorno, voto, vittoria
+
+// scene delle fasi: fascia panoramica del villaggio, colori secondo il momento
+const LP_SCENE = {
+    notte: { cielo: ['#0e1420', '#283350'], astro: '#ece4cc', r: 13, x: 286, y: 36, far: '#1d2538', mid: '#141a28', near: '#0a0e16', luce: '#e3a857', stelle: true },
+    alba: { cielo: ['#2b2236', '#c9805a'], astro: '#f6d38f', r: 20, x: 180, y: 112, far: '#4a3446', mid: '#33253a', near: '#1c1520', luce: '#f6c879', stelle: false },
+    giorno: { cielo: ['#cfd8d4', '#efe6d2'], astro: '#fbf4e2', r: 16, x: 300, y: 32, far: '#b5b49a', mid: '#8f8d70', near: '#6f6a52', luce: '#efe6d2', stelle: false },
+    voto: { cielo: ['#3a2523', '#b0644a'], astro: '#f0b07a', r: 16, x: 60, y: 46, far: '#5b3630', mid: '#3e2622', near: '#231513', luce: '#f2b36b', stelle: false },
+    vittoria: { cielo: ['#1f2b3a', '#c99a63'], astro: '#f8e5b4', r: 22, x: 180, y: 58, far: '#46505a', mid: '#2e363f', near: '#181d23', luce: '#f6d38f', stelle: true },
+    lupi: { cielo: ['#150b0e', '#5a1f24'], astro: '#e6907a', r: 24, x: 180, y: 54, far: '#2e1418', mid: '#1f0d10', near: '#0d0507', luce: '#e6907a', stelle: true }
+};
 function lpScena(tipo) {
-    const u = 's' + tipo;
-    const S = {
-        notte: ['#060a1f', '#1e1b4b', '#fef3c7', 150, 40],
-        alba: ['#3b1d4a', '#f59e0b', '#fde68a', 100, 120],
-        giorno: ['#7dd3fc', '#e0f2fe', '#fff7d6', 160, 36],
-        voto: ['#2a1606', '#7c2d12', '#fdba74', 40, 40],
-        vittoria: ['#1e1b4b', '#9333ea', '#fde68a', 100, 50],
-        lupi: ['#1a0610', '#7f1d1d', '#fecaca', 100, 50]
-    }[tipo] || ['#060a1f', '#1e1b4b', '#fef3c7', 150, 40];
-    const giorno = tipo === 'giorno';
-    return `<svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" class="lp-scena-svg lp-sc-${tipo}" aria-hidden="true">
-        <defs><linearGradient id="ss${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S[0]}"/><stop offset="1" stop-color="${S[1]}"/></linearGradient>
-        <radialGradient id="sl${u}"><stop offset="0" stop-color="${S[2]}" stop-opacity=".9"/><stop offset=".4" stop-color="${S[2]}" stop-opacity=".2"/><stop offset="1" stop-color="${S[2]}" stop-opacity="0"/></radialGradient></defs>
-        <rect width="200" height="110" fill="url(#ss${u})"/>
-        ${giorno ? '' : [[14, 12], [40, 26], [70, 10], [120, 22], [176, 14], [188, 44], [60, 40]].map(([x, y]) => `<circle class="lp-stella" cx="${x}" cy="${y}" r=".9" fill="#fff"/>`).join('')}
-        <g class="lp-astro"><circle cx="${S[3]}" cy="${S[4]}" r="34" fill="url(#sl${u})"/><circle cx="${S[3]}" cy="${S[4]}" r="${tipo === 'alba' ? 16 : 11}" fill="${S[2]}"/></g>
-        <path d="M0 84c20-10 40-14 60-8s40-12 70-10 50 8 70 2v42H0z" fill="${giorno ? '#4d7c0f' : '#0b1222'}" opacity=".85"/>
-        ${lpAlberi(giorno ? '#166534' : '#050914', 100, .45)}
-        <g fill="${giorno ? '#7c2d12' : '#0a0f1d'}"><path d="M70 100V86l10-8 10 8v14z"/><path d="M96 100V82l14-10 14 10v18z"/><path d="M130 100V88l8-6 8 6v12z"/><rect x="113" y="66" width="4" height="10"/></g>
-        <g fill="#fbbf24" class="lp-finestre"><rect x="77" y="90" width="4" height="4"/><rect x="104" y="86" width="5" height="5"/><rect x="136" y="92" width="4" height="4"/></g>
-        ${giorno ? '' : `<rect class="lp-nebbia" x="-40" y="88" width="280" height="22" fill="#cbd5f5" opacity=".12" rx="11"/>`}
+    const s = LP_SCENE[tipo] || LP_SCENE.notte, id = 's' + tipo, L = '#f3ecdc';
+    return `<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" class="lp-scena-svg lp-sc-${tipo}" aria-hidden="true"><defs>
+        <linearGradient id="c${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.cielo[0]}"/><stop offset="1" stop-color="${s.cielo[1]}"/></linearGradient>
+        <radialGradient id="h${id}"><stop offset="0" stop-color="${s.astro}" stop-opacity=".55"/><stop offset="1" stop-color="${s.astro}" stop-opacity="0"/></radialGradient></defs>
+        <rect width="360" height="150" fill="url(#c${id})"/>
+        ${s.stelle ? [[20, 18], [64, 40], [110, 14], [150, 30], [214, 12], [250, 44], [330, 70], [344, 20], [90, 66], [198, 58]].map(([x, y], i) => `<circle class="lp-stella" cx="${x}" cy="${y}" r="${i % 3 ? .8 : 1.2}" fill="${L}"/>`).join('') : ''}
+        <g class="lp-astro"><circle cx="${s.x}" cy="${s.y}" r="${s.r * 3.4}" fill="url(#h${id})"/><circle cx="${s.x}" cy="${s.y}" r="${s.r}" fill="${s.astro}"/></g>
+        <path d="M0 108c40-14 90-10 130-18s80 6 120-4 80 0 110-8v72H0z" fill="${s.far}"/>
+        ${lpPini(s.mid, 132, [[-6, 50, 22], [12, 38, 18], [28, 56, 22], [296, 48, 22], [314, 60, 24], [334, 42, 20], [348, 54, 22]])}
+        <g fill="${s.mid}"><path d="M96 132v-22l14-12 14 12v22z"/><path d="M122 132v-16l10-9 10 9v16z"/><path d="M150 132v-40l7-18 7 18v40z"/><path d="M168 132v-26l16-14 16 14v26z"/><path d="M198 132v-18l11-10 11 10v18z"/><path d="M226 132v-24l14-12 14 12v24z"/><path d="M180 92v-10h3v10z"/></g>
+        <g fill="${s.luce}" class="lp-finestre"><rect x="106" y="116" width="4" height="5"/><rect x="155" y="104" width="4" height="6"/><rect x="179" y="114" width="5" height="6"/><rect x="236" y="116" width="4" height="5"/><rect x="207" y="120" width="3" height="4"/></g>
+        <path d="M0 132c60-6 120-4 180-2s120 4 180-2v22H0z" fill="${s.near}"/>
+        ${s.stelle ? `<rect class="lp-nebbia" x="-40" y="118" width="440" height="20" rx="10" fill="${L}" opacity=".07"/>` : ''}
     </svg>`;
 }
 
-// ritratti originali degli abitanti (l'avatar): il simbolo scelto è solo la chiave del ritratto
-const LP_AVATAR = ['🧔', '👵', '🧑', '👩', '👴', '👧', '🧓', '👦', '🧕', '🤠', '👲', '👸', '🤴', '🧙', '🥷', '🧝'];
-const LP_PELLE = ['#f2c9a0', '#e0ac7e', '#c68a5c', '#8d5a3b', '#f5d3b5', '#b07650'];
-const LP_COLORI = [['#dc2626', 'Rosso'], ['#ea580c', 'Arancio'], ['#ca8a04', 'Oro'], ['#16a34a', 'Verde'], ['#0d9488', 'Verde acqua'], ['#2563eb', 'Blu'], ['#7c3aed', 'Viola'], ['#db2777', 'Rosa'], ['#64748b', 'Grigio'], ['#92400e', 'Marrone']];
-function lpRitratto(token, colore) {
-    const i = Math.max(0, LP_AVATAR.indexOf(token));
-    const pelle = LP_PELLE[i % LP_PELLE.length], c = colore || '#64748b';
-    const capelli = ['#3b2412', '#e5e7eb', '#7c2d12', '#facc15', '#9ca3af', '#111827', '#d6d3d1', '#78350f'][i % 8];
-    const testa = [
-        `<path d="M14 22c0-8 4-13 10-13s10 5 10 13c-3-4-6-5-10-5s-7 1-10 5z" fill="${capelli}"/><path d="M17 30c2 6 12 6 14 0v4c-2 5-12 5-14 0z" fill="${capelli}"/>`,
-        `<path d="M13 24c0-10 5-15 11-15s11 5 11 15c-2-5-6-8-11-8s-9 3-11 8z" fill="${capelli}"/><circle cx="24" cy="9" r="4" fill="${capelli}"/>`,
-        `<path d="M14 22c1-8 5-12 10-12s9 4 10 12c-3-3-6-4-10-4s-7 1-10 4z" fill="${capelli}"/>`,
-        `<path d="M13 34c-1-16 3-25 11-25s12 9 11 25c-2-8-3-14-3-16-3 2-13 2-16 0 0 2-1 8-3 16z" fill="${capelli}"/>`,
-        `<path d="M14 18c3-3 7-4 10-4s7 1 10 4c0-1-1-6-10-6s-10 5-10 6z" fill="${capelli}"/><path d="M18 30c2 4 10 4 12 0" stroke="${capelli}" stroke-width="2.4" fill="none"/>`,
-        `<path d="M13 28c0-12 5-18 11-18s11 6 11 18l-3-8c-2 2-14 2-16 0z" fill="${capelli}"/><circle cx="12" cy="26" r="3" fill="${capelli}"/><circle cx="36" cy="26" r="3" fill="${capelli}"/>`,
-        `<path d="M14 22c0-8 4-12 10-12s10 4 10 12c-1-2-4-6-10-6s-9 4-10 6z" fill="${capelli}"/><circle cx="20" cy="24" r="3.2" fill="none" stroke="#475569" stroke-width="1.2"/><circle cx="28" cy="24" r="3.2" fill="none" stroke="#475569" stroke-width="1.2"/>`,
-        `<path d="M14 21c1-7 5-11 10-11s9 4 10 11c-2-2-4-3-6-3l-4 3-4-3c-2 0-4 1-6 3z" fill="${capelli}"/>`,
-        `<path d="M11 36c0-18 5-28 13-28s13 10 13 28h-5c0-10-3-16-8-16s-8 6-8 16z" fill="#0f766e"/>`,
-        `<path d="M8 17h32c0-2-4-3-6-3l-2-6c-2-2-14-2-16 0l-2 6c-2 0-6 1-6 3z" fill="#92400e"/>`,
-        `<path d="M10 17l14-9 14 9z" fill="#b45309"/>`,
-        `<path d="M15 14l3 4 3-5 3 5 3-5 3 5 3-4v5H15z" fill="#facc15"/><path d="M14 24c0-4 1-6 2-7h16c1 1 2 3 2 7" fill="${capelli}"/>`,
-        `<path d="M15 15l3 4 3-5 3 5 3-5 3 5 3-4v4H15z" fill="#facc15"/>`,
-        `<path d="M10 19l14-16 14 16z" fill="#4338ca"/><circle cx="24" cy="12" r="1.4" fill="#fde68a"/>`,
-        `<path d="M12 22c0-9 5-14 12-14s12 5 12 14h-4c-1-3-4-4-8-4s-7 1-8 4z" fill="#1f2937"/><rect x="14" y="21" width="20" height="4" fill="#1f2937"/>`,
-        `<path d="M14 22c0-8 4-12 10-12s10 4 10 12" fill="${capelli}"/><path d="M13 22l-5-6 6 2zM35 22l5-6-6 2z" fill="${pelle}"/>`
-    ][i];
-    return `<svg viewBox="0 0 48 48" class="lp-ritratto" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="${c}"/>
-        <path d="M8 46c2-9 8-13 16-13s14 4 16 13" fill="#1f2937" opacity=".55"/><circle cx="24" cy="24" r="10" fill="${pelle}"/>
-        <circle cx="20.5" cy="24" r="1.2" fill="#1f2937"/><circle cx="27.5" cy="24" r="1.2" fill="#1f2937"/><path d="M21 28.5c2 1.4 4 1.4 6 0" stroke="#7c2d12" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-        ${testa}</svg>`;
+// medaglioni dei giocatori: un emblema originale su un disco del colore scelto.
+// Il simbolo salvato sul server è solo la chiave dell'emblema.
+const LP_AVATAR = ['🏮', '🔑', '👑', '🪶', '🌰', '🦉', '🍄', '🔔', '🕯️', '🪓', '🌾', '🐟', '⭐', '🌸', '🐦', '🌙'];
+const LP_EMBLEMI_NOMI = ['Lanterna', 'Chiave', 'Corona', 'Piuma', 'Ghianda', 'Gufo', 'Fungo', 'Campana', 'Candela', 'Ascia', 'Spiga', 'Pesce', 'Stella', 'Fiore', 'Passero', 'Luna'];
+const LP_EMBLEMI = [
+    '<rect x="9" y="8" width="6" height="10" rx="1"/><path d="M10 8l2-3 2 3M12 5V3M8.5 18h7M12 11v4"/>',
+    '<circle cx="8" cy="9" r="3.2"/><path d="M10.4 11.2L18 19M15 16l2-2M17 18l2-2"/>',
+    '<path d="M5 16L4 8l4.5 4L12 6l3.5 6L20 8l-1 8zM5 19h14"/>',
+    '<path d="M19 4C11 5 6 11 5 20M9 15l5-2M8 11.5l5-2M11 8l4-1.5"/>',
+    '<path d="M7 11q5-6 10 0zM8 11q0 7 4 8 4-1 4-8M12 5V3.5"/>',
+    '<path d="M7 9l1.5-4L12 8l3.5-3L17 9v6q-5 6-10 0z"/><circle cx="10" cy="11" r="1.4"/><circle cx="14" cy="11" r="1.4"/><path d="M11.5 13.5h1"/>',
+    '<path d="M4.5 12q7.5-10 15 0zM10 12v7h4v-7"/><circle cx="9" cy="9.5" r=".6"/><circle cx="14" cy="8.5" r=".6"/>',
+    '<path d="M7 16q0-8 5-10 5 2 5 10l2 2H5zM11 19.5q1 1.5 2 0M12 6V4.5"/>',
+    '<rect x="10" y="10" width="4" height="10"/><path d="M12 4q2.5 3 0 5-2.5-2 0-5z"/>',
+    '<path d="M8 20L16 6M14.5 5q5.5 1 4.5 7l-4-2"/>',
+    '<path d="M12 20V6M12 9q-3-1-3-4 3 1 3 4zM12 9q3-1 3-4-3 1-3 4zM12 13q-3-1-3-4 3 1 3 4zM12 13q3-1 3-4-3 1-3 4zM12 17q-3-1-3-4 3 1 3 4zM12 17q3-1 3-4-3 1-3 4z"/>',
+    '<path d="M4 12q6-6 12 0-6 6-12 0zM16 12l4-3v6z"/><circle cx="8" cy="11.5" r=".6"/>',
+    '<path d="M12 4l2.3 5 5.2.5-4 3.5 1.2 5.2L12 15.5 7.3 18.2l1.2-5.2-4-3.5 5.2-.5z"/>',
+    '<circle cx="12" cy="12" r="2"/><path d="M12 10q-1-5 0-6 1 1 0 6M14 12q5-1 6 0-1 1-6 0M12 14q1 5 0 6-1-1 0-6M10 12q-5 1-6 0 1-1 6 0"/>',
+    '<path d="M4 14q4-6 9-3l6-4-3 6q-4 5-10 3zM13 11l3 3"/><circle cx="8" cy="12" r=".6"/>',
+    '<path d="M15 4a8 8 0 1 0 5 11 6.2 6.2 0 0 1-5-11z"/>'
+];
+const LP_COLORI = [['#b5543c', 'Terracotta'], ['#c98a3a', 'Ocra'], ['#a39540', 'Senape'], ['#5f8a4f', 'Salvia'], ['#3f8a86', 'Verde acqua'], ['#4a6fa5', 'Blu ardesia'], ['#6e5a9e', 'Viola'], ['#a2546f', 'Rosa antico'], ['#6b7280', 'Grigio'], ['#7a5536', 'Castagna']];
+function lpMedaglione(token, colore, iniziale) {
+    const i = LP_AVATAR.indexOf(token), c = colore || '#6b7280';
+    const dentro = i >= 0 ? `<g transform="translate(12 12)" fill="none" stroke="#f6efdf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${LP_EMBLEMI[i]}</g>`
+        : `<text x="24" y="30.5" text-anchor="middle" font-family="'Cormorant Garamond',Georgia,serif" font-size="19" font-weight="700" fill="#f6efdf">${esc((iniziale || '?').slice(0, 1).toUpperCase())}</text>`;
+    return `<svg viewBox="0 0 48 48" class="lp-ritratto" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="${c}"/><circle cx="24" cy="24" r="24" fill="url(#lpMedLuce)"/><circle cx="24" cy="24" r="20.5" fill="none" stroke="#f6efdf" stroke-opacity=".35" stroke-width=".8"/>${dentro}</svg>`;
 }
+// gradiente comune dei medaglioni (una sola volta nella pagina)
+(function () {
+    const metti = () => {
+        const d = document.createElement('div');
+        d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        d.innerHTML = '<svg aria-hidden="true"><defs><radialGradient id="lpMedLuce" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient></defs></svg>';
+        document.body.appendChild(d);
+    };
+    if (document.body) metti(); else document.addEventListener('DOMContentLoaded', metti);
+})();

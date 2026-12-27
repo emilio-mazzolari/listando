@@ -1,4 +1,4 @@
-// Lupus in Fabula: deduzione sociale con ruoli segreti. Il server assegna i ruoli, raccoglie le azioni
+// Lupus: deduzione sociale con ruoli segreti. Il server assegna i ruoli, raccoglie le azioni
 // notturne, conta i voti e decide le vittorie. In pub c'è solo ciò che tutti possono sapere; ruoli,
 // azioni, voti in corso e chat riservate stanno in priv e arrivano a ciascuno tramite vista().
 const crypto = require('crypto');

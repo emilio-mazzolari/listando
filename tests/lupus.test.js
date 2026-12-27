@@ -1,4 +1,4 @@
-// Test di Lupus in Fabula: node --test tests/
+// Test di Lupus: node --test tests/
 // Usano il vero motore delle stanze (api/_srvgiochi.js) con un database finto in memoria:
 // ogni "telefono" è un id+chiave diverso che parla col server come farebbe l'app.
 const test = require('node:test');
