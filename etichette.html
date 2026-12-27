@@ -457,6 +457,7 @@ function savePrintCfg() {
 }
 
 // ── Load from Supabase ────────────────────────────────────────────────
+fetch('/api/run-sql?solo=etichette_rls').catch(() => {});
 async function carica() {
   const { data } = await sb.from('etichette').select('*').eq('email_utente', userEmail).order('created_at', { ascending: false });
   items = data || [];
