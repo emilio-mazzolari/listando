@@ -137,11 +137,24 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .stile-btn.active{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
 .stile-preview{height:34px;border-radius:6px;margin-bottom:5px;overflow:hidden;}
 .color-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
-.color-dot{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
-.color-dot.active{border-color:var(--accent);transform:scale(1.18);}
-.color-pickers{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
-.color-pickers label{font-size:12px;font-weight:700;color:#888;}
-.color-pickers input[type=color]{width:40px;height:34px;border-radius:10px;border:2px solid var(--grey);cursor:pointer;padding:2px;}
+.color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-bottom:12px;}
+.color-dot{height:48px;border-radius:12px;border:2px solid rgba(0,0,0,.08);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;transition:transform .12s,box-shadow .12s;font-family:inherit;padding:0;}
+.color-dot:hover{transform:translateY(-1px);}
+.color-dot .cd-aa{font-size:16px;font-weight:900;line-height:1;}
+.color-dot .cd-nome{font-size:9.5px;font-weight:800;opacity:.85;letter-spacing:.2px;}
+.color-dot.active{box-shadow:0 0 0 3px var(--white),0 0 0 5px var(--accent);}
+.color-dot.active::after{content:'✓';position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;}
+.color-pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.color-pick{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:2px solid var(--grey);background:var(--white);cursor:pointer;position:relative;}
+.color-pick:hover{border-color:var(--accent);}
+.color-pick input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0;}
+.color-pick .cp-sw{width:28px;height:28px;border-radius:8px;border:1.5px solid rgba(0,0,0,.15);flex-shrink:0;}
+.color-pick .cp-tx{display:flex;flex-direction:column;line-height:1.15;min-width:0;}
+.color-pick .cp-lb{font-size:12px;font-weight:800;color:var(--dark);}
+.color-pick .cp-hex{font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;}
+.color-pick.off{opacity:.45;}
+.prev-sticky{position:sticky;top:-20px;z-index:5;margin:-20px -16px 16px;padding:14px 16px 10px;background:var(--white);border-bottom:1.5px solid var(--grey-light);}
+.prev-sticky .preview-wrap{margin-bottom:0;}
 .font-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
 .font-btn{padding:8px 4px;border-radius:12px;border:2px solid var(--grey);background:var(--white);cursor:pointer;font-family:inherit;text-align:center;color:var(--dark);transition:all .15s;}
 .font-btn.active{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
@@ -238,8 +251,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <div class="modal-handle"></div>
     <div class="modal-title" id="modalTitolo">Nuova etichetta</div>
 
-    <div class="preview-wrap" id="previewWrap">
-      <div class="preview-container" id="previewCont"><div id="previewInner"></div></div>
+    <div class="prev-sticky">
+      <div class="preview-wrap" id="previewWrap">
+        <div class="preview-container" id="previewCont"><div id="previewInner"></div></div>
+      </div>
     </div>
 
     <label class="form-label">Titolo *</label>
@@ -256,9 +271,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <label class="form-label">Colore</label>
     <div class="color-grid" id="colorGrid"></div>
     <div class="color-pickers">
-      <label>Sfondo</label><input type="color" id="cSfondo" oninput="onCustomColor()">
-      <label>Testo</label><input type="color" id="cTesto" oninput="onCustomColor()">
-      <span id="accRowMain" style="display:none;align-items:center;gap:6px"><label id="accLabelMain">Banda</label><input type="color" id="cAcc" oninput="onCustomColor()"></span>
+      <label class="color-pick"><span class="cp-sw" id="cSfondoSw"></span><span class="cp-tx"><span class="cp-lb" id="cSfondoLb">Colore etichetta</span><span class="cp-hex" id="cSfondoHex"></span></span><input type="color" id="cSfondo" oninput="onCustomColor()"></label>
+      <label class="color-pick" id="cTestoBox"><span class="cp-sw" id="cTestoSw"></span><span class="cp-tx"><span class="cp-lb">Colore testo</span><span class="cp-hex" id="cTestoHex"></span></span><input type="color" id="cTesto" oninput="onCustomColor()"></label>
+      <input type="color" id="cAcc" hidden>
     </div>
 
     <label class="form-label">Font</label>
@@ -303,7 +318,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 <div class="modal-overlay" id="modalSerie" onclick="if(event.target===this)chiudiSerie()">
   <div class="modal-box">
     <div class="modal-handle"></div>
-    <div class="modal-title">⚡ Stampa serie</div>
+    <div class="prev-sticky">
+      <div class="modal-title" style="margin-bottom:10px">⚡ Stampa serie</div>
+      <div class="preview-wrap" id="seMiniWrap">
+        <div class="preview-container" id="seMiniCont"><div id="seMiniInner"></div></div>
+      </div>
+    </div>
 
     <label class="form-label">Titoli (uno per riga) *</label>
     <textarea class="form-input" id="seTitoli" rows="7" placeholder="Vestiti estivi&#10;Vestiti invernali&#10;Scarpe&#10;Borse&#10;Accessori" oninput="aggiornaPrevSerie()" style="resize:vertical;line-height:1.6"></textarea>
@@ -321,9 +341,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <label class="form-label">Colore</label>
     <div class="color-grid" id="seColorGrid"></div>
     <div class="color-pickers">
-      <label>Sfondo</label><input type="color" id="seCsfondo" oninput="seOnCustomColor()">
-      <label>Testo</label><input type="color" id="seCTesto" oninput="seOnCustomColor()">
-      <label>Accento</label><input type="color" id="seCacc" oninput="seOnCustomColor()">
+      <label class="color-pick"><span class="cp-sw" id="seCsfondoSw"></span><span class="cp-tx"><span class="cp-lb" id="seCsfondoLb">Colore etichetta</span><span class="cp-hex" id="seCsfondoHex"></span></span><input type="color" id="seCsfondo" oninput="seOnCustomColor()"></label>
+      <label class="color-pick" id="seCTestoBox"><span class="cp-sw" id="seCTestoSw"></span><span class="cp-tx"><span class="cp-lb">Colore testo</span><span class="cp-hex" id="seCTestoHex"></span></span><input type="color" id="seCTesto" oninput="seOnCustomColor()"></label>
+      <input type="color" id="seCacc" hidden>
     </div>
 
     <label class="form-label">Font</label>
@@ -920,7 +940,7 @@ function aggiornaPrev() {
     colore_testo:  document.getElementById('cTesto')?.value  || st.testo,
     colore_accento:document.getElementById('cAcc')?.value    || st.acc,
   };
-  const PREV = 288;
+  const PREV = Math.min(288, Math.round(150 * W / H));
   const sc = PREV / (W * 3.779);
   const ph = Math.round(H * 3.779 * sc);
   document.getElementById('previewCont').style.width  = PREV + 'px';
@@ -969,6 +989,7 @@ function setStile(id) {
   document.querySelectorAll('.stile-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('stile_'+id)?.classList.add('active');
   _aggiornaAccRow();
+  _sincColorGrid(null, 'cd_');
   aggiornaPrev();
 }
 function _aggiornaAccRow() {
@@ -982,7 +1003,7 @@ function _aggiornaAccRow() {
 
 function buildColorGrid() {
   document.getElementById('colorGrid').innerHTML = COLORI.map((c,i) =>
-    `<div class="color-dot" style="background:${c.s}" title="${c.name}" id="cd_${i}" onclick="setColore(${i})"></div>`
+    swatchHtml(c, i, 'cd_', 'setColore')
   ).join('');
 }
 function setColore(i) {
@@ -1003,10 +1024,32 @@ function onCustomColor() {
   STILI.forEach(s => _aggiornaStilePreview(s.id, st.sfondo, 'stilePrev_'));
   aggiornaPrev();
 }
+function swatchHtml(c, i, prefix, fn) {
+  return `<button type="button" class="color-dot" style="background:${c.s};color:${c.t}" title="${c.name}" id="${prefix}${i}" onclick="${fn}(${i})"><span class="cd-aa">Aa</span><span class="cd-nome">${c.name}</span></button>`;
+}
+// Aggiorna i riquadri colore: campione, codice, etichetta e testo attivo solo dove serve
+function _sincPick(pre, stile) {
+  const sf = document.getElementById(pre.sf), te = document.getElementById(pre.te);
+  if (!sf || !te) return;
+  document.getElementById(pre.sf+'Sw').style.background = sf.value;
+  document.getElementById(pre.sf+'Hex').textContent = sf.value;
+  document.getElementById(pre.te+'Sw').style.background = te.value;
+  document.getElementById(pre.te+'Hex').textContent = te.value;
+  const nomi = { pieno:'Colore etichetta', banda:'Colore banda', bordo:'Colore bordo', barra:'Colore barra' };
+  document.getElementById(pre.sf+'Lb').textContent = nomi[stile] || 'Colore etichetta';
+  const usaTesto = stile === 'pieno' || stile === 'banda';
+  const box = document.getElementById(pre.te+'Box');
+  box.classList.toggle('off', !usaTesto);
+  box.title = usaTesto ? '' : 'In questo stile il testo è scuro su fondo bianco';
+}
 function _sincColorGrid(sfondo, prefix) {
+  const se = prefix === 'secd_', S = se ? stS : st;
+  const sf = (sfondo || S.sfondo || '').toLowerCase(), te = (S.testo || '').toLowerCase();
   document.querySelectorAll(`[id^="${prefix}"]`).forEach((d,i) => {
-    d.classList.toggle('active', COLORI[i]?.s === (sfondo || st.sfondo));
+    const c = COLORI[i];
+    d.classList.toggle('active', !!c && c.s === sf && (!sfondo ? c.t === te : true));
   });
+  _sincPick(se ? { sf:'seCsfondo', te:'seCTesto' } : { sf:'cSfondo', te:'cTesto' }, S.stile);
 }
 
 function buildFontPicker() {
@@ -1211,7 +1254,7 @@ function buildSeAllPickers() {
   STILI.forEach(s => _aggiornaStilePreview(s.id, stS.sfondo, 'sestileprev_'));
   // Colore
   document.getElementById('seColorGrid').innerHTML = COLORI.map((c,i) =>
-    `<div class="color-dot" style="background:${c.s}" title="${c.name}" id="secd_${i}" onclick="seSetColore(${i})"></div>`
+    swatchHtml(c, i, 'secd_', 'seSetColore')
   ).join('');
   // Font
   document.getElementById('seFontPicker').innerHTML = Object.entries(FONTS).map(([id, f]) =>
@@ -1267,6 +1310,7 @@ function seSetStile(id) {
   stS.stile = id;
   document.querySelectorAll('[id^="sestile_"]').forEach(b => b.classList.remove('active'));
   document.getElementById('sestile_'+id)?.classList.add('active');
+  _sincColorGrid(null, 'secd_');
   aggiornaPrevSerie();
 }
 function seSetColore(i) {
@@ -1346,6 +1390,17 @@ function aggiornaPrevSerie() {
   const targetW = Math.min(288, (window.innerWidth||360)-64);
   const scale = targetW/pgWpx;
   const scaledH = Math.round(pgHpx*scale);
+  const mini = document.getElementById('seMiniInner');
+  if (mini) {
+    const mW = Math.min(288, Math.round(130 * W / H)), mSc = mW / (W * PX);
+    const eM = { titolo: lines[0] || 'Esempio', sottotitolo:sub, periodo:per, stile:stS.stile,
+      colore_sfondo:stS.sfondo, colore_testo:stS.testo, colore_accento:stS.acc,
+      font:stS.font, allineamento:stS.allineamento, grassetto:stS.grassetto, corsivo:stS.corsivo, dim_scala:stS.dim_scala };
+    const mc = document.getElementById('seMiniCont');
+    mc.style.width = mW + 'px'; mc.style.height = Math.round(H * PX * mSc) + 'px';
+    mini.style.cssText = `transform:scale(${mSc.toFixed(4)});transform-origin:top left;position:absolute`;
+    mini.innerHTML = labelHtml(eM, W, H);
+  }
   const page = document.getElementById('sePrevPage'); if (!page) return;
   page.innerHTML = pageHtml;
   page.style.transform = `scale(${scale.toFixed(4)})`;
