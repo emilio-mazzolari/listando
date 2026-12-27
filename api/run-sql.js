@@ -1088,6 +1088,16 @@ module.exports = async function handler(req, res) {
         const coreo = req.body?.coreo;
         if (!id || isNaN(id) || !coreo || typeof coreo !== 'object')
             return res.status(400).json({ error: 'parametri non validi' });
+        // Un foglio senza la chiave "tagli" (pagina vecchia) non deve cancellare i tagli già salvati
+        try {
+            const cur = await fetch(`${SUPABASE_URL}/rest/v1/canzoni?id=eq.${id}&select=coreo`, { headers: { 'apikey': key, 'Authorization': `Bearer ${key}` } }).then(r => r.ok ? r.json() : null);
+            const vecchi = (cur && cur[0] && cur[0].coreo && Array.isArray(cur[0].coreo.sheets)) ? cur[0].coreo.sheets : [];
+            if (Array.isArray(coreo.sheets)) coreo.sheets.forEach((sh, i) => {
+                if (!sh || typeof sh !== 'object' || Object.prototype.hasOwnProperty.call(sh, 'tagli')) return;
+                const v = vecchi.find(x => x && x.name === sh.name) || (vecchi.length === coreo.sheets.length ? vecchi[i] : null);
+                if (v && Array.isArray(v.tagli) && v.tagli.length) sh.tagli = v.tagli;
+            });
+        } catch (e) {}
         // PostgREST PATCH — gestisce JSON nativo, nessun rischio di SQL injection/escaping
         const patchResp = await fetch(`${SUPABASE_URL}/rest/v1/canzoni?id=eq.${id}`, {
             method: 'PATCH',

@@ -210,6 +210,7 @@ window.tgApri = async function (songId, opt) {
     let iniziali = tgLista(s);
     if (opt && opt.coreo && typeof coreoData !== 'undefined' && coreoData && coreoData.sheets && coreoData.sheets[coreoSheetIdx]) {
         E.sheet = coreoData.sheets[coreoSheetIdx];
+        E.sheetIdx = coreoSheetIdx; E.sheetName = E.sheet.name;
         E.ro = !!coreoReadOnly;
         if (Array.isArray(E.sheet.tagli)) iniziali = E.sheet.tagli;
     }
@@ -529,6 +530,9 @@ window.tgSalva = async function () {
     try {
         if (E.sheet) {
             // tagli della singola coreografia: salvati nel foglio insieme alla coreo
+            // coreoData può essere stato sostituito (annulla): ritrova il foglio attuale
+            const fogli = (coreoData && coreoData.sheets) || [];
+            E.sheet = fogli.find(x => x.name === E.sheetName) || fogli[E.sheetIdx] || E.sheet;
             const prima = E.sheet.tagli;
             E.sheet.tagli = lista;
             const ok = await salvaCoreo();

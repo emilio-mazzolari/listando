@@ -848,6 +848,7 @@
         <div class="coreo-player-info">
             <div style="display:flex;align-items:center;gap:6px">
                 <div class="coreo-player-title" id="coreoPlayerTitle">—</div>
+                <button id="coreoVersBtn" onclick="coreoCambiaVersione()" title="Scegli se ascoltare il brano tagliato o l'originale" style="display:none;flex-shrink:0;padding:3px 9px;border-radius:12px;border:1.5px solid #e74c3c;background:#fff6f5;color:#c0392b;font-size:11px;font-weight:900;cursor:pointer;font-family:inherit;white-space:nowrap"></button>
                 <a id="coreoYtLink" href="#" target="_blank" rel="noopener" title="Guarda su YouTube" style="display:none;flex-shrink:0;color:#FF0000;line-height:1">
                     <svg width="18" height="13" viewBox="0 0 18 13" fill="currentColor"><path d="M17.6 2.03A2.26 2.26 0 0 0 16.01.42C14.63 0 9 0 9 0S3.37 0 1.99.42A2.26 2.26 0 0 0 .4 2.03 23.68 23.68 0 0 0 0 6.5a23.68 23.68 0 0 0 .4 4.47A2.26 2.26 0 0 0 1.99 12.58C3.37 13 9 13 9 13s5.63 0 7.01-.42a2.26 2.26 0 0 0 1.59-1.61A23.68 23.68 0 0 0 18 6.5a23.68 23.68 0 0 0-.4-4.47zM7.2 9.29V3.71L11.88 6.5 7.2 9.29z"/></svg>
                 </a>
@@ -3637,16 +3638,32 @@ function coreoTagliFoglio() {
     const song = findSong(coreoSongId);
     return (window.tgLista ? tgLista(song) : []) || [];
 }
+function coreoChiaveVers() {
+    const sh = coreoData?.sheets?.[coreoSheetIdx];
+    return 'coreo_orig_' + coreoSongId + '_' + (sh ? sh.name : '');
+}
+function coreoUsaOriginale() { return localStorage.getItem(coreoChiaveVers()) === '1'; }
+function coreoTagliAttivi() { return coreoUsaOriginale() ? [] : coreoTagliFoglio(); }
+function coreoCambiaVersione() {
+    const k = coreoChiaveVers();
+    if (coreoUsaOriginale()) localStorage.removeItem(k); else localStorage.setItem(k, '1');
+    const q = queue[queueIdx];
+    const suonava = q && q._coreo && q.id === coreoSongId && !audio.paused;
+    if (q && q._coreo && q.id === coreoSongId) audio.pause();
+    aggiornaCoreoPlayer();
+    if (suonava) coreoAvvia();
+    toast(coreoUsaOriginale() ? 'Ascolti il brano originale' : '✂️ Ascolti il brano tagliato');
+}
 function coreoBrano() {
     const song = findSong(coreoSongId);
     if (!song) return null;
     const sh = coreoData?.sheets?.[coreoSheetIdx];
-    return Object.assign({}, song, { tagli: coreoTagliFoglio(), _coreo: true, _foglio: sh ? sh.name : '' });
+    return Object.assign({}, song, { tagli: coreoTagliAttivi(), _coreo: true, _foglio: sh ? sh.name : '' });
 }
 function coreoInRiproduzione() {
     const q = queue[queueIdx];
     if (!q || !coreoSongId || q.id !== coreoSongId || !q._coreo) return false;
-    return JSON.stringify(q.tagli || []) === JSON.stringify(coreoTagliFoglio());
+    return JSON.stringify(q.tagli || []) === JSON.stringify(coreoTagliAttivi());
 }
 function aggiornaCoreoPlayer() {
     const cp = document.getElementById('coreoPlayer');
@@ -3654,7 +3671,14 @@ function aggiornaCoreoPlayer() {
     cp.style.display = '';
     const s = findSong(coreoSongId) || {};
     const nT = coreoTagliFoglio().length;
-    document.getElementById('coreoPlayerTitle').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '') + (nT ? ' ✂️' : '');
+    document.getElementById('coreoPlayerTitle').textContent = (s.titolo || '') + (s.artista ? ' — ' + s.artista : '');
+    const vb = document.getElementById('coreoVersBtn');
+    if (vb) {
+        vb.style.display = nT ? '' : 'none';
+        const orig = coreoUsaOriginale();
+        vb.textContent = orig ? '▶ Originale · passa a ✂️' : '✂️ Tagliato · passa a originale';
+        vb.style.borderColor = orig ? '#bbb' : '#e74c3c'; vb.style.color = orig ? '#555' : '#c0392b'; vb.style.background = orig ? '#f5f5f5' : '#fff6f5';
+    }
     const ytLink = document.getElementById('coreoYtLink');
     if (ytLink) { ytLink.href = s.youtube_url || '#'; ytLink.style.display = s.youtube_url ? '' : 'none'; }
     const attivo = coreoInRiproduzione();
@@ -3685,6 +3709,7 @@ function coreoTogglePlay() {
     else coreoAvvia();
 }
 window.tgDopoSalvaCoreo = function () {
+    localStorage.removeItem(coreoChiaveVers());
     const q = queue[queueIdx];
     if (q && q._coreo && q.id === coreoSongId && !coreoInRiproduzione()) {
         const suonava = !audio.paused;
@@ -3995,7 +4020,7 @@ function condividiCoreoWA() {
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
 <script src="/sidebar.js?v=2"></script>
-<script src="/canzoni-taglio.js?v=2"></script>
+<script src="/canzoni-taglio.js?v=3"></script>
 <style>
 #_ttbox{position:fixed;background:rgba(22,22,22,0.92);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:99999;max-width:220px;white-space:normal;text-align:center;line-height:1.4;font-family:inherit;letter-spacing:.2px;box-shadow:0 2px 14px rgba(0,0,0,.35);transition:opacity .1s;display:none;opacity:0}
 </style>
