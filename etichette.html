@@ -74,6 +74,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 /* ── Float bar ── */
 .float-bar{position:fixed;bottom:0;left:0;right:0;background:var(--accent);color:#fff;padding:14px 16px;padding-bottom:max(14px,env(safe-area-inset-bottom,14px));display:flex;align-items:center;gap:10px;z-index:150;transform:translateY(100%);transition:transform .25s;}
 .float-bar.visible{transform:translateY(0);}
+@media (min-width:1024px){body.ls-has-sb .float-bar{left:240px;}}
+@media (min-width:1280px){body.ls-has-sb .float-bar{left:260px;}}
 .float-label{flex:1;font-weight:800;font-size:13px;}
 .float-btn{padding:9px 14px;border-radius:11px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap;}
 
@@ -311,11 +313,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       <div class="dim-row">
         <div>
           <label class="form-label">Larghezza mm</label>
-          <input class="form-input" id="fW" type="number" min="20" max="400" value="190" oninput="aggiornaPrev()" style="margin:0">
+          <input class="form-input" id="fW" type="number" min="20" max="400" value="190" oninput="onDimCustom()" style="margin:0">
         </div>
         <div>
           <label class="form-label">Altezza mm</label>
-          <input class="form-input" id="fH" type="number" min="20" max="400" value="136" oninput="aggiornaPrev()" style="margin:0">
+          <input class="form-input" id="fH" type="number" min="20" max="400" value="136" oninput="onDimCustom()" style="margin:0">
         </div>
       </div>
     </div>
@@ -506,7 +508,8 @@ function savePrintCfg() {
 // ── Load from Supabase ────────────────────────────────────────────────
 fetch('/api/run-sql?solo=etichette_rls').catch(() => {});
 async function carica() {
-  const { data } = await sb.from('etichette').select('*').eq('email_utente', userEmail).order('created_at', { ascending: false });
+  const { data, error } = await sb.from('etichette').select('*').eq('email_utente', userEmail).order('created_at', { ascending: false });
+  if (error) { toast('Impossibile caricare le etichette'); renderAll(); return; }
   items = data || [];
   // remove stale selezione entries
   selezione = selezione.filter(s => items.find(x => x.id === s.id));
@@ -999,14 +1002,14 @@ function buildStilePicker() {
 function _aggiornaStilePreview(id, sf, prefix) {
   const el = document.getElementById((prefix||'stilePrev_')+id);
   if (!el) return;
-  if (id==='pieno') el.innerHTML=`<div style="width:100%;height:100%;background:${sf};border-radius:4px"></div>`;
+  if (id==='pieno') el.innerHTML=`<div style="width:100%;height:100%;background:${sf};border-radius:4px;border:1px solid #e0e0e0;box-sizing:border-box"></div>`;
   else if (id==='banda') el.innerHTML=`<div style="width:100%;height:100%;background:#fff;border-radius:4px;border:1px solid #e0e0e0;overflow:hidden"><div style="height:40%;background:${sf}"></div></div>`;
-  else if (id==='bordo') el.innerHTML=`<div style="width:100%;height:100%;background:#fff;border-radius:4px;border:3px solid ${sf}"></div>`;
+  else if (id==='bordo') el.innerHTML=`<div style="width:100%;height:100%;background:#fff;border-radius:4px;border:3px solid ${sf};box-shadow:0 0 0 1px #e0e0e0;box-sizing:border-box"></div>`;
   else if (id==='barra') el.innerHTML=`<div style="width:100%;height:100%;background:#fff;border-radius:4px;border:1px solid #e0e0e0;overflow:hidden;display:flex"><div style="width:18%;background:${sf}"></div></div>`;
 }
 function setStile(id) {
   st.stile = id;
-  document.querySelectorAll('.stile-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#stilePicker .stile-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('stile_'+id)?.classList.add('active');
   _aggiornaAccRow();
   _sincColorGrid(null, 'cd_');
@@ -1082,7 +1085,7 @@ function buildFontPicker() {
 }
 function setFont(id) {
   st.font = id;
-  document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#fontPicker .font-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('font_'+id)?.classList.add('active');
   aggiornaPrev();
 }
@@ -1097,7 +1100,7 @@ function buildAlignPicker() {
 }
 function setAllineamento(id) {
   st.allineamento = id;
-  document.querySelectorAll('.align-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#alignPicker .align-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('al_'+id)?.classList.add('active');
   aggiornaPrev();
 }
@@ -1144,9 +1147,15 @@ function setFormato(id) {
     document.getElementById('fW').value = fmt.w;
     document.getElementById('fH').value = fmt.h;
   } else {
-    st.fW = parseFloat(document.getElementById('fW').value) || 190;
-    st.fH = parseFloat(document.getElementById('fH').value) || 136;
+    st.fW = _num(document.getElementById('fW').value, 20, 400, 190);
+    st.fH = _num(document.getElementById('fH').value, 20, 400, 136);
   }
+  aggiornaPrev();
+}
+
+function onDimCustom() {
+  st.fW = _num(document.getElementById('fW').value, 20, 400, 190);
+  st.fH = _num(document.getElementById('fH').value, 20, 400, 136);
   aggiornaPrev();
 }
 
@@ -1208,11 +1217,13 @@ function apriEdit(id) {
 function chiudi() { document.getElementById('modal').classList.remove('open'); }
 
 // ── CRUD ──────────────────────────────────────────────────────────────
+let _salvando = false;
 async function salva() {
+  if (_salvando) return;
   const titolo = document.getElementById('fTitolo').value.trim();
   if (!titolo) { toast('Inserisci un titolo'); return; }
-  const W = parseFloat(document.getElementById('fW').value) || 190;
-  const H = parseFloat(document.getElementById('fH').value) || 136;
+  const W = _num(document.getElementById('fW').value, 20, 400, 190);
+  const H = _num(document.getElementById('fH').value, 20, 400, 136);
   const row = {
     email_utente: userEmail, titolo,
     sottotitolo: document.getElementById('fSub').value.trim()||null,
@@ -1226,18 +1237,19 @@ async function salva() {
     grassetto: st.grassetto, corsivo: st.corsivo, dim_scala: st.dim_scala,
   };
   let err;
-  if (editId) {
-    ({ error: err } = await sb.from('etichette').update(row).eq('id', editId));
-  } else {
-    ({ error: err } = await sb.from('etichette').insert(row));
-  }
+  _salvando = true;
+  try {
+    if (editId) ({ error: err } = await sb.from('etichette').update(row).eq('id', editId));
+    else ({ error: err } = await sb.from('etichette').insert(row));
+  } finally { _salvando = false; }
   if (err) { toast('Errore: ' + err.message); console.error(err); return; }
   chiudi(); toast('✓ Salvata'); await carica();
 }
 
 async function del(id) {
   if (!confirm('Eliminare questa etichetta?')) return;
-  await sb.from('etichette').delete().eq('id', id);
+  const { error } = await sb.from('etichette').delete().eq('id', id);
+  if (error) { toast('Errore: ' + error.message); return; }
   selezione = selezione.filter(s => s.id !== id);
   saveSelezione();
   toast('Eliminata'); await carica();
@@ -1247,7 +1259,8 @@ async function eliminaAttuale() { if (editId) { chiudi(); await del(editId); } }
 async function copia(id) {
   const e = items.find(x => x.id === id); if (!e) return;
   const { id:_, created_at:__, ...rest } = e;
-  await sb.from('etichette').insert({ ...rest, titolo: (rest.titolo||'') + ' (copia)' });
+  const { error } = await sb.from('etichette').insert({ ...rest, titolo: (rest.titolo||'') + ' (copia)' });
+  if (error) { toast('Errore: ' + error.message); return; }
   toast('✓ Duplicata'); await carica();
 }
 async function duplicaAttuale() { if (editId) { chiudi(); await copia(editId); } }
@@ -1295,7 +1308,7 @@ function buildSeAllPickers() {
     </button>`
   ).join('');
   // Formato
-  document.getElementById('seFormatoPicker').innerHTML = FORMATI_ETICHETTA.map(f =>
+  document.getElementById('seFormatoPicker').innerHTML = FORMATI_ETICHETTA.filter(f => f.w).map(f =>
     `<button class="formato-btn" id="sefmt_${f.id}" onclick="seSetFormato('${f.id}')">
       <div class="formato-label">${f.label}</div>
       <div class="formato-desc">${f.desc}</div>
@@ -1427,7 +1440,9 @@ function aggiornaPrevSerie() {
   document.getElementById('sePrevWrap').style.cssText = `width:${targetW}px;height:${scaledH}px;position:relative;overflow:hidden`;
 }
 
+let _salvandoSerie = false;
 async function salvaSerie() {
+  if (_salvandoSerie) return;
   const lines = (document.getElementById('seTitoli')?.value||'').split('\n').map(l=>l.trim()).filter(l=>l);
   if (!lines.length) { toast('Inserisci almeno un titolo'); return; }
   const sub = document.getElementById('seComSub')?.value?.trim()||null;
@@ -1443,17 +1458,26 @@ async function salvaSerie() {
     font: stS.font, allineamento: stS.allineamento,
     grassetto: stS.grassetto, corsivo: stS.corsivo, dim_scala: stS.dim_scala,
   }));
-  const { data, error } = await sb.from('etichette').insert(rows).select('id');
-  if (error) { toast('Errore salvataggio'); return; }
+  _salvandoSerie = true;
+  let data, error;
+  try { ({ data, error } = await sb.from('etichette').insert(rows).select('id')); }
+  finally { _salvandoSerie = false; }
+  if (error) { toast('Errore: ' + error.message); return; }
   // Add all to selezione
   if (data) {
     data.forEach(r => { if (!selezione.find(s => s.id === r.id)) selezione.push({ id: r.id, copie: 1 }); });
     saveSelezione();
   }
   chiudiSerie();
-  toast(`✓ ${lines.length} etichette salvate`);
+  toast(lines.length === 1 ? '✓ 1 etichetta salvata' : `✓ ${lines.length} etichette salvate`);
   await carica();
 }
+
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  if (document.getElementById('modal').classList.contains('open')) chiudi();
+  else if (document.getElementById('modalSerie').classList.contains('open')) chiudiSerie();
+});
 
 // ── Utils ─────────────────────────────────────────────────────────────
 let _tt;
@@ -1462,5 +1486,6 @@ function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 </script>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
 <script src="/sidebar.js?v=2"></script>
+<script>if (document.querySelector('.ls-sidebar')) document.body.classList.add('ls-has-sb');</script>
 </body>
 </html>
