@@ -848,7 +848,9 @@
         <div class="coreo-player-info">
             <div style="display:flex;align-items:center;gap:6px">
                 <div class="coreo-player-title" id="coreoPlayerTitle">—</div>
-                <button id="coreoVersBtn" onclick="coreoCambiaVersione()" title="Scegli se ascoltare il brano tagliato o l'originale" style="display:none;flex-shrink:0;padding:3px 9px;border-radius:12px;border:1.5px solid #e74c3c;background:#fff6f5;color:#c0392b;font-size:11px;font-weight:900;cursor:pointer;font-family:inherit;white-space:nowrap"></button>
+                <div id="coreoVersBtn" title="Scegli quale versione ascoltare" style="display:none;flex-shrink:0;border:1.5px solid #d0d0d0;border-radius:10px;overflow:hidden;font-size:12px;font-weight:800;white-space:nowrap">
+                    <button id="coreoVersOrig" onclick="coreoSetVersione(true)" style="border:none;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800">Originale</button><button id="coreoVersMod" onclick="coreoSetVersione(false)" style="border:none;border-left:1.5px solid #d0d0d0;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800">Modificato</button>
+                </div>
                 <a id="coreoYtLink" href="#" target="_blank" rel="noopener" title="Guarda su YouTube" style="display:none;flex-shrink:0;color:#FF0000;line-height:1">
                     <svg width="18" height="13" viewBox="0 0 18 13" fill="currentColor"><path d="M17.6 2.03A2.26 2.26 0 0 0 16.01.42C14.63 0 9 0 9 0S3.37 0 1.99.42A2.26 2.26 0 0 0 .4 2.03 23.68 23.68 0 0 0 0 6.5a23.68 23.68 0 0 0 .4 4.47A2.26 2.26 0 0 0 1.99 12.58C3.37 13 9 13 9 13s5.63 0 7.01-.42a2.26 2.26 0 0 0 1.59-1.61A23.68 23.68 0 0 0 18 6.5a23.68 23.68 0 0 0-.4-4.47zM7.2 9.29V3.71L11.88 6.5 7.2 9.29z"/></svg>
                 </a>
@@ -3650,15 +3652,16 @@ function coreoChiaveVers() {
 }
 function coreoUsaOriginale() { return localStorage.getItem(coreoChiaveVers()) === '1'; }
 function coreoTagliAttivi() { return coreoUsaOriginale() ? [] : coreoTagliFoglio(); }
-function coreoCambiaVersione() {
+function coreoSetVersione(orig) {
+    if (orig === coreoUsaOriginale()) return;
     const k = coreoChiaveVers();
-    if (coreoUsaOriginale()) localStorage.removeItem(k); else localStorage.setItem(k, '1');
+    if (orig) localStorage.setItem(k, '1'); else localStorage.removeItem(k);
     const q = queue[queueIdx];
     const suonava = q && q._coreo && q.id === coreoSongId && !audio.paused;
     if (q && q._coreo && q.id === coreoSongId) audio.pause();
     aggiornaCoreoPlayer();
     if (suonava) coreoAvvia();
-    toast(coreoUsaOriginale() ? 'Ascolti il brano originale' : '✂️ Ascolti il brano tagliato');
+    toast(coreoUsaOriginale() ? 'Ascolti il brano originale' : 'Ascolti il brano modificato');
 }
 function coreoBrano() {
     const song = findSong(coreoSongId);
@@ -3683,8 +3686,9 @@ function aggiornaCoreoPlayer() {
     if (vb) {
         vb.style.display = nT ? '' : 'none';
         const orig = coreoUsaOriginale();
-        vb.textContent = orig ? '▶ Originale · passa a ✂️ modificato' : '✂️ Modificato · passa a originale';
-        vb.style.borderColor = orig ? '#bbb' : '#e74c3c'; vb.style.color = orig ? '#555' : '#c0392b'; vb.style.background = orig ? '#f5f5f5' : '#fff6f5';
+        const on = 'background:var(--music);color:#fff', off = 'background:#fff;color:#888';
+        document.getElementById('coreoVersOrig').style.cssText += ';' + (orig ? on : off);
+        document.getElementById('coreoVersMod').style.cssText += ';' + (orig ? off : on);
     }
     const ytLink = document.getElementById('coreoYtLink');
     if (ytLink) { ytLink.href = s.youtube_url || '#'; ytLink.style.display = s.youtube_url ? '' : 'none'; }
