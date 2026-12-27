@@ -25,6 +25,44 @@ const LPT_CHIAMA = {
     medium: ['Si svegli il Medium', 'Leggi la risposta sullo schermo.', 'Il Medium chiude gli occhi'],
     imitatore: ['Si svegli l\'Imitatore', 'Tocca chi vuoi imitare.', 'L\'Imitatore chiude gli occhi']
 };
+// Annunci con le parole del narratore: si sceglie a caso, così ogni alba suona diversa.
+// {N} = nome (o nomi). Niente aggettivi al maschile/femminile: vanno bene per chiunque.
+const LPT_ALBA = {
+    uno: [
+        'Il gallo canta, ma {N} non risponde più.',
+        'All\'alba la porta di {N} è spalancata e la casa è vuota.',
+        'Il villaggio si sveglia con un nome in meno: {N}.',
+        'Nel bosco si trova il mantello strappato di {N}.',
+        'La luna se n\'è andata e ha portato via {N}.',
+        'Il fuoco nel camino di {N} è spento per sempre.',
+        'Sulla neve, davanti alla casa di {N}, solo orme di lupo.',
+        'Stanotte i lupi hanno bussato alla porta di {N}.'
+    ],
+    piu: [
+        'Notte crudele: {N} non sono più tra noi.',
+        'All\'alba mancano in tanti: {N}.',
+        'I lupi hanno banchettato: {N} non hanno visto il sole.',
+        'Il villaggio si sveglia in lutto per {N}.'
+    ],
+    nessuno: [
+        'Notte tranquilla: nessuno manca all\'appello.',
+        'I lupi sono rimasti a bocca asciutta.',
+        'Il sole sorge e siete ancora tutti qui. Per ora.',
+        'Stanotte qualcuno ha vegliato su di voi: nessuna vittima.'
+    ],
+    rogo: [
+        '{N} va al rogo.',
+        'Il villaggio ha deciso: {N} sale sulla pira.',
+        'Le fiamme si alzano: tocca a {N}.',
+        'Le torce si accendono per {N}.'
+    ]
+};
+const lptCaso = a => a[Math.floor(Math.random() * a.length)];
+const lptElenco = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+function lptFrase(tipo, nomi) {
+    const k = tipo === 'rogo' ? 'rogo' : !nomi.length ? 'nessuno' : nomi.length === 1 ? 'uno' : 'piu';
+    return lptCaso(LPT_ALBA[k]).replace('{N}', lptElenco(nomi));
+}
 const LPT_KEY = 'lp_tavolo';
 let LPT = null;          // partita in corso
 let LPT_UI = { run: 0, timer: null, slot: null, carta: null, wake: null, disc: null };
@@ -49,22 +87,70 @@ function lptCarta(r, mini) {
 function lptTema(t) { document.body.dataset.lpt = t; }
 
 // ─── voce ───
-function lptParla(testo) {
+// Prima scelta: frase letta da una voce maschile profonda generata sul server (e salvata in cache sul
+// telefono, così poi funziona anche senza rete). Se non arriva in tempo: voce del telefono, più grave.
+const LPT_VOCE_V = 1, LPT_VOCE_CACHE = 'lp-voce-v' + LPT_VOCE_V;
+const LPT_AUDIO = typeof Audio !== 'undefined' ? new Audio() : null;
+const LPT_URL = new Map();
+const LPT_SILENZIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function lptSblocca() { try { if (LPT_AUDIO) { LPT_AUDIO.src = LPT_SILENZIO; LPT_AUDIO.play().catch(() => {}); } } catch (e) {} }
+async function lptAudio(testo, attesa) {
+    if (LPT_URL.has(testo)) return LPT_URL.get(testo);
+    const url = `/api/run-sql?action=lupus-voce&v=${LPT_VOCE_V}&t=${encodeURIComponent(testo)}`;
+    try {
+        const cache = window.caches ? await caches.open(LPT_VOCE_CACHE) : null;
+        let r = cache ? await cache.match(url) : null;
+        if (!r) {
+            const ac = new AbortController(), to = setTimeout(() => ac.abort(), attesa || 9000);
+            r = await fetch(url, { signal: ac.signal }).finally(() => clearTimeout(to));
+            if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) return null;
+            if (cache) cache.put(url, r.clone()).catch(() => {});
+        }
+        const u = URL.createObjectURL(await r.blob());
+        LPT_URL.set(testo, u);
+        return u;
+    } catch (e) { return null; }
+}
+async function lptPrecarica(frasi) { for (const f of frasi) { if (!LPT) return; await lptAudio(f, 20000); } }
+function lptVoceTelefono() {
+    const v = speechSynthesis.getVoices().filter(x => /^it/i.test(x.lang));
+    return v.find(x => /luca|diego|cosimo|giorgio|federico|male|maschil|it-it-x-itd|it-it-x-itc/i.test(x.name + ' ' + x.voiceURI)) || v.find(x => /enhanced|premium|neural|natural/i.test(x.name)) || v[0] || null;
+}
+function lptParlaTelefono(testo) {
     return new Promise(res => {
-        if (!LPT || !LPT.opz.voce || !window.speechSynthesis) return res();
+        if (!window.speechSynthesis) return res();
         try {
             speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(testo);
-            u.lang = 'it-IT'; u.rate = 0.92;
-            const v = speechSynthesis.getVoices().find(x => /^it/i.test(x.lang));
-            if (v) u.voice = v;
+            u.lang = 'it-IT'; u.rate = 0.86; u.pitch = 0.7;
+            const v = lptVoceTelefono(); if (v) u.voice = v;
             let fatto = false;
             const fine = () => { if (!fatto) { fatto = true; res(); } };
             u.onend = fine; u.onerror = fine;
-            setTimeout(fine, 1500 + testo.length * 90);
+            setTimeout(fine, 2000 + testo.length * 100);
             speechSynthesis.speak(u);
         } catch (e) { res(); }
     });
+}
+async function lptParla(testo) {
+    if (!LPT || !LPT.opz.voce) return;
+    const url = LPT_AUDIO ? await lptAudio(testo) : null;
+    if (!url) return lptParlaTelefono(testo);
+    return new Promise(res => {
+        let fatto = false;
+        const fine = () => { if (!fatto) { fatto = true; res(); } };
+        LPT_AUDIO.onended = fine; LPT_AUDIO.onerror = fine;
+        LPT_AUDIO.src = url;
+        LPT_AUDIO.play().catch(() => { fine(); });
+        setTimeout(fine, 25000);
+    });
+}
+function lptFrasiFisse() {
+    const f = ['Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno.', 'Cala la notte. Tutti chiudono gli occhi.',
+        'Discutete: accusate, difendetevi, bluffate.', 'Il tempo è finito. Si vota.', 'Votate a voce. Chi è il più votato?',
+        'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'Il folletto è sopravvissuto e ruba la vittoria a tutti.', 'Il villaggio ha sconfitto i lupi.'];
+    for (const r of lptSlot.tutti()) { const c = LPT_CHIAMA[r]; f.push(c[0] + '. ' + c[1], c[2] + '.'); }
+    return f.concat(LPT_ALBA.nessuno.map(x => 'Il sole sorge e il villaggio si sveglia. ' + x));
 }
 async function lptSveglia() {
     try { if (navigator.wakeLock && !LPT_UI.wake) LPT_UI.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -169,6 +255,8 @@ function lptDistribuisci() {
     LPT.g = lptMescola(carte).map((r, i) => ({ id: i, nome: '', ruolo: r, orig: r, vivo: true }));
     LPT.ruoliMazzo = [...new Set(carte)];
     LPT.fase = 'carte';
+    lptSblocca();
+    if (LPT.opz.voce) lptPrecarica(lptFrasiFisse());
     lptSalva(); lptRender();
 }
 function lptCarteHtml() {
@@ -215,11 +303,13 @@ function lptSlot() {
     if (LPT.notte === 2 && r.has('imitatore')) s.push('imitatore');
     return s;
 }
+lptSlot.tutti = () => ['gemelli', 'guardiano', 'veggente', 'corvo', 'lupo', 'medium', 'imitatore'].filter(r => r === 'lupo' || (LPT.ruoliMazzo || []).includes(r));
 function lptIniziaNotte() {
     LPT.notte++; LPT.fase = 'notte'; LPT.az = {}; LPT.risultati = {};
     lptSalva(); lptRender(); lptNotte();
 }
 async function lptNotte() {
+    lptSblocca();
     const run = ++LPT_UI.run;
     const vivo = () => run === LPT_UI.run && LPT && LPT.fase === 'notte';
     LPT_UI.slot = null; lptRender();
@@ -297,9 +387,9 @@ function lptRisolviNotte() {
     LPT.morti = morti;
     LPT.storia.push({ t: 'notte', n: LPT.notte, morti: morti.slice() });
     LPT.giorno++; LPT.fase = 'alba'; LPT.ultimoRogo = null;
+    LPT.frase = lptFrase('alba', morti.map(id => LPT.g[id].nome));
     lptSalva(); lptRender();
-    const nomi = morti.map(id => LPT.g[id].nome);
-    lptParla('Il sole sorge e il villaggio si sveglia. ' + (nomi.length ? (nomi.length === 1 ? nomi[0] + ' non ha visto l\'alba.' : nomi.join(' e ') + ' non hanno visto l\'alba.') : 'Stanotte non è morto nessuno.'));
+    lptParla('Il sole sorge e il villaggio si sveglia. ' + LPT.frase);
 }
 
 // ─── 4. il giorno ───
@@ -311,7 +401,8 @@ function lptAlbaHtml() {
     const v = lptVince();
     return `<div class="lpt-scena">${lpScena('alba')}</div>
         <h2 class="lpt-t">Sorge il sole</h2>
-        ${LPT.morti.length ? `<p class="lp-p lp-c lp-mu">Non hanno visto l'alba:</p>${LPT.morti.map(lptMorto).join('')}` : `<p class="lp-sussurro">Stanotte non è morto nessuno.</p>`}
+        <p class="lp-sussurro">${lptEsc(LPT.frase || '')}</p>
+        ${LPT.morti.map(lptMorto).join('')}
         ${v ? `<button class="lp-btn" onclick="lptFine()">Scopri chi ha vinto</button>` : `<button class="lp-btn" onclick="lptDiscussione()">Si apre la discussione</button>`}`;
 }
 function lptDiscussione() {
@@ -378,11 +469,14 @@ function lptRogo(id) {
     LPT.storia.push({ t: 'rogo', n: LPT.giorno, id });
     LPT.fase = 'esito';
     lptSalva(); lptRender();
-    lptParla(id == null ? 'Il villaggio non manda nessuno al rogo.' : `${LPT.g[id].nome} va al rogo.`);
+    LPT.frase = id == null ? 'Il villaggio non manda nessuno al rogo.' : lptFrase('rogo', [LPT.g[id].nome]);
+    lptSalva(); lptRender();
+    lptParla(LPT.frase);
 }
 function lptEsitoHtml() {
     const id = LPT.ultimoRogo, v = lptVince();
-    return `<div class="lpt-scena">${lpScena('voto')}</div><h2 class="lpt-t">${id == null ? 'Nessuno va al rogo' : 'Va al rogo'}</h2>
+    return `<div class="lpt-scena">${lpScena('voto')}</div><h2 class="lpt-t">${id == null ? 'Nessuno va al rogo' : 'Il rogo'}</h2>
+        <p class="lp-sussurro">${lptEsc(LPT.frase || '')}</p>
         ${id != null ? lptMorto(id) : ''}
         ${v ? `<button class="lp-btn" onclick="lptFine()">Scopri chi ha vinto</button>` : `<button class="lp-btn" onclick="lptIniziaNotte()">Cala la notte</button>`}`;
 }

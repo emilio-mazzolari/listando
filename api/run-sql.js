@@ -949,6 +949,44 @@ async function handleAuthClaim(req, res) {
     return res.json({ ok: true, access_token, refresh_token });
 }
 
+
+// Voce del narratore di Lupus: Gemini TTS con voce maschile profonda. La risposta è un WAV e resta in
+// cache sulla CDN per un anno, quindi ogni frase si genera una volta sola.
+const LUPUS_TTS_MODELLI = ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts'];
+function pcmInWav(pcm, rate) {
+    const h = Buffer.alloc(44);
+    h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8); h.write('fmt ', 12);
+    h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24);
+    h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+    return Buffer.concat([h, pcm]);
+}
+async function handleLupusVoce(req, res) {
+    const apiKey = process.env.GOOGLE_AI_API_KEY;
+    const testo = String(req.query.t || '').trim();
+    if (!apiKey) return res.status(503).json({ ok: false, error: 'no_api_key' });
+    if (!testo || testo.length > 220 || !/^[\p{L}\p{N}\s.,;:!?'’«»"()\-–—…]+$/u.test(testo)) return res.status(400).json({ ok: false, error: 'testo non valido' });
+    const prompt = `Sei il narratore di un gioco di lupi mannari attorno al fuoco. Parla in italiano con voce maschile profonda, calda e calma, ritmo lento e pause naturali, tono misterioso ma non teatrale. Leggi solo questa frase: ${testo}`;
+    let ultimo = '';
+    for (const modello of LUPUS_TTS_MODELLI) {
+        try {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent?key=${apiKey}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } } } })
+            });
+            const j = await r.json().catch(() => ({}));
+            const part = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+            const dati = part.find(p => p.inlineData && p.inlineData.data);
+            if (!r.ok || !dati) { ultimo = (j.error && j.error.message) || `HTTP ${r.status}`; continue; }
+            const rate = +((dati.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000;
+            const wav = pcmInWav(Buffer.from(dati.inlineData.data, 'base64'), rate);
+            res.setHeader('Content-Type', 'audio/wav');
+            res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+            return res.status(200).send(wav);
+        } catch (e) { ultimo = e.message; }
+    }
+    return res.status(502).json({ ok: false, error: ultimo });
+}
+
 module.exports = async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     if (req.method === 'OPTIONS') return res.status(200).end();
@@ -958,6 +996,7 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'importa-ricetta') return handleImportaRicetta(req, res);
     if (req.query?.action === 'trova-telefono') return handleTrovaTelefono(req, res);
     if (req.query?.action === 'stanza') return handleStanza(req, res);
+    if (req.query?.action === 'lupus-voce') return handleLupusVoce(req, res);
     if (req.query?.action === 'gioco') {
         const g = GIOCHI_SRV[req.query.g];
         if (!g) return res.status(404).json({ ok: false, error: 'Gioco sconosciuto' });
