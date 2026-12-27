@@ -385,6 +385,10 @@
         .coreo-table td.col-time:empty::before { content: "00:00 - 00:00"; color: #ccc; pointer-events: none; font-size: 11px; letter-spacing: 0.5px; }
         .coreo-table tr.coreo-section td { background: #f7fef9 !important; font-weight: 800; color: var(--music-dark); }
         .coreo-table tr.coreo-free td { background: #fffbf0 !important; }
+        .coreo-table tr.coreo-now td { background: #d4f7e2 !important; transition: background .25s; }
+        .coreo-table tr.coreo-now td:first-child { box-shadow: inset 5px 0 0 var(--music); }
+        .coreo-table tr.coreo-now td.col-time { color: var(--music-dark); font-weight: 900; }
+        .coreo-table tr.coreo-now td:not(.col-del):not(.col-add-ph) { font-weight: 800; }
         .coreo-table tr.coreo-free td.col-time { font-style: italic; color: #b06000; }
         .coreo-table tr.coreo-free td.col-time::after { content: " ⌛"; font-size: 10px; opacity: 0.6; font-style: normal; }
         .coreo-th-resize { position: absolute; right: -3px; top: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 4; }
@@ -2773,6 +2777,7 @@ carica().then(() => {
 let coreoData = null; // { sheets: [{name, rows:[{min,count,shapes,from,to,lezione}]}] }
 let coreoSongId = null;
 let coreoSheetIdx = 0;
+let coreoRigaAttiva = -1, coreoScrollUtente = 0;
 let coreoReadOnly = false;
 
 function apriCoreo(songId) {
@@ -3038,7 +3043,7 @@ function renderCoreoContent() {
         const dragAttrs = coreoReadOnly ? '' : `draggable="true" ondragstart="coreoDragStart(event,${i})" ondragover="coreoDragOver(event,${i})" ondrop="coreoDrop(event,${i})" ondragend="coreoDragEnd(event)"`;
         const rowNum = `<span class="coreo-row-num">${i + 1}</span>`;
         const dragHandle = coreoReadOnly ? '' : `<span class="coreo-drag-handle" title="Trascina per spostare">⠿</span>`;
-        return `<tr class="${isSec ? 'coreo-section' : isFree ? 'coreo-free' : ''}" ${dragAttrs}>
+        return `<tr data-i="${i}" class="${isSec ? 'coreo-section' : isFree ? 'coreo-free' : ''}" ${dragAttrs}>
             ${cells}
             <td class="col-del"><div class="col-del-inner">
                 ${rowNum}
@@ -3053,7 +3058,66 @@ function renderCoreoContent() {
         <th class="col-del"></th>
         <th class="col-add-th"><button class="btn-add-coreo-col" onclick="addCoreoCol()" title="Aggiungi colonna">+</button></th>
     </tr></thead><tbody>${bodyRows}</tbody>`;
+    coreoRigaAttiva = -1;
+    coreoEvidenzia();
 }
+
+// ── Riga della coreo che si sta ballando: si accende seguendo il brano ──
+function coreoSecondi(txt) {
+    const m = [...String(txt || '').matchAll(/(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)|(\d+):(\d{1,2}(?:[.,]\d+)?)/g)];
+    return m.map(x => x[4] != null ? (+x[4]) * 60 + parseFloat(x[5].replace(',', '.')) : (+(x[1] || 0)) * 3600 + (+x[2]) * 60 + parseFloat(x[3].replace(',', '.')));
+}
+function coreoTrovaRiga(sheet, t) {
+    const tk = sheet.cols.find(c => c.type === 'time')?.key;
+    if (!tk) return -1;
+    // ogni riga con un tempo apre un tratto; le righe senza tempo (celle unite) restano nel tratto sopra
+    const tratti = [];
+    sheet.rows.forEach((r, i) => {
+        const v = coreoSecondi(r[tk]);
+        if (v.length) tratti.push({ i, da: v[0], a: v.length > 1 ? v[1] : null });
+    });
+    let trov = -1;
+    tratti.forEach((x, k) => {
+        const fine = x.a != null && x.a > x.da ? x.a : (tratti[k + 1] ? tratti[k + 1].da : Infinity);
+        if (t >= x.da && t < fine) trov = x.i;
+    });
+    return trov;
+}
+function coreoEvidenzia() {
+    const table = document.getElementById('coreoTable');
+    if (!table) return;
+    const sheet = coreoData && coreoData.sheets && (coreoData.sheets[coreoSheetIdx] || coreoData.sheets[0]);
+    const idx = sheet && coreoInRiproduzione() && audio.duration ? coreoTrovaRiga(sheet, audio.currentTime) : -1;
+    if (idx === coreoRigaAttiva && (idx < 0 || table.querySelector('tr.coreo-now'))) return;
+    coreoRigaAttiva = idx;
+    table.querySelectorAll('tr.coreo-now').forEach(tr => tr.classList.remove('coreo-now'));
+    if (idx < 0) return;
+    const righe = [...table.querySelectorAll(`tbody tr[data-i]`)];
+    // la riga attiva e quelle senza tempo che le appartengono (celle unite)
+    const tk = sheet.cols.find(c => c.type === 'time')?.key;
+    for (let i = idx; i < sheet.rows.length; i++) {
+        if (i > idx && coreoSecondi(sheet.rows[i][tk]).length) break;
+        const tr = righe.find(r => +r.dataset.i === i);
+        if (tr) tr.classList.add('coreo-now');
+    }
+    const tr = table.querySelector('tr.coreo-now');
+    const wrap = document.getElementById('coreoTableWrap');
+    const scrivendo = document.activeElement && table.contains(document.activeElement);
+    if (!tr || !wrap || scrivendo || audio.paused || Date.now() - coreoScrollUtente < 4000) return;
+    const head = table.querySelector('thead');
+    const alto = (head ? head.offsetHeight : 0);
+    const top = tr.offsetTop - alto, vis = wrap.clientHeight - alto;
+    if (top < wrap.scrollTop || top + tr.offsetHeight > wrap.scrollTop + alto + vis) {
+        wrap.scrollTo({ top: Math.max(0, top - vis / 3), behavior: 'smooth' });
+    }
+}
+(function () {
+    const wrap = document.getElementById('coreoTableWrap');
+    if (!wrap) return;
+    const mano = () => { coreoScrollUtente = Date.now(); };
+    ['wheel', 'touchmove', 'mousedown', 'keydown'].forEach(ev => wrap.addEventListener(ev, mano, { passive: true }));
+})();
+['timeupdate', 'seeked', 'play', 'pause', 'emptied'].forEach(ev => audio.addEventListener(ev, () => { if (ev === 'seeked') coreoScrollUtente = 0; coreoEvidenzia(); }));
 
 function coreoCell(rowIdx, col, el) {
     const val = el.innerText.trim();
