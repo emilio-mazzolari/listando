@@ -301,6 +301,49 @@ window.tgApplicaBuffer = async function (buf, s) {
     const tagli = tgLista(s), pul = tgPul(s);
     return (tagli.length || pul) ? tgAudioBuffer(await tgElabora(buf, tagli, pul)) : buf;
 };
+// ── Esporta MP3 (encoder lamejs caricato solo quando serve) ───────
+let _lame = null;
+function caricaLame() {
+    if (window.lamejs) return Promise.resolve();
+    if (_lame) return _lame;
+    _lame = new Promise((ok, ko) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
+        sc.onload = () => ok(); sc.onerror = () => { _lame = null; ko(new Error('encoder MP3 non disponibile, controlla la connessione')); };
+        document.head.appendChild(sc);
+    });
+    return _lame;
+}
+async function tgMp3(r, prog) {
+    await caricaLame();
+    const nc = Math.min(2, r.channels.length), sr = r.sampleRate, n = r.length;
+    const enc = new lamejs.Mp3Encoder(nc, sr, 192), parti = [], BL = 1152;
+    const i16 = ch => { const o = new Int16Array(n); for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, ch[i])); o[i] = x < 0 ? x * 32768 : x * 32767; } return o; };
+    const L = i16(r.channels[0]), R = nc > 1 ? i16(r.channels[1]) : null;
+    for (let i = 0, k = 0; i < n; i += BL, k++) {
+        const b = R ? enc.encodeBuffer(L.subarray(i, i + BL), R.subarray(i, i + BL)) : enc.encodeBuffer(L.subarray(i, i + BL));
+        if (b.length) parti.push(new Uint8Array(b));
+        if (k % 400 === 0) { if (prog) prog(i / n); await pausa(); }
+    }
+    const f = enc.flush(); if (f.length) parti.push(new Uint8Array(f));
+    return new Blob(parti, { type: 'audio/mpeg' });
+}
+// Scarica come MP3 il brano con tagli e pulizia indicati
+window.tgScaricaMp3 = async function (s, tagli, pulizia, etichetta) {
+    if (!s || !s.url) { toast('Audio non disponibile'); return; }
+    const avanz = t => toast('⏳ ' + t);
+    try {
+        avanz('Preparo il brano…');
+        const buf = await tgDecode(s.url);
+        const r = await tgElabora(buf, tagli || [], tgPulNorm(pulizia), f => avanz('Pulisco il brano… ' + Math.round(f * 100) + '%'));
+        const blob = await tgMp3(r, f => avanz('Creo l\'MP3… ' + Math.round(f * 100) + '%'));
+        const nome = ((s.titolo || 'brano') + (etichetta ? ' - ' + etichetta : '')).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.mp3';
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        toast('✓ MP3 scaricato (' + (blob.size / 1048576).toFixed(1).replace('.', ',') + ' MB)');
+    } catch (e) { console.error(e); toast('Errore MP3: ' + e.message); }
+};
 window.tgHaTagli = s => tgLista(s).length > 0 || !!tgPul(s);
 window.tgPul = tgPul;
 window.tgLista = tgLista;
@@ -427,6 +470,7 @@ function layout() {
       <div id="tgCuts"></div>`;
     const foot = document.getElementById('tgFoot');
     foot.innerHTML = `<button class="tg-btn" id="tgPlayRes" onclick="tgPlayRis(0)">▶ Ascolta risultato</button>` +
+        `<button class="tg-btn" onclick="tgEsportaEditor()">⬇️ Scarica MP3</button>` +
         (E.ro ? '' : `<button class="tg-btn pri" id="tgSalva" onclick="tgSalva()">💾 Salva</button>`);
     wrap = document.getElementById('tgWrap'); cv = document.getElementById('tgCv');
     bindCanvas();
@@ -818,6 +862,11 @@ window.tgPlayGiunz = async function (i) {
     playBuf(r.ab, da, (c.a >= dur - 0.05 ? c.f + 6 : 10 + c.f), 'ris');
 };
 
+window.tgEsportaEditor = function () {
+    stop();
+    const nome = E.sheet ? String(E.sheet.name || '').replace(/^coreo[_\s]*/i, '').trim() : '';
+    tgScaricaMp3(E.song, E.cuts, E.pul, (nome ? nome + ' ' : '') + 'modificato');
+};
 window.tgSalva = async function () {
     if (E.ro) return;
     const btn = document.getElementById('tgSalva'); btn.disabled = true; btn.textContent = 'SALVO…';

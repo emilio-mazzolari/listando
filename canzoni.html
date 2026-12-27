@@ -851,6 +851,7 @@
                 <div id="coreoVersBtn" title="Scegli quale versione ascoltare" style="display:none;flex-shrink:0;border:1.5px solid #d0d0d0;border-radius:10px;overflow:hidden;font-size:12px;font-weight:800;white-space:nowrap">
                     <button id="coreoVersOrig" onclick="coreoSetVersione(true)" style="border:none;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800">Originale</button><button id="coreoVersMod" onclick="coreoSetVersione(false)" style="border:none;border-left:1.5px solid #d0d0d0;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800">Modificato</button>
                 </div>
+                <button id="coreoMp3Btn" onclick="coreoScaricaMp3()" title="Scarica in MP3 il brano modificato di questa coreografia" style="display:none;flex-shrink:0;padding:4px 10px;border-radius:10px;border:1.5px solid var(--music);background:#fff;color:var(--music);font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">⬇️ MP3</button>
                 <a id="coreoYtLink" href="#" target="_blank" rel="noopener" title="Guarda su YouTube" style="display:none;flex-shrink:0;color:#FF0000;line-height:1">
                     <svg width="18" height="13" viewBox="0 0 18 13" fill="currentColor"><path d="M17.6 2.03A2.26 2.26 0 0 0 16.01.42C14.63 0 9 0 9 0S3.37 0 1.99.42A2.26 2.26 0 0 0 .4 2.03 23.68 23.68 0 0 0 0 6.5a23.68 23.68 0 0 0 .4 4.47A2.26 2.26 0 0 0 1.99 12.58C3.37 13 9 13 9 13s5.63 0 7.01-.42a2.26 2.26 0 0 0 1.59-1.61A23.68 23.68 0 0 0 18 6.5a23.68 23.68 0 0 0-.4-4.47zM7.2 9.29V3.71L11.88 6.5 7.2 9.29z"/></svg>
                 </a>
@@ -3652,6 +3653,11 @@ function coreoChiaveVers() {
 }
 function coreoUsaOriginale() { return localStorage.getItem(coreoChiaveVers()) === '1'; }
 function coreoTagliAttivi() { return coreoUsaOriginale() ? [] : coreoTagliFoglio(); }
+function coreoScaricaMp3() {
+    const song = findSong(coreoSongId), sh = coreoData?.sheets?.[coreoSheetIdx];
+    const nome = sh ? String(sh.name || '').replace(/^coreo[_\s]*/i, '').trim() : '';
+    tgScaricaMp3(song, coreoTagliFoglio(), coreoPulFoglio(), (nome ? nome + ' ' : '') + 'modificato');
+}
 function coreoSetVersione(orig) {
     if (orig === coreoUsaOriginale()) return;
     const k = coreoChiaveVers();
@@ -3685,6 +3691,7 @@ function aggiornaCoreoPlayer() {
     const vb = document.getElementById('coreoVersBtn');
     if (vb) {
         vb.style.display = nT ? '' : 'none';
+        const mb = document.getElementById('coreoMp3Btn'); if (mb) mb.style.display = nT ? '' : 'none';
         const orig = coreoUsaOriginale();
         const on = 'background:var(--music);color:#fff', off = 'background:#fff;color:#888';
         document.getElementById('coreoVersOrig').style.cssText += ';' + (orig ? on : off);
@@ -4031,7 +4038,7 @@ function condividiCoreoWA() {
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
 <script src="/sidebar.js?v=2"></script>
-<script src="/canzoni-taglio.js?v=6"></script>
+<script src="/canzoni-taglio.js?v=7"></script>
 <style>
 #_ttbox{position:fixed;background:rgba(22,22,22,0.92);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:99999;max-width:220px;white-space:normal;text-align:center;line-height:1.4;font-family:inherit;letter-spacing:.2px;box-shadow:0 2px 14px rgba(0,0,0,.35);transition:opacity .1s;display:none;opacity:0}
 </style>
