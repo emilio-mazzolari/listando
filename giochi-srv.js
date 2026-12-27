@@ -317,7 +317,7 @@ function xHtmlLobby(p, msg) {
         <div class="box k-opz">
             <button onclick="xOptToggle('suoni')" aria-pressed="${xOpt('suoni', true)}">${xOpt('suoni', true) ? '🔊 Suoni' : '🔇 Muto'}</button>
             <button onclick="xOptToggle('vibra')" aria-pressed="${xOpt('vibra', true)}">${xOpt('vibra', true) ? '📳 Vibrazione' : '📴 No vibra'}</button>
-            ${X.def.conVoce ? `<button onclick="localStorage.setItem('xg_voce',xOpt('voce',false)?'0':'1');xRender()" aria-pressed="${xOpt('voce', false)}">${xOpt('voce', false) ? '🗣 Voce' : '🤐 No voce'}</button>` : ''}
+            ${X.def.conVoce ? (X.def.voceBtn ? X.def.voceBtn() : `<button onclick="localStorage.setItem('xg_voce',xOpt('voce',false)?'0':'1');xRender()" aria-pressed="${xOpt('voce', false)}">${xOpt('voce', false) ? '🗣 Voce' : '🤐 No voce'}</button>`) : ''}
         </div>
         <button class="big-btn" style="background:${io.ready ? '#64748b' : 'var(--ok)'};box-shadow:none" onclick="xOp('ready',{v:${!io.ready}})">${io.ready ? '✋ Non sono più pronto' : '✔ Sono pronto!'}</button>
         ${host ? `<button class="big-btn" style="margin-top:10px" onclick="xInizia()">▶ Inizia la partita</button>` : `<div class="hint center" style="margin-top:10px">Aspettiamo che l'host inizi la partita…</div>`}`;

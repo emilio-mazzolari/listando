@@ -965,13 +965,26 @@ async function handleLupusVoce(req, res) {
     const testo = String(req.query.t || '').trim();
     if (!apiKey) return res.status(503).json({ ok: false, error: 'no_api_key' });
     if (!testo || testo.length > 220 || !/^[\p{L}\p{N}\s.,;:!?'’«»"()\-–—…]+$/u.test(testo)) return res.status(400).json({ ok: false, error: 'testo non valido' });
-    const prompt = `Sei il narratore di un gioco di lupi mannari attorno al fuoco. Parla in italiano con voce maschile profonda, calda e calma, ritmo lento e pause naturali, tono misterioso ma non teatrale. Leggi solo questa frase: ${testo}`;
+    const VOCI = ['Charon', 'Algenib', 'Gacrux', 'Orus', 'Iapetus', 'Enceladus'];
+    const voce = VOCI.includes(req.query.voce) ? req.query.voce : 'Charon';
+    // Indicazioni "di regia": descrivere chi parla e dove rende l'intonazione molto meno da lettura.
+    const prompt = `# PROFILO
+Un cantastorie italiano di mezza età. Voce maschile bassa, profonda e calda, appena roca.
+
+# SCENA
+È notte, un gruppo di amici è seduto in cerchio attorno al fuoco e lui racconta, vicino a loro, senza microfono.
+
+# NOTE DI REGIA
+Parla come una persona vera che racconta, non come un annunciatore né come chi legge: intonazione naturale e varia, che sale e scende come nel parlato. Ritmo calmo, respiri e brevi pause dove cadono naturalmente. Nei momenti di tensione abbassa un po' la voce; nelle frasi tranquille un tono più disteso. Niente enfasi teatrale, niente cantilena. Pronuncia italiana neutra.
+
+# TESTO DA DIRE (solo questo, esattamente così)
+${testo}`;
     let ultimo = '';
     for (const modello of LUPUS_TTS_MODELLI) {
         try {
             const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent?key=${apiKey}`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } } } })
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } })
             });
             const j = await r.json().catch(() => ({}));
             const part = (((j.candidates || [])[0] || {}).content || {}).parts || [];

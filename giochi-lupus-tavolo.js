@@ -57,11 +57,24 @@ const LPT_ALBA = {
         'Le torce si accendono per {N}.'
     ]
 };
-const lptCaso = a => a[Math.floor(Math.random() * a.length)];
+// a giro: ogni categoria ricomincia solo dopo aver usato tutte le sue frasi (ordine rimescolato a ogni giro)
+function lptCaso(a, k) {
+    let st = {}; try { st = JSON.parse(localStorage.getItem('lp_frasi') || '{}'); } catch (e) {}
+    let g = st[k];
+    if (!g || !Array.isArray(g.o) || g.o.length !== a.length || g.i >= a.length) {
+        const prima = g && g.o ? g.o[g.o.length - 1] : -1;
+        const o = lptMescola(a.map((_, i) => i));
+        if (o[0] === prima && o.length > 1) [o[0], o[1]] = [o[1], o[0]];
+        g = { o, i: 0 };
+    }
+    const frase = a[g.o[g.i++]];
+    st[k] = g; try { localStorage.setItem('lp_frasi', JSON.stringify(st)); } catch (e) {}
+    return frase;
+}
 const lptElenco = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
 function lptFrase(tipo, nomi) {
     const k = tipo === 'rogo' ? 'rogo' : !nomi.length ? 'nessuno' : nomi.length === 1 ? 'uno' : 'piu';
-    return lptCaso(LPT_ALBA[k]).replace('{N}', lptElenco(nomi));
+    return lptCaso(LPT_ALBA[k], k).replace('{N}', lptElenco(nomi));
 }
 const LPT_KEY = 'lp_tavolo';
 let LPT = null;          // partita in corso
@@ -89,7 +102,7 @@ function lptTema(t) { document.body.dataset.lpt = t; }
 // ─── voce ───
 // Prima scelta: frase letta da una voce maschile profonda generata sul server (e salvata in cache sul
 // telefono, così poi funziona anche senza rete). Se non arriva in tempo: voce del telefono, più grave.
-const LPT_VOCE_V = 1, LPT_VOCE_CACHE = 'lp-voce-v' + LPT_VOCE_V;
+const LPT_VOCE_V = 2, LPT_VOCE_CACHE = 'lp-voce-v' + LPT_VOCE_V;
 const LPT_AUDIO = typeof Audio !== 'undefined' ? new Audio() : null;
 const LPT_URL = new Map();
 const LPT_SILENZIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
@@ -111,7 +124,7 @@ async function lptAudio(testo, attesa) {
         return u;
     } catch (e) { return null; }
 }
-async function lptPrecarica(frasi) { for (const f of frasi) { if (!LPT) return; await lptAudio(f, 20000); } }
+async function lptPrecarica(frasi, sempre) { for (const f of frasi) { if (!LPT && !sempre) return; await lptAudio(f, 20000); } }
 function lptVoceTelefono() {
     const v = speechSynthesis.getVoices().filter(x => /^it/i.test(x.lang));
     return v.find(x => /luca|diego|cosimo|giorgio|federico|male|maschil|it-it-x-itd|it-it-x-itc/i.test(x.name + ' ' + x.voiceURI)) || v.find(x => /enhanced|premium|neural|natural/i.test(x.name)) || v[0] || null;
@@ -134,6 +147,10 @@ function lptParlaTelefono(testo) {
 }
 async function lptParla(testo) {
     if (!LPT || !LPT.opz.voce) return;
+    return lpVoce(testo);
+}
+// legge una frase con la voce del narratore (usata anche dalle partite online sul telefono narratore)
+async function lpVoce(testo) {
     const url = LPT_AUDIO ? await lptAudio(testo) : null;
     if (!url) return lptParlaTelefono(testo);
     return new Promise(res => {
@@ -529,6 +546,8 @@ setInterval(() => {
     if (p) p.textContent = `${LPT_CHIAMA[LPT_UI.slot.r][1]} · ${Math.max(0, Math.ceil((LPT_UI.slot.fine - Date.now()) / 1000))} s`;
 }, 500);
 if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+// i browser dei telefoni riproducono audio solo dopo un tocco: il primo tocco sblocca il lettore
+document.addEventListener('pointerdown', function sb() { lptSblocca(); document.removeEventListener('pointerdown', sb, true); }, true);
 
 (function () {
     const css = `

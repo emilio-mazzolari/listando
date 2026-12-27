@@ -88,7 +88,7 @@ function lpA11y() {
         ${t(lpPref('contrasto', '0') === '1', 'Contrasto elevato', "lpSetPref('contrasto', lpPref('contrasto','0')==='1'?'0':'1')")}
         ${t(lpPref('ridotte', '0') === '1', 'Animazioni ridotte', "lpSetPref('ridotte', lpPref('ridotte','0')==='1'?'0':'1')")}
         ${t(xOpt('suoni', true), 'Suoni', "lpOptX('suoni',true)")}
-        ${t(xOpt('voce', false), 'Narratore vocale', "lpOptX('voce',false)")}
+        ${t(lpNarratore(), 'Questo telefono fa da narratore (voce)', "localStorage.setItem('xg_voce',lpNarratore()?'0':'1');lpRidisegna()")}
     </div>`;
 }
 
@@ -171,7 +171,7 @@ const LP_MODI = {
     classica: { t: 'Classica', ico: lpIco('luna'), d: 'Lupi, abitanti e Veggente; altri ruoli in base al numero di giocatori.' },
     sprint: { t: 'Sprint', ico: lpIco('avanti'), d: 'Partita veloce: discussione 45 s, voto 15 s, notte 15 s, pochi ruoli speciali.' },
     caotico: { t: 'Villaggio caotico', ico: lpIco('carte'), d: 'Da 10 a 20 giocatori, tutti i ruoli speciali e il Lupo Solitario.' },
-    stanza: { t: 'Stessa stanza', ico: lpIco('casa'), d: 'Tutti nello stesso luogo: l\'app fa da narratore, si discute a voce.' },
+    stanza: { t: 'Stessa stanza', ico: lpIco('casa'), d: 'Tutti nello stesso luogo, ognuno col suo telefono. La voce del narratore esce da un solo telefono, anche quello di un giocatore.' },
     conduttore: { t: 'Conduttore umano', ico: lpIco('voce'), d: 'Chi crea la stanza conduce senza ruolo: fasi, pause, annunci.' },
     custom: { t: 'Personalizzata', ico: lpIco('regole'), d: 'Scegli lupi, ruoli speciali, tempi e regole. L\'app valuta l\'equilibrio.' }
 };
@@ -615,8 +615,22 @@ function lpFinale(p, v) {
         ${lpIo() ? `<button class="lp-btn lp-sec" onclick="lpApri('stat')">Le tue statistiche</button>` : ''}</div>`;
 }
 
+// Narratore: la voce esce da un solo telefono, quello scelto come narratore (di solito l'host nella
+// modalità Stessa stanza). Gli altri telefoni restano muti; le fasi le sincronizza il server.
+function lpNarratore() {
+    const v = localStorage.getItem('xg_voce');
+    if (v !== null) return v === '1';
+    return !!(X.pub && X.pub.hostId === X.me && X.pub.cfg && X.pub.cfg.modo === 'stanza');
+}
+function lpNarra(testo) { if (testo && lpNarratore() && typeof lpVoce === 'function') lpVoce(testo); }
+function lpFrasiOnline() {
+    return [LP_NARRA.notte1, LP_NARRA.notte, LP_NARRA.elezione, LP_NARRA.discussione, LP_NARRA.voto, LP_NARRA.ballDisc, LP_NARRA.ballVoto,
+        'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'Il villaggio ha sconfitto i lupi.']
+        .concat(LPT_ALBA.nessuno.map(x => 'Il sole sorge e il villaggio si sveglia. ' + x));
+}
 const LP_NARRA = {
-    notte: 'Cala la notte. Il villaggio si addormenta. Chi ha un potere guardi il proprio telefono, in silenzio.',
+    notte1: 'Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno. Chi ha un potere guardi il proprio telefono, in silenzio.',
+    notte: 'Cala la notte. Tutti chiudono gli occhi. Chi ha un potere guardi il proprio telefono, in silenzio.',
     elezione: 'Il villaggio si riunisce per eleggere il Sindaco.',
     discussione: 'Il villaggio discute. Chi sono i lupi?',
     voto: 'È il momento di votare.', ballDisc: 'Parità! Si va al ballottaggio.', ballVoto: 'Votate al ballottaggio.'
@@ -628,6 +642,7 @@ xRegistra({
     modi: LP_MODI,
     cfgDefault: { modo: 'classica' },
     conVoce: true,
+    voceBtn: () => `<button onclick="localStorage.setItem('xg_voce',lpNarratore()?'0':'1');xRender()" aria-pressed="${lpNarratore()}">${lpNarratore() ? '🎙 Narratore qui' : '🔇 Telefono muto'}</button>`,
     pollMs: 2500,
     solo: lpHome,
     extraJoin: () => ({ color: lpPref('colore', '#6b7280'), schermo: LP.schermo }),
@@ -645,15 +660,16 @@ xRegistra({
             LP.sel = LP.sel2 = null;
             if (p.phase === 'ruolo') { LP.carta = false; LP.cartaVista = false; LP.primaVittoria = false; }
             if (p.phase === 'notte') { xSuona('bell'); xVibra(60); LP.tab = 'villaggio'; }
-            if (p.phase === 'alba') { xSuona('ok'); xParla(lpPulisci((p.eventi.slice(-1)[0] || {}).t)); }
-            else if (LP_NARRA[p.phase]) xParla(LP_NARRA[p.phase]);
+            if (p.phase === 'ruolo' && lpNarratore()) lptPrecarica(lpFrasiOnline(), true);
+            if (p.phase === 'alba') { xSuona('ok'); lpNarra('Il sole sorge e il villaggio si sveglia. ' + lptFrase('alba', ((p.alba && p.alba.morti) || []).map(m => (lpPl(m.id) || {}).name || '?'))); }
+            else if (LP_NARRA[p.phase]) lpNarra(p.phase === 'notte' && p.ciclo === 1 ? LP_NARRA.notte1 : LP_NARRA[p.phase]);
             if (['voto', 'ballVoto', 'elezione'].includes(p.phase)) { xSuona('via'); xVibra([60, 40, 60]); }
-            if (p.phase === 'esito' && p.esitoVoto) xParla(lpPulisci((p.eventi.slice(-1)[0] || {}).t));
+            if (p.phase === 'esito' && p.esitoVoto) lpNarra(p.esitoVoto.eliminato ? lptFrase('rogo', [(lpPl(p.esitoVoto.eliminato) || {}).name || '?']) : 'Il villaggio non manda nessuno al rogo.');
             if (p.phase === 'fine') {
                 if (lpSalvaStat(p, v)) LP.primaVittoria = true;
                 const vinto = v.io && p.finale.vincitori.includes(X.me);
                 xSuona(vinto ? 'win' : 'bell'); if (vinto && lpPref('ridotte', '0') !== '1') xCoriandoli();
-                xParla(lpPulisci(p.finale.titolo));
+                lpNarra(p.finale.fazione === 'lupi' ? 'I lupi hanno conquistato il villaggio.' : p.finale.fazione === 'villaggio' ? 'Il villaggio ha sconfitto i lupi.' : lpPulisci(p.finale.titolo));
             }
         }
         if (v.io && !v.io.vivo && !X.stato.lpEraMorto && p.phase !== 'fine') { X.stato.lpEraMorto = true; lpApri('eliminato'); xVibra([200, 80, 200]); }
