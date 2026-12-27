@@ -155,6 +155,18 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .color-pick.off{opacity:.45;}
 .prev-sticky{position:sticky;top:-20px;z-index:5;margin:-20px -16px 16px;padding:14px 16px 10px;background:var(--white);border-bottom:1.5px solid var(--grey-light);}
 .prev-sticky .preview-wrap{margin-bottom:0;}
+@media (min-width:980px){
+  .modal-overlay{align-items:center;padding:24px;}
+  .modal-box.m-wide{max-width:1180px;border-radius:24px;padding:20px 26px 16px;height:calc(100vh - 48px);max-height:900px;display:flex;flex-direction:column;overflow:hidden;}
+  .m-wide .modal-handle{display:none;}
+  .m-wide .m-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,420px) 1fr;grid-template-rows:1fr auto;column-gap:26px;}
+  .m-wide .m-a{grid-column:1;grid-row:1;overflow-y:auto;min-height:0;padding:2px 4px 0 2px;}
+  .m-wide .m-c{grid-column:1;grid-row:2;padding-top:6px;border-top:1.5px solid var(--grey-light);}
+  .m-wide .m-c .btn-modal{padding:12px;}
+  .m-wide .m-b{grid-column:2;grid-row:1/3;overflow-y:auto;min-height:0;border-left:1.5px solid var(--grey-light);padding:2px 6px 10px 26px;}
+  .m-wide .prev-sticky{position:static;margin:0 0 14px;padding:0;border:0;}
+  .m-wide .color-grid{grid-template-columns:repeat(6,1fr);}
+}
 .font-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
 .font-btn{padding:8px 4px;border-radius:12px;border:2px solid var(--grey);background:var(--white);cursor:pointer;font-family:inherit;text-align:center;color:var(--dark);transition:all .15s;}
 .font-btn.active{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
@@ -247,10 +259,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
 <!-- Modal crea/modifica -->
 <div class="modal-overlay" id="modal" onclick="if(event.target===this)chiudi()">
-  <div class="modal-box">
+  <div class="modal-box m-wide">
     <div class="modal-handle"></div>
     <div class="modal-title" id="modalTitolo">Nuova etichetta</div>
 
+    <div class="m-grid"><div class="m-a">
     <div class="prev-sticky">
       <div class="preview-wrap" id="previewWrap">
         <div class="preview-container" id="previewCont"><div id="previewInner"></div></div>
@@ -265,6 +278,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <input class="form-input" id="fPeriodo" type="text" placeholder="es. 2020 — 2024" oninput="aggiornaPrev()">
 
 
+    </div><div class="m-b">
     <label class="form-label">Stile grafico</label>
     <div class="stile-grid" id="stilePicker"></div>
 
@@ -307,17 +321,20 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     </div>
     <div id="dimInfo" style="background:var(--grey-light);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:13px;font-weight:700;color:var(--dark)"></div>
 
+    </div><div class="m-c">
     <button class="btn-modal" style="background:var(--accent);color:#fff" onclick="salva()">SALVA</button>
     <button class="btn-modal" id="btnDuplica" style="display:none;background:var(--grey-light);color:var(--dark)" onclick="duplicaAttuale()">📋 DUPLICA</button>
     <button class="btn-modal" id="btnDel" style="display:none;background:#fff0f0;color:var(--red);border:2px solid #fcc" onclick="eliminaAttuale()">ELIMINA</button>
     <button class="btn-modal" style="background:transparent;color:#aaa" onclick="chiudi()">Annulla</button>
   </div>
+    </div></div>
 </div>
 
 <!-- Modal Serie -->
 <div class="modal-overlay" id="modalSerie" onclick="if(event.target===this)chiudiSerie()">
-  <div class="modal-box">
+  <div class="modal-box m-wide">
     <div class="modal-handle"></div>
+    <div class="m-grid"><div class="m-a">
     <div class="prev-sticky">
       <div class="modal-title" style="margin-bottom:10px">⚡ Stampa serie</div>
       <div class="preview-wrap" id="seMiniWrap">
@@ -335,6 +352,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <input class="form-input" id="seComPer" type="text" placeholder="es. 2024" oninput="aggiornaPrevSerie()">
 
 
+    </div><div class="m-b">
     <label class="form-label">Stile grafico</label>
     <div class="stile-grid" id="seStilePicker"></div>
 
@@ -370,9 +388,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       <div id="sePrevPage" style="transform-origin:top left"></div>
     </div>
 
+    </div><div class="m-c">
     <button class="btn-modal" style="background:var(--accent);color:#fff" onclick="salvaSerie()">💾 SALVA NEL CATALOGO</button>
     <button class="btn-modal" style="background:transparent;color:#aaa" onclick="chiudiSerie()">Annulla</button>
   </div>
+    </div></div>
 </div>
 
 <div id="printLayer"></div>
