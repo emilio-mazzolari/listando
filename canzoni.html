@@ -443,6 +443,8 @@
         .btn-save-coreo { min-width: 110px; flex-shrink: 0; padding: 12px 16px; border-radius: 12px; border: none; background: var(--music); color: white; font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit; }
         .btn-wa-coreo { width: 44px; height: 44px; border-radius: 12px; border: none; background: #25d366; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .btn-wa-coreo:active { background: #1aab54; }
+        .ico-coreo { width: 1.2em; height: 1.2em; fill: currentColor; vertical-align: -0.15em; flex-shrink: 0; }
+        .btn-open-coreo .ico-coreo { width: 19px; height: 19px; vertical-align: 0; }
         .btn-open-coreo { width: 28px; height: 28px; border-radius: 8px; border: none; background: rgba(29,185,84,0.12); color: var(--music); font-size: 13px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
         .btn-export-coreo { width: 44px; height: 44px; border-radius: 12px; border: 2px solid #e0e0e0; background: white; color: #555; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .btn-export-coreo:active { background: #f5f5f5; }
@@ -646,7 +648,7 @@
 <div class="ctx-menu" id="ctxMenu">
     <div class="ctx-item" id="ctxRinomina" onclick="ctxAction('rinomina')">✏️ Modifica</div>
     <div class="ctx-item" id="ctxCondividi" onclick="ctxAction('condividi')">🔗 Condividi</div>
-    <div class="ctx-item" id="ctxCoreo" onclick="ctxAction('coreo')">📋 Coreografia</div>
+    <div class="ctx-item" id="ctxCoreo" onclick="ctxAction('coreo')"><svg class="ico-coreo" viewBox="0 0 24 24" aria-hidden="true"><g transform="matrix(1.22 0 0 1.22 -2.64 -2.2)"><path d="M7.6 2.6c1.7-.3 3 1.4 3.1 3.6.1 2.2-.8 4.3-2.4 4.6-1.6.3-2.9-1.4-3-3.6-.2-2.3.7-4.3 2.3-4.6z"/><path d="M6.2 12.3c1.1-.2 2.2.2 2.4 1.3.3 1.2-.4 2.4-1.6 2.6-1.2.2-2.2-.5-2.4-1.6-.2-1.1.5-2.1 1.6-2.3z"/><path d="M16.4 7.6c1.6.3 2.5 2.3 2.3 4.6-.1 2.2-1.4 3.9-3 3.6-1.6-.3-2.5-2.4-2.4-4.6.1-2.2 1.4-3.9 3.1-3.6z"/><path d="M17.8 17.3c1.1.2 1.8 1.2 1.6 2.3-.2 1.1-1.2 1.8-2.4 1.6-1.2-.2-1.9-1.4-1.6-2.6.2-1.1 1.3-1.5 2.4-1.3z"/></svg> Coreografia</div>
     <div class="ctx-item" id="ctxTaglia" onclick="ctxAction('taglia')">✂️ Modifica brano</div>
     <div class="ctx-item" id="ctxScarica" onclick="ctxAction('scarica')">⬇️ Scarica WAV</div>
     <div class="ctx-item" id="ctxSposta" style="display:none" onclick="ctxAction('sposta')">📁 Sposta raccolta</div>
@@ -704,7 +706,7 @@
         </div>
         <div id="condividiCoreoToggleWrap" style="display:none;margin-bottom:14px">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #f0f0f0">
-                <span style="font-size:13px;font-weight:800;color:#444">📋 Includi coreografia</span>
+                <span style="font-size:13px;font-weight:800;color:#444"><svg class="ico-coreo" viewBox="0 0 24 24" aria-hidden="true"><g transform="matrix(1.22 0 0 1.22 -2.64 -2.2)"><path d="M7.6 2.6c1.7-.3 3 1.4 3.1 3.6.1 2.2-.8 4.3-2.4 4.6-1.6.3-2.9-1.4-3-3.6-.2-2.3.7-4.3 2.3-4.6z"/><path d="M6.2 12.3c1.1-.2 2.2.2 2.4 1.3.3 1.2-.4 2.4-1.6 2.6-1.2.2-2.2-.5-2.4-1.6-.2-1.1.5-2.1 1.6-2.3z"/><path d="M16.4 7.6c1.6.3 2.5 2.3 2.3 4.6-.1 2.2-1.4 3.9-3 3.6-1.6-.3-2.5-2.4-2.4-4.6.1-2.2 1.4-3.9 3.1-3.6z"/><path d="M17.8 17.3c1.1.2 1.8 1.2 1.6 2.3-.2 1.1-1.2 1.8-2.4 1.6-1.2-.2-1.9-1.4-1.6-2.6.2-1.1 1.3-1.5 2.4-1.3z"/></svg> Includi coreografia</span>
                 <div style="display:flex;border:2px solid #e0e0e0;border-radius:20px;overflow:hidden">
                     <button id="btnIncludiCoreoNo" onclick="setCondCoreo(false)" style="padding:5px 14px;border:none;background:white;font-size:12px;font-weight:900;cursor:pointer;font-family:inherit;color:#aaa">No</button>
                     <button id="btnIncludiCoreoSi" onclick="setCondCoreo(true)" style="padding:5px 14px;border:none;background:white;font-size:12px;font-weight:900;cursor:pointer;font-family:inherit;color:#aaa">Sì</button>
@@ -880,7 +882,7 @@
     <div class="coreo-tabs" id="coreoTabs"></div>
     <div class="coreo-body">
         <div class="coreo-empty" id="coreoEmpty">
-            <div style="font-size:32px">📋</div>
+            <div style="font-size:32px;color:var(--music)"><svg class="ico-coreo" viewBox="0 0 24 24" aria-hidden="true"><g transform="matrix(1.22 0 0 1.22 -2.64 -2.2)"><path d="M7.6 2.6c1.7-.3 3 1.4 3.1 3.6.1 2.2-.8 4.3-2.4 4.6-1.6.3-2.9-1.4-3-3.6-.2-2.3.7-4.3 2.3-4.6z"/><path d="M6.2 12.3c1.1-.2 2.2.2 2.4 1.3.3 1.2-.4 2.4-1.6 2.6-1.2.2-2.2-.5-2.4-1.6-.2-1.1.5-2.1 1.6-2.3z"/><path d="M16.4 7.6c1.6.3 2.5 2.3 2.3 4.6-.1 2.2-1.4 3.9-3 3.6-1.6-.3-2.5-2.4-2.4-4.6.1-2.2 1.4-3.9 3.1-3.6z"/><path d="M17.8 17.3c1.1.2 1.8 1.2 1.6 2.3-.2 1.1-1.2 1.8-2.4 1.6-1.2-.2-1.9-1.4-1.6-2.6.2-1.1 1.3-1.5 2.4-1.3z"/></svg></div>
             <div>Nessuna coreografia</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
                 <button onclick="coreoAddRow()" style="padding:12px 22px;border-radius:12px;border:2px solid var(--music);background:var(--music);color:white;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit">+ Crea da zero</button>
@@ -1143,6 +1145,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
+const ICO_COREO = '<svg class="ico-coreo" viewBox="0 0 24 24" aria-hidden="true"><g transform="matrix(1.22 0 0 1.22 -2.64 -2.2)"><path d="M7.6 2.6c1.7-.3 3 1.4 3.1 3.6.1 2.2-.8 4.3-2.4 4.6-1.6.3-2.9-1.4-3-3.6-.2-2.3.7-4.3 2.3-4.6z"/><path d="M6.2 12.3c1.1-.2 2.2.2 2.4 1.3.3 1.2-.4 2.4-1.6 2.6-1.2.2-2.2-.5-2.4-1.6-.2-1.1.5-2.1 1.6-2.3z"/><path d="M16.4 7.6c1.6.3 2.5 2.3 2.3 4.6-.1 2.2-1.4 3.9-3 3.6-1.6-.3-2.5-2.4-2.4-4.6.1-2.2 1.4-3.9 3.1-3.6z"/><path d="M17.8 17.3c1.1.2 1.8 1.2 1.6 2.3-.2 1.1-1.2 1.8-2.4 1.6-1.2-.2-1.9-1.4-1.6-2.6.2-1.1 1.3-1.5 2.4-1.3z"/></svg>';
 const SUPABASE_URL = "https://eejdpophfxsrqdvsucye.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlamRwb3BoZnhzcnFkdnN1Y3llIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTMzMDQsImV4cCI6MjA5MzIyOTMwNH0.mpxbwlJyIdZgqKIdutHbLd85JR1P11yiglbYeApi17k";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1341,7 +1344,7 @@ function renderFilters() {
     if (withCoreo > 0) {
         document.getElementById('filterCoreoChips').innerHTML =
             `<button class="f-chip${!activeFilters.coreo ? ' active' : ''}" onclick="setFilter('coreo',null)">Tutti</button>` +
-            `<button class="f-chip${activeFilters.coreo==='si' ? ' active' : ''}" onclick="setFilter('coreo','si')">📋 Con coreo</button>` +
+            `<button class="f-chip${activeFilters.coreo==='si' ? ' active' : ''}" onclick="setFilter('coreo','si')">${ICO_COREO} Con coreo</button>` +
             `<button class="f-chip${activeFilters.coreo==='no' ? ' active' : ''}" onclick="setFilter('coreo','no')">Senza coreo</button>`;
     }
 
@@ -1438,7 +1441,7 @@ function renderSharedSection() {
                 <div class="song-artist">da ${mittente}${s.artista ? ' · ' + s.artista : ''}</div>
             </div>
             <div class="song-dur">${dur}</div>
-            ${(s.coreo && s._includiCoreo) ? `<button class="btn-open-coreo" onclick="event.stopPropagation();apriCoreo(${s.id})" title="${coreoTitle}">📋</button>` : ''}
+            ${(s.coreo && s._includiCoreo) ? `<button class="btn-open-coreo" onclick="event.stopPropagation();apriCoreo(${s.id})" title="${coreoTitle}">${ICO_COREO}</button>` : ''}
             <button class="btn-share-remove" onclick="event.stopPropagation(); rimuoviSharedSong(${s._condDiv_id})" title="Rimuovi">✕</button>
         </div>`;
     }).join('');
@@ -1521,10 +1524,10 @@ function songItemHtml(s, i) {
             <div class="song-title${isPlay ? ' playing' : ''}">${s.titolo}${window.tgHaTagli && tgHaTagli(s) ? ' <span title="Brano tagliato" style="font-size:11px">✂️</span>' : ''}</div>
             ${(s.artista || s.bpm) ? `<div class="song-artist">${[s.artista, s.bpm ? `♩ ${s.bpm} BPM` : ''].filter(Boolean).join(' · ')}</div>` : ''}
             ${s.note ? `<div class="song-artist" style="font-style:italic;color:#aaa">${s.note}</div>` : ''}
-            ${(()=>{ const nomi=coreoNomi(s); return nomi.length ? `<div class="song-artist" style="color:#1db954;font-size:11px">📋 ${nomi.join(' · ')}</div>` : ''; })()}
+            ${(()=>{ const nomi=coreoNomi(s); return nomi.length ? `<div class="song-artist" style="color:#1db954;font-size:11px">${ICO_COREO} ${nomi.join(' · ')}</div>` : ''; })()}
         </div>
         <div class="song-dur">${dur}</div>
-        ${(s.coreo && (!s._mittente || s._includiCoreo)) ? `<button class="btn-open-coreo" onclick="event.stopPropagation();apriCoreo(${s.id})" title="Coreografia${s._mittente && !s._coreoMod ? ' (sola lettura)' : ''}">📋</button>` : ''}
+        ${(s.coreo && (!s._mittente || s._includiCoreo)) ? `<button class="btn-open-coreo" onclick="event.stopPropagation();apriCoreo(${s.id})" title="Coreografia${s._mittente && !s._coreoMod ? ' (sola lettura)' : ''}">${ICO_COREO}</button>` : ''}
         <button class="btn-song-more" onclick="event.stopPropagation(); apriCtxSong(${s.id}, event, false)">⋮</button>
     </div>`;
 }
@@ -2532,7 +2535,7 @@ async function refreshCondividiLista() {
     wrap.style.display = '';
     lista.innerHTML = shares.map(sh => {
         const badges = sh.includi_coreo
-            ? `<span title="Coreografia inclusa${sh.coreo_modificabile ? ', modificabile' : ', sola lettura'}" style="font-size:13px">${sh.coreo_modificabile ? '📋✏️' : '📋👁️'}</span>`
+            ? `<span title="Coreografia inclusa${sh.coreo_modificabile ? ', modificabile' : ', sola lettura'}" style="font-size:13px">${ICO_COREO}${sh.coreo_modificabile ? '✏️' : '👁️'}</span>`
             : '';
         return `<div class="share-row">
             <span class="share-email">${sh.email_destinatario}</span>
