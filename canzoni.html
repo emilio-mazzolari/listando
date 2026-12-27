@@ -3268,8 +3268,37 @@ function coreoSegnaRiga(i) {
 }
 document.getElementById('coreoTable')?.addEventListener('focusin', e => {
     const tr = e.target.closest('tr[data-i]');
-    if (tr) coreoSegnaRiga(+tr.dataset.i);
+    if (!tr) return;
+    coreoSegnaRiga(+tr.dataset.i);
+    // posizionarsi su una riga porta lì il brano: sempre dal tempo ⏱, dalle altre celle solo a brano fermo
+    const td = e.target.closest('td');
+    if (td && (td.classList.contains('col-time') || audio.paused || !coreoInRiproduzione())) coreoVaiARiga(+tr.dataset.i);
 });
+let coreoPosPendente = null;
+function coreoVaiARiga(i) {
+    const sheet = coreoData?.sheets?.[coreoSheetIdx];
+    const x = sheet && coreoTempiPrecisi(sheet)[i];
+    if (!x) return;
+    const t = Math.max(0, x.da);
+    coreoScrollUtente = Date.now();
+    if (coreoInRiproduzione() && audio.duration && (!coreoCatenaAttiva().length || audio.src.startsWith('blob:'))) {
+        coreoPosPendente = null;
+        audio.currentTime = Math.min(t, audio.duration - 0.05);
+        const fill = document.getElementById('coreoSeekFill');
+        if (fill) fill.style.width = (audio.currentTime / audio.duration * 100) + '%';
+        document.getElementById('coreoTimeCur').textContent = fmtTime(audio.currentTime);
+    } else {
+        // brano non ancora caricato: la posizione si applica appena parte la versione giusta
+        coreoPosPendente = t;
+        document.getElementById('coreoTimeCur').textContent = fmtTime(t);
+    }
+}
+audio.addEventListener('loadedmetadata', () => setTimeout(() => {
+    if (coreoPosPendente == null || !coreoInRiproduzione()) return;
+    if (coreoCatenaAttiva().length && !audio.src.startsWith('blob:')) return; // aspetta la versione modificata
+    audio.currentTime = Math.min(coreoPosPendente, audio.duration - 0.05);
+    coreoPosPendente = null;
+}, 0));
 function coreoInserisciRiga(sotto, idx, colIdx) {
     if (idx == null) idx = coreoRigaSel;
     closeCoreoCellCtx();
@@ -3865,7 +3894,7 @@ function aggiornaCoreoPlayer() {
         document.getElementById('coreoTimeTot').textContent = fmtTime(audio.duration);
     } else {
         fill.style.width = '0%';
-        document.getElementById('coreoTimeCur').textContent = '0:00';
+        document.getElementById('coreoTimeCur').textContent = coreoPosPendente != null ? fmtTime(coreoPosPendente) : '0:00';
         document.getElementById('coreoTimeTot').textContent = '–:––';
     }
 }
@@ -3895,6 +3924,7 @@ window.tgDopoSalvaCoreo = function () {
 };
 
 function coreoStop() {
+    coreoPosPendente = null;
     if (!coreoInRiproduzione()) { aggiornaCoreoPlayer(); return; }
     if (!audio.paused) { audio.pause(); }
     audio.currentTime = 0;
@@ -3905,6 +3935,7 @@ function coreoStop() {
     if (cur) cur.textContent = '0:00';
 }
 function coreoGoToStart() {
+    coreoPosPendente = null;
     if (!coreoInRiproduzione()) { coreoAvvia(); return; }
     audio.currentTime = 0;
     if (audio.paused) audio.play();
