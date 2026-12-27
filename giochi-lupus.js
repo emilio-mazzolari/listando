@@ -236,6 +236,7 @@ function lpHome() {
         <nav class="lp-menu" aria-label="Menu">
             ${voce('luna', 'Crea partita', 'Una stanza nuova, tu sei l\'host', "document.getElementById('xModi').scrollIntoView({behavior:'smooth',block:'start'})")}
             ${voce('porta', 'Entra in partita', 'Con il codice di 6 lettere', "document.getElementById('xCode').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('xCode').focus()")}
+            ${voce('voce', 'Un telefono al centro', 'Un solo telefono, la voce fa da narratore. Senza rete', 'lpTavApri()')}
             ${voce('casa', 'Gioca nella stessa stanza', 'L\'app fa da narratore', "X.cfg.modo='stanza';xRenderHome();document.getElementById('xModi').scrollIntoView({behavior:'smooth',block:'start'})")}
             ${voce('libro', 'Come si gioca', 'Fasi, voto, vittoria', "lpApri('regole')")}
             ${voce('carte', 'Ruoli e poteri', 'Le dieci carte del villaggio', "lpApri('ruoli')")}
