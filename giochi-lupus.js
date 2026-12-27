@@ -626,7 +626,7 @@ function lpNarra(testo) { if (testo && lpNarratore() && typeof lpVoce === 'funct
 function lpFrasiOnline() {
     return [LP_NARRA.notte1, LP_NARRA.notte, LP_NARRA.elezione, LP_NARRA.discussione, LP_NARRA.voto, LP_NARRA.ballDisc, LP_NARRA.ballVoto,
         'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'Il villaggio ha sconfitto i lupi.']
-        .concat(LPT_ALBA.nessuno.map(x => 'Il sole sorge e il villaggio si sveglia. ' + x));
+        .concat(lptFrasiAlba());
 }
 const LP_NARRA = {
     notte1: 'Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno. Chi ha un potere guardi il proprio telefono, in silenzio.',
@@ -661,15 +661,15 @@ xRegistra({
             if (p.phase === 'ruolo') { LP.carta = false; LP.cartaVista = false; LP.primaVittoria = false; }
             if (p.phase === 'notte') { xSuona('bell'); xVibra(60); LP.tab = 'villaggio'; }
             if (p.phase === 'ruolo' && lpNarratore()) lptPrecarica(lpFrasiOnline(), true);
-            if (p.phase === 'alba') { xSuona('ok'); lpNarra('Il sole sorge e il villaggio si sveglia. ' + lptFrase('alba', ((p.alba && p.alba.morti) || []).map(m => (lpPl(m.id) || {}).name || '?'))); }
+            if (p.phase === 'alba') { xSuona('ok'); lpNarra(lptFrase('alba', ((p.alba && p.alba.morti) || []).map(m => (lpPl(m.id) || {}).name || '?')).v); }
             else if (LP_NARRA[p.phase]) lpNarra(p.phase === 'notte' && p.ciclo === 1 ? LP_NARRA.notte1 : LP_NARRA[p.phase]);
             if (['voto', 'ballVoto', 'elezione'].includes(p.phase)) { xSuona('via'); xVibra([60, 40, 60]); }
-            if (p.phase === 'esito' && p.esitoVoto) lpNarra(p.esitoVoto.eliminato ? lptFrase('rogo', [(lpPl(p.esitoVoto.eliminato) || {}).name || '?']) : 'Il villaggio non manda nessuno al rogo.');
+            if (p.phase === 'esito' && p.esitoVoto) lpNarra(p.esitoVoto.eliminato ? lptFrase('rogo', ['?']).v : 'Il villaggio non manda nessuno al rogo.');
             if (p.phase === 'fine') {
                 if (lpSalvaStat(p, v)) LP.primaVittoria = true;
                 const vinto = v.io && p.finale.vincitori.includes(X.me);
                 xSuona(vinto ? 'win' : 'bell'); if (vinto && lpPref('ridotte', '0') !== '1') xCoriandoli();
-                lpNarra(p.finale.fazione === 'lupi' ? 'I lupi hanno conquistato il villaggio.' : p.finale.fazione === 'villaggio' ? 'Il villaggio ha sconfitto i lupi.' : lpPulisci(p.finale.titolo));
+                lpNarra(p.finale.fazione === 'lupi' ? 'I lupi hanno conquistato il villaggio.' : p.finale.fazione === 'villaggio' ? 'Il villaggio ha sconfitto i lupi.' : '');
             }
         }
         if (v.io && !v.io.vivo && !X.stato.lpEraMorto && p.phase !== 'fine') { X.stato.lpEraMorto = true; lpApri('eliminato'); xVibra([200, 80, 200]); }

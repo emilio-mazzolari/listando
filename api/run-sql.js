@@ -960,13 +960,60 @@ function pcmInWav(pcm, rate) {
     h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
     return Buffer.concat([h, pcm]);
 }
+// Ogni frase registrata (voce Charon) si salva per sempre nello storage pubblico di Supabase:
+// la quota gratuita di Google si consuma una volta sola per frase.
+const LUPUS_VOCE_V = 'v3';
+const lupusVoceId = t => { let h = 0x811c9dc5; for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+const lupusVocePath = t => `${LUPUS_VOCE_V}/${lupusVoceId(t)}.wav`;
+const lupusVoceUrl = t => `${SUPABASE_URL}/storage/v1/object/public/lupus-voce/${lupusVocePath(t)}`;
+function lupusSb() { return process.env.SUPABASE_SERVICE_KEY ? createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY) : null; }
+async function lupusSalvaVoce(sb, testo, wav) {
+    if (!sb) return;
+    let { error } = await sb.storage.from('lupus-voce').upload(lupusVocePath(testo), wav, { contentType: 'audio/wav', upsert: true });
+    if (error && /not found|bucket/i.test(error.message || '')) {
+        await sb.storage.createBucket('lupus-voce', { public: true });
+        ({ error } = await sb.storage.from('lupus-voce').upload(lupusVocePath(testo), wav, { contentType: 'audio/wav', upsert: true }));
+    }
+    if (error) console.error('lupus-voce upload', error.message);
+}
 async function handleLupusVoce(req, res) {
-    const apiKey = process.env.GOOGLE_AI_API_KEY;
     const testo = String(req.query.t || '').trim();
-    if (!apiKey) return res.status(503).json({ ok: false, error: 'no_api_key' });
     if (!testo || testo.length > 220 || !/^[\p{L}\p{N}\s.,;:!?'’«»"()\-–—…]+$/u.test(testo)) return res.status(400).json({ ok: false, error: 'testo non valido' });
     const VOCI = ['Charon', 'Algenib', 'Gacrux', 'Orus', 'Iapetus', 'Enceladus'];
     const voce = VOCI.includes(req.query.voce) ? req.query.voce : 'Charon';
+    if (voce === 'Charon') {
+        const c = await fetch(lupusVoceUrl(testo), { method: 'HEAD' }).catch(() => null);
+        if (c && c.ok) { res.setHeader('Cache-Control', 'public, max-age=86400'); return res.redirect(302, lupusVoceUrl(testo)); }
+    }
+    const g = await lupusGenera(testo, voce);
+    if (!g.wav) return res.status(g.quota ? 429 : 502).json({ ok: false, error: g.errore });
+    if (voce === 'Charon') await lupusSalvaVoce(lupusSb(), testo, g.wav);
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+    return res.status(200).send(g.wav);
+}
+// Cron quotidiano: registra le frasi fisse che mancano finché la quota gratuita del giorno lo permette
+async function handleLupusVocePrepara(req, res) {
+    const secret = process.env.CRON_SECRET;
+    if (secret && req.headers['authorization'] !== `Bearer ${secret}`) return res.status(401).json({ error: 'Non autorizzato' });
+    const sb = lupusSb();
+    if (!sb) return res.status(500).json({ error: 'Configurazione mancante' });
+    const frasi = require('./_lupus-frasi.json');
+    const { data } = await sb.storage.from('lupus-voce').list(LUPUS_VOCE_V, { limit: 1000 });
+    const ci = new Set((data || []).map(f => f.name));
+    const mancanti = frasi.filter(t => !ci.has(lupusVoceId(t) + '.wav'));
+    let fatte = 0, errore = null;
+    for (const t of mancanti) {
+        const g = await lupusGenera(t, 'Charon');
+        if (!g.wav) { errore = g.errore; break; }
+        await lupusSalvaVoce(sb, t, g.wav);
+        fatte++;
+    }
+    return res.status(200).json({ ok: true, totali: frasi.length, giaPronte: frasi.length - mancanti.length, registrateOra: fatte, mancano: mancanti.length - fatte, errore });
+}
+async function lupusGenera(testo, voce) {
+    const apiKey = process.env.GOOGLE_AI_API_KEY;
+    if (!apiKey) return { errore: 'no_api_key' };
     // Indicazioni "di regia": descrivere chi parla e dove rende l'intonazione molto meno da lettura.
     const prompt = `# PROFILO
 Un cantastorie italiano di mezza età. Voce maschile bassa, profonda e calda, roca e un po' graffiata, come di chi ha parlato a lungo accanto al fumo del fuoco.
@@ -991,13 +1038,10 @@ ${testo}`;
             const dati = part.find(p => p.inlineData && p.inlineData.data);
             if (!r.ok || !dati) { ultimo = (j.error && j.error.message) || `HTTP ${r.status}`; continue; }
             const rate = +((dati.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000;
-            const wav = pcmInWav(Buffer.from(dati.inlineData.data, 'base64'), rate);
-            res.setHeader('Content-Type', 'audio/wav');
-            res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
-            return res.status(200).send(wav);
+            return { wav: pcmInWav(Buffer.from(dati.inlineData.data, 'base64'), rate) };
         } catch (e) { ultimo = e.message; }
     }
-    return res.status(502).json({ ok: false, error: ultimo });
+    return { errore: ultimo, quota: /quota|rate/i.test(ultimo) };
 }
 
 module.exports = async function handler(req, res) {
@@ -1010,6 +1054,7 @@ module.exports = async function handler(req, res) {
     if (req.query?.action === 'trova-telefono') return handleTrovaTelefono(req, res);
     if (req.query?.action === 'stanza') return handleStanza(req, res);
     if (req.query?.action === 'lupus-voce') return handleLupusVoce(req, res);
+    if (req.query?.action === 'lupus-voce-prepara') return handleLupusVocePrepara(req, res);
     if (req.query?.action === 'gioco') {
         const g = GIOCHI_SRV[req.query.g];
         if (!g) return res.status(404).json({ ok: false, error: 'Gioco sconosciuto' });

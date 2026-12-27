@@ -25,38 +25,41 @@ const LPT_CHIAMA = {
     medium: ['Si svegli il Medium', 'Leggi la risposta sullo schermo.', 'Il Medium chiude gli occhi'],
     imitatore: ['Si svegli l\'Imitatore', 'Tocca chi vuoi imitare.', 'L\'Imitatore chiude gli occhi']
 };
-// Annunci con le parole del narratore: si sceglie a caso, così ogni alba suona diversa.
-// {N} = nome (o nomi). Niente aggettivi al maschile/femminile: vanno bene per chiunque.
+// Annunci con le parole del narratore, a giro così ogni alba suona diversa.
+// Ogni frase ha due forme: [sullo schermo, col nome] e [a voce, senza nome]. La voce è registrata
+// una volta per tutte (gratis), quindi non può contenere i nomi: quelli si leggono sullo schermo.
+// Niente aggettivi al maschile/femminile: vanno bene per chiunque.
 const LPT_ALBA = {
     uno: [
-        'Il gallo canta, ma {N} non risponde più.',
-        'All\'alba la porta di {N} è spalancata e la casa è vuota.',
-        'Il villaggio si sveglia con un nome in meno: {N}.',
-        'Nel bosco si trova il mantello strappato di {N}.',
-        'La luna se n\'è andata e ha portato via {N}.',
-        'Il fuoco nel camino di {N} è spento per sempre.',
-        'Sulla neve, davanti alla casa di {N}, solo orme di lupo.',
-        'Stanotte i lupi hanno bussato alla porta di {N}.'
+        ['Il gallo canta, ma {N} non risponde più.', 'Il gallo canta, ma qualcuno non risponde più.'],
+        ['All\'alba la porta di {N} è spalancata e la casa è vuota.', 'All\'alba una porta è spalancata, e la casa è vuota.'],
+        ['Il villaggio si sveglia con un nome in meno: {N}.', 'Il villaggio si sveglia con un nome in meno.'],
+        ['Nel bosco si trova il mantello strappato di {N}.', 'Nel bosco si trova un mantello strappato.'],
+        ['La luna se n\'è andata e ha portato via {N}.', 'La luna se n\'è andata, e ha portato via qualcuno.'],
+        ['Il fuoco nel camino di {N} è spento per sempre.', 'In una casa, il fuoco nel camino è spento per sempre.'],
+        ['Sulla neve, davanti alla casa di {N}, solo orme di lupo.', 'Sulla neve, davanti a una casa, solo orme di lupo.'],
+        ['Stanotte i lupi hanno bussato alla porta di {N}.', 'Stanotte i lupi hanno bussato a una porta.']
     ],
     piu: [
-        'Notte crudele: {N} non sono più tra noi.',
-        'All\'alba mancano in tanti: {N}.',
-        'I lupi hanno banchettato: {N} non hanno visto il sole.',
-        'Il villaggio si sveglia in lutto per {N}.'
+        ['Notte crudele: {N} non sono più tra noi.', 'Notte crudele: più di uno di voi non è più tra noi.'],
+        ['All\'alba mancano in tanti: {N}.', 'All\'alba, mancano in tanti.'],
+        ['I lupi hanno banchettato: {N} non hanno visto il sole.', 'I lupi hanno banchettato: più di uno non ha visto il sole.'],
+        ['Il villaggio si sveglia in lutto per {N}.', 'Il villaggio si sveglia in lutto.']
     ],
     nessuno: [
-        'Notte tranquilla: nessuno manca all\'appello.',
-        'I lupi sono rimasti a bocca asciutta.',
-        'Il sole sorge e siete ancora tutti qui. Per ora.',
-        'Stanotte qualcuno ha vegliato su di voi: nessuna vittima.'
+        ['Notte tranquilla: nessuno manca all\'appello.'],
+        ['I lupi sono rimasti a bocca asciutta.'],
+        ['Il sole sorge e siete ancora tutti qui. Per ora.'],
+        ['Stanotte qualcuno ha vegliato su di voi: nessuna vittima.']
     ],
     rogo: [
-        '{N} va al rogo.',
-        'Il villaggio ha deciso: {N} sale sulla pira.',
-        'Le fiamme si alzano: tocca a {N}.',
-        'Le torce si accendono per {N}.'
+        ['{N} va al rogo.', 'Il condannato va al rogo.'],
+        ['Il villaggio ha deciso: {N} sale sulla pira.', 'Il villaggio ha deciso. Si sale sulla pira.'],
+        ['Le fiamme si alzano: tocca a {N}.', 'Le fiamme si alzano.'],
+        ['Le torce si accendono per {N}.', 'Le torce si accendono, una dopo l\'altra.']
     ]
 };
+const LPT_SOLE = 'Il sole sorge e il villaggio si sveglia. ';
 // a giro: ogni categoria ricomincia solo dopo aver usato tutte le sue frasi (ordine rimescolato a ogni giro)
 function lptCaso(a, k) {
     let st = {}; try { st = JSON.parse(localStorage.getItem('lp_frasi') || '{}'); } catch (e) {}
@@ -72,9 +75,12 @@ function lptCaso(a, k) {
     return frase;
 }
 const lptElenco = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+// restituisce { t: testo sullo schermo, v: frase detta dal narratore }
 function lptFrase(tipo, nomi) {
     const k = tipo === 'rogo' ? 'rogo' : !nomi.length ? 'nessuno' : nomi.length === 1 ? 'uno' : 'piu';
-    return lptCaso(LPT_ALBA[k], k).replace('{N}', lptElenco(nomi));
+    const [t, v] = lptCaso(LPT_ALBA[k], k);
+    const testo = t.replace('{N}', lptElenco(nomi));
+    return { t: testo, v: (tipo === 'rogo' ? '' : LPT_SOLE) + (v || t) };
 }
 const LPT_KEY = 'lp_tavolo';
 let LPT = null;          // partita in corso
@@ -100,19 +106,28 @@ function lptCarta(r, mini) {
 function lptTema(t) { document.body.dataset.lpt = t; }
 
 // ─── voce ───
-// Prima scelta: frase letta da una voce maschile profonda generata sul server (e salvata in cache sul
-// telefono, così poi funziona anche senza rete). Se non arriva in tempo: voce del telefono, più grave.
+// Voce maschile profonda (Charon) registrata una volta per frase e salvata per sempre: gratis.
+// Sul telefono resta in cache, così poi funziona anche senza rete. Se una frase non è ancora
+// registrata, il narratore tace e il testo resta sullo schermo (niente voce sintetica del telefono).
 const LPT_VOCE_V = 3, LPT_VOCE_CACHE = 'lp-voce-v' + LPT_VOCE_V;
 const LPT_AUDIO = typeof Audio !== 'undefined' ? new Audio() : null;
 const LPT_URL = new Map();
 const LPT_SILENZIO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 function lptSblocca() { try { if (LPT_AUDIO) { LPT_AUDIO.src = LPT_SILENZIO; LPT_AUDIO.play().catch(() => {}); } } catch (e) {} }
+// nome del file registrato di una frase: hash FNV-1a del testo (lo stesso calcolo è nello script che le genera)
+function lpVoceId(t) { let h = 0x811c9dc5; for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
 async function lptAudio(testo, attesa) {
     if (LPT_URL.has(testo)) return LPT_URL.get(testo);
+    // 1) frase già registrata nello storage  2) il server la registra ora (quota gratuita permettendo)
+    const fisso = `https://eejdpophfxsrqdvsucye.supabase.co/storage/v1/object/public/lupus-voce/v${LPT_VOCE_V}/${lpVoceId(testo)}.wav`;
     const url = `/api/run-sql?action=lupus-voce&v=${LPT_VOCE_V}&t=${encodeURIComponent(testo)}`;
     try {
         const cache = window.caches ? await caches.open(LPT_VOCE_CACHE) : null;
-        let r = cache ? await cache.match(url) : null;
+        let r = cache ? (await cache.match(fisso)) || (await cache.match(url)) : null;
+        if (!r) {
+            const f = await fetch(fisso).catch(() => null);
+            if (f && f.ok) { if (cache) cache.put(fisso, f.clone()).catch(() => {}); r = f; }
+        }
         if (!r) {
             const ac = new AbortController(), to = setTimeout(() => ac.abort(), attesa || 9000);
             r = await fetch(url, { signal: ac.signal }).finally(() => clearTimeout(to));
@@ -125,26 +140,6 @@ async function lptAudio(testo, attesa) {
     } catch (e) { return null; }
 }
 async function lptPrecarica(frasi, sempre) { for (const f of frasi) { if (!LPT && !sempre) return; await lptAudio(f, 20000); } }
-function lptVoceTelefono() {
-    const v = speechSynthesis.getVoices().filter(x => /^it/i.test(x.lang));
-    return v.find(x => /luca|diego|cosimo|giorgio|federico|male|maschil|it-it-x-itd|it-it-x-itc/i.test(x.name + ' ' + x.voiceURI)) || v.find(x => /enhanced|premium|neural|natural/i.test(x.name)) || v[0] || null;
-}
-function lptParlaTelefono(testo) {
-    return new Promise(res => {
-        if (!window.speechSynthesis) return res();
-        try {
-            speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(testo);
-            u.lang = 'it-IT'; u.rate = 0.86; u.pitch = 0.7;
-            const v = lptVoceTelefono(); if (v) u.voice = v;
-            let fatto = false;
-            const fine = () => { if (!fatto) { fatto = true; res(); } };
-            u.onend = fine; u.onerror = fine;
-            setTimeout(fine, 2000 + testo.length * 100);
-            speechSynthesis.speak(u);
-        } catch (e) { res(); }
-    });
-}
 async function lptParla(testo) {
     if (!LPT || !LPT.opz.voce) return;
     return lpVoce(testo);
@@ -152,7 +147,7 @@ async function lptParla(testo) {
 // legge una frase con la voce del narratore (usata anche dalle partite online sul telefono narratore)
 async function lpVoce(testo) {
     const url = LPT_AUDIO ? await lptAudio(testo) : null;
-    if (!url) return lptParlaTelefono(testo);
+    if (!url) return;   // niente voce del telefono: il testo è comunque sullo schermo
     return new Promise(res => {
         let fatto = false;
         const fine = () => { if (!fatto) { fatto = true; res(); } };
@@ -162,12 +157,27 @@ async function lpVoce(testo) {
         setTimeout(fine, 25000);
     });
 }
+const LPT_FISSE = ['Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno.', 'Cala la notte. Tutti chiudono gli occhi.',
+    'Discutete: accusate, difendetevi, bluffate.', 'Discutete. Il corvo ha indicato qualcuno: guardate lo schermo. Oggi andrà al ballottaggio.',
+    'Il tempo è finito. Si vota.', 'Votate a voce. Chi è il più votato?', 'Ballottaggio tra i due nomi sullo schermo. Votate a voce.',
+    'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'Il folletto è sopravvissuto, e ruba la vittoria a tutti.', 'Il villaggio ha sconfitto i lupi.'];
+function lptFrasiAlba() {
+    const f = [];
+    for (const k of ['uno', 'piu', 'nessuno']) for (const [t, v] of LPT_ALBA[k]) f.push(LPT_SOLE + (v || t));
+    for (const [t, v] of LPT_ALBA.rogo) f.push(v || t);
+    return f;
+}
 function lptFrasiFisse() {
-    const f = ['Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno.', 'Cala la notte. Tutti chiudono gli occhi.',
-        'Discutete: accusate, difendetevi, bluffate.', 'Il tempo è finito. Si vota.', 'Votate a voce. Chi è il più votato?',
-        'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'Il folletto è sopravvissuto e ruba la vittoria a tutti.', 'Il villaggio ha sconfitto i lupi.'];
+    const f = LPT_FISSE.slice();
     for (const r of lptSlot.tutti()) { const c = LPT_CHIAMA[r]; f.push(c[0] + '. ' + c[1], c[2] + '.'); }
-    return f.concat(LPT_ALBA.nessuno.map(x => 'Il sole sorge e il villaggio si sveglia. ' + x));
+    return f.concat(lptFrasiAlba());
+}
+// tutte le frasi del narratore, per lo script che le registra una volta per tutte
+function lpTutteLeFrasi() {
+    const f = LPT_FISSE.slice();
+    for (const c of Object.values(LPT_CHIAMA)) f.push(c[0] + '. ' + c[1], c[2] + '.');
+    if (typeof lpFrasiOnline === 'function') f.push(...lpFrasiOnline());
+    return [...new Set(f.concat(lptFrasiAlba()))];
 }
 async function lptSveglia() {
     try { if (navigator.wakeLock && !LPT_UI.wake) LPT_UI.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -404,9 +414,10 @@ function lptRisolviNotte() {
     LPT.morti = morti;
     LPT.storia.push({ t: 'notte', n: LPT.notte, morti: morti.slice() });
     LPT.giorno++; LPT.fase = 'alba'; LPT.ultimoRogo = null;
-    LPT.frase = lptFrase('alba', morti.map(id => LPT.g[id].nome));
+    const fr = lptFrase('alba', morti.map(id => LPT.g[id].nome));
+    LPT.frase = fr.t;
     lptSalva(); lptRender();
-    lptParla('Il sole sorge e il villaggio si sveglia. ' + LPT.frase);
+    lptParla(fr.v);
 }
 
 // ─── 4. il giorno ───
@@ -427,7 +438,7 @@ function lptDiscussione() {
     LPT.discFine = LPT.opz.disc ? Date.now() + LPT.opz.disc * 1000 : 0;
     LPT.discPausa = null;
     lptSalva(); lptRender(); lptTic();
-    lptParla(LPT.corvato != null ? `Discutete. Il corvo ha indicato ${LPT.g[LPT.corvato].nome}: oggi andrà al ballottaggio.` : 'Discutete: accusate, difendetevi, bluffate.');
+    lptParla(LPT.corvato != null ? 'Discutete. Il corvo ha indicato qualcuno: guardate lo schermo. Oggi andrà al ballottaggio.' : 'Discutete: accusate, difendetevi, bluffate.');
 }
 function lptTic() {
     clearInterval(LPT_UI.disc);
@@ -469,7 +480,7 @@ function lptConfermaVerdetto() {
     if (c != null && LPT.g[c].vivo && s !== c && s !== -1) {
         LPT.ball = [s, c]; LPT.sel = null; LPT.fase = 'ballottaggio';
         lptSalva(); lptRender();
-        lptParla(`Ballottaggio tra ${LPT.g[s].nome} e ${LPT.g[c].nome}. Votate a voce.`);
+        lptParla('Ballottaggio tra i due nomi sullo schermo. Votate a voce.');
         return;
     }
     lptRogo(s === -1 ? null : s);
@@ -486,9 +497,10 @@ function lptRogo(id) {
     LPT.storia.push({ t: 'rogo', n: LPT.giorno, id });
     LPT.fase = 'esito';
     lptSalva(); lptRender();
-    LPT.frase = id == null ? 'Il villaggio non manda nessuno al rogo.' : lptFrase('rogo', [LPT.g[id].nome]);
+    const fr = id == null ? { t: 'Il villaggio non manda nessuno al rogo.', v: 'Il villaggio non manda nessuno al rogo.' } : lptFrase('rogo', [LPT.g[id].nome]);
+    LPT.frase = fr.t;
     lptSalva(); lptRender();
-    lptParla(LPT.frase);
+    lptParla(fr.v);
 }
 function lptEsitoHtml() {
     const id = LPT.ultimoRogo, v = lptVince();
@@ -513,7 +525,7 @@ function lptFine() {
     LPT.fase = 'fine';
     localStorage.removeItem(LPT_KEY);
     lptRender();
-    lptParla(LPT.vincitore === 'lupi' ? 'I lupi hanno conquistato il villaggio.' : LPT.vincitore === 'folletto' ? 'Il folletto è sopravvissuto e ruba la vittoria a tutti.' : 'Il villaggio ha sconfitto i lupi.');
+    lptParla(LPT.vincitore === 'lupi' ? 'I lupi hanno conquistato il villaggio.' : LPT.vincitore === 'folletto' ? 'Il folletto è sopravvissuto, e ruba la vittoria a tutti.' : 'Il villaggio ha sconfitto i lupi.');
 }
 function lptFineHtml() {
     const f = LPT.vincitore;

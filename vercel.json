@@ -39,6 +39,10 @@
     {
       "path": "/api/notify-viaggio-saldi",
       "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/run-sql?action=lupus-voce-prepara",
+      "schedule": "30 9 * * *"
     }
   ],
   "rewrites": [
