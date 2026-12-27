@@ -51,6 +51,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .sort-chips{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap;}
 .sort-chip{padding:7px 14px;border-radius:11px;border:2px solid var(--grey);background:var(--white);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--dark);transition:all .15s;}
 .sort-chip.active{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
+.sort-sp{flex:1;}
+.sort-chip.del{border-color:var(--red);background:var(--red);color:#fff;}
+.sort-chip.del:disabled{border-color:#fcc;background:#fff0f0;color:var(--red);}
+.sort-chip:disabled{opacity:.4;cursor:default;}
 
 /* ── Catalog list ── */
 .label-grid{background:var(--white);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;}
@@ -201,6 +205,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     <button class="sort-chip active" id="srt_recenti" onclick="setSort('recenti')">Recenti</button>
     <button class="sort-chip" id="srt_az" onclick="setSort('az')">A → Z</button>
     <button class="sort-chip" id="srt_sel" onclick="setSort('sel')">Selezionate</button>
+    <span class="sort-sp"></span>
+    <button class="sort-chip" id="btnSelTutte" onclick="selezionaTutte()">☑ Seleziona tutte</button>
+    <button class="sort-chip del" id="btnDelSel" onclick="eliminaSelezionate()" disabled>✕ Elimina selezionate</button>
   </div>
   <div class="label-grid" id="catalogoGrid"></div>
 </div>
@@ -496,12 +503,47 @@ function setSort(s) {
   renderCatalogo();
 }
 
-function renderCatalogo() {
-  const el = document.getElementById('catalogoGrid');
+function listaVisibile() {
   let list = [...items];
   if (searchQ) list = list.filter(e => (e.titolo||'').toLowerCase().includes(searchQ) || (e.sottotitolo||'').toLowerCase().includes(searchQ));
   if (sortMode === 'az') list.sort((a,b) => (a.titolo||'').localeCompare(b.titolo||'', 'it'));
   if (sortMode === 'sel') list = list.filter(e => selezione.some(s => s.id === e.id));
+  return list;
+}
+
+function aggiornaBottoniMassa(list) {
+  const tutte = list.length > 0 && list.every(e => selezione.some(s => s.id === e.id));
+  const nSel = list.filter(e => selezione.some(s => s.id === e.id)).length;
+  const bT = document.getElementById('btnSelTutte'), bD = document.getElementById('btnDelSel');
+  if (bT) { bT.textContent = tutte ? '☐ Deseleziona tutte' : '☑ Seleziona tutte'; bT.disabled = !list.length; }
+  if (bD) { bD.textContent = nSel ? `✕ Elimina selezionate (${nSel})` : '✕ Elimina selezionate'; bD.disabled = !nSel; }
+}
+
+function selezionaTutte() {
+  const list = listaVisibile();
+  const tutte = list.length > 0 && list.every(e => selezione.some(s => s.id === e.id));
+  if (tutte) selezione = selezione.filter(s => !list.some(e => e.id === s.id));
+  else list.forEach(e => { if (!selezione.some(s => s.id === e.id)) selezione.push({ id: e.id, copie: 1 }); });
+  saveSelezione();
+  renderAll();
+}
+
+async function eliminaSelezionate() {
+  const ids = listaVisibile().filter(e => selezione.some(s => s.id === e.id)).map(e => e.id);
+  if (!ids.length) return;
+  if (!confirm(`Eliminare ${ids.length === 1 ? '1 etichetta' : ids.length + ' etichette'}? L'operazione non si può annullare.`)) return;
+  const { error } = await sb.from('etichette').delete().in('id', ids);
+  if (error) { toast('Errore: ' + error.message); return; }
+  selezione = selezione.filter(s => !ids.includes(s.id));
+  saveSelezione();
+  toast(ids.length === 1 ? 'Eliminata' : `Eliminate ${ids.length} etichette`);
+  await carica();
+}
+
+function renderCatalogo() {
+  const el = document.getElementById('catalogoGrid');
+  const list = listaVisibile();
+  aggiornaBottoniMassa(list);
 
   document.getElementById('badgeCatalogo').textContent = items.length || '';
 
