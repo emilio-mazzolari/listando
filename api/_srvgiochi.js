@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const TABELLA = 'giochi_srv';
 const SQUADRE = ['Volpi', 'Gufi', 'Lupi', 'Orsi'];
 const AVATAR_OK = /^[\p{Extended_Pictographic}\u200d\ufe0f]{1,8}$/u;
-const okCode = c => typeof c === 'string' && /^[A-Z]{4}$/.test(c);
+const okCode = c => typeof c === 'string' && /^[A-Z]{4,6}$/.test(c);
 const okId = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
 const rnd = n => crypto.randomInt(n);
 const token = () => crypto.randomBytes(12).toString('hex');
@@ -166,7 +166,10 @@ async function handle(req, res, sb, def) {
         if (!name) return 'Scrivi il tuo nome';
         if (pub.players.length >= (pub.cfg.maxPl || 12)) return `La stanza è piena (${pub.cfg.maxPl || 12} giocatori)`;
         if (pub.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return 'Nome già usato nella stanza';
-        pub.players.push({ id, name, avatar: AVATAR_OK.test(b.avatar || '') ? b.avatar : '🙂', ready: false });
+        const nuovo = { id, name, avatar: AVATAR_OK.test(b.avatar || '') ? b.avatar : '🙂', ready: false };
+        // dati in più che un gioco vuole dai giocatori (colore, schermo condiviso…): li controlla il gioco
+        if (def.extraGiocatore) Object.assign(nuovo, def.extraGiocatore(b));
+        pub.players.push(nuovo);
         priv.keys[id] = key;
         if (pub.teams) bilanciaSquadre(pub, pub.teams.length);
         if (def.entra) def.entra(pub, priv, id, now);
@@ -175,7 +178,7 @@ async function handle(req, res, sb, def) {
 
     if (b.op === 'create') {
         for (let i = 0; i < 5; i++) {
-            const c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join('');
+            const c = Array.from({ length: def.codeLen || 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join('');
             const { data: ex } = await sb.from(TABELLA).select('closed').eq('code', c).maybeSingle();
             if (ex && !ex.closed) continue;
             const pub = { code: c, gioco: def.id, hostId: id, phase: 'lobby', round: 0, cfg: def.pulisciCfg(b.cfg), players: [], scores: {}, order: [], T: {}, rev: 1, nomeStanza: String(b.nomeStanza || '').trim().slice(0, 30) };

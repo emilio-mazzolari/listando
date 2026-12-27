@@ -61,6 +61,7 @@ function xApri(id) {
     document.getElementById('xName').value = localStorage.getItem('giochi_nome') || '';
     document.getElementById('xSolo').innerHTML = def.solo ? def.solo() : '';
     document.getElementById('xSolo').style.display = def.solo ? '' : 'none';
+    document.getElementById('xCode').maxLength = def.codeLen || 4;
     xRenderHome();
     const ses = sessioneGioco(id);
     const rb = document.getElementById('xResume');
@@ -107,7 +108,7 @@ async function xCrea() {
     xErr('Creo la stanza…');
     localStorage.setItem('cfg_' + X.def.id, JSON.stringify(X.cfg));
     X.code = ''; X.rev = 0;
-    const j = await xPost('create', { name: n, avatar: X.avatar, cfg: X.def.cfgCrea ? X.def.cfgCrea(Object.assign({}, X.cfg)) : X.cfg, nomeStanza: (document.getElementById('xRoomName') || {}).value || '' });
+    const j = await xPost('create', { ...(X.def.extraJoin ? X.def.extraJoin() : {}), name: n, avatar: X.avatar, cfg: X.def.cfgCrea ? X.def.cfgCrea(Object.assign({}, X.cfg)) : X.cfg, nomeStanza: (document.getElementById('xRoomName') || {}).value || '' });
     if (!j.ok) { xErr(j.error || 'Errore'); return; }
     X.code = j.pub.code; xApplica(j);
     xErr('');
@@ -117,14 +118,15 @@ async function xCrea() {
 async function xEntra() {
     const n = xNome(); if (!n) return;
     const c = document.getElementById('xCode').value.trim().toUpperCase();
-    if (!/^[A-Z]{4}$/.test(c)) { xErr('Il codice è di 4 lettere'); return; }
+    const lc = X.def.codeLen || 4;
+    if (!new RegExp('^[A-Z]{' + lc + '}$').test(c)) { xErr('Il codice è di ' + lc + ' lettere'); return; }
     await xUnisciti(c, n);
 }
 async function xRientra(c) { await xUnisciti(c, localStorage.getItem('giochi_nome') || document.getElementById('xName').value.trim() || 'Giocatore'); }
 async function xUnisciti(c, n) {
     xErr('Entro…');
     X.code = c; X.rev = 0;
-    const j = await xPost('join', { name: n, avatar: X.avatar });
+    const j = await xPost('join', { ...(X.def.extraJoin ? X.def.extraJoin() : {}), name: n, avatar: X.avatar });
     if (!j.ok) {
         if (j.status === 404 || j.status === 410) dimenticaSessione(X.def.id);
         xErr(j.error || 'Errore'); return;
@@ -285,7 +287,7 @@ function xHtmlLobby(p, msg) {
     const pronti = p.players.filter(x => x.ready).length;
     const squadre = X.def.usaSquadre && X.def.usaSquadre(p.cfg) && p.teams;
     const riga = g => `<div class="k-pl">
-            <span class="k-pl-n"><b>${esc(g.name)}</b>${g.id === p.hostId ? '<small>host</small>' : ''}${squadre && p.teams.some(t => t.cap === g.id) ? '<small class="cap">capitano</small>' : ''}</span>
+            ${X.def.avatarHtml ? X.def.avatarHtml(g) : ''}<span class="k-pl-n"><b>${esc(g.name)}</b>${g.id === p.hostId ? '<small>host</small>' : ''}${squadre && p.teams.some(t => t.cap === g.id) ? '<small class="cap">capitano</small>' : ''}</span>
             <span class="k-on${X.present[g.id] ? ' si' : ''}" title="${X.present[g.id] ? 'Connesso' : 'Non connesso'}" aria-label="${X.present[g.id] ? 'Connesso' : 'Non connesso'}"></span>
             <span class="k-ready${g.ready ? ' si' : ''}">${g.ready ? '✔ Pronto' : 'Non pronto'}</span>
             ${host && g.id !== X.me ? `<button class="k-x" aria-label="Togli ${esc(g.name)}" onclick="if(confirm('Togliere ${esc(g.name).replace(/'/g, '')} dalla stanza?'))xOp('kick',{who:'${g.id}'})">✕</button>` : ''}
