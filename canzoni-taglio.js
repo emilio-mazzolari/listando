@@ -29,13 +29,16 @@ const css = `
 .tg-cut-t{font-size:13px;font-weight:800;color:#a33;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tg-foot{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1.5px solid #eee;background:#fff}
 .tg-foot .tg-btn{flex:1;padding:12px}
-.tg-guida{background:#f4fbf6;border:1.5px solid #cdebd6;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;color:#335;line-height:1.5;margin-bottom:10px}
+.tg-info{width:32px;height:32px;border-radius:50%;border:2px solid #1db954;background:#fff;color:#1db954;font-weight:900;font-style:italic;font-family:Georgia,serif;font-size:16px;cursor:pointer;flex-shrink:0}
+.tg-guida{background:#f4fbf6;border-bottom:1.5px solid #cdebd6;padding:10px 14px;font-size:13px;font-weight:600;color:#335;line-height:1.5;margin-bottom:10px}
 .tg-guida b{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#1db954;color:#fff;align-items:center;justify-content:center;font-size:11px;margin-right:6px}
 .tg-legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:11px;font-weight:800;color:#666}
 .tg-legenda span{display:inline-flex;align-items:center;gap:5px}
 .tg-legenda i{display:inline-block;width:14px;height:10px;border-radius:2px}
 .tg-box{margin-top:10px;padding:10px 12px;border:1.5px solid #eee;border-radius:12px}
 .tg-box-t{font-size:13px;font-weight:900;color:#333}
+.tg-time{width:78px;padding:6px 8px;border-radius:8px;border:2px solid #cfd8e3;font-size:13px;font-weight:800;font-family:inherit;text-align:center}
+.tg-time.err{border-color:#e74c3c}
 .tg-hint{font-size:12px;color:#888;font-weight:600;margin-top:6px;line-height:1.4}
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -201,7 +204,14 @@ function esc(x) { return String(x || '').replace(/[&<>"]/g, c => ({ '&': '&amp;'
 function build() {
     ov = document.createElement('div'); ov.className = 'tg-ov'; ov.id = 'tgOverlay';
     ov.innerHTML = `<div class="tg-head"><button class="tg-x" onclick="tgChiudi()">✕</button>
-        <div class="tg-tit"><b>✂️ Taglia brano</b><span id="tgTitolo"></span></div></div>
+        <div class="tg-tit"><b>✂️ Taglia brano</b><span id="tgTitolo"></span></div>
+        <button class="tg-info" onclick="tgInfo()" title="Come si taglia">i</button></div>
+        <div class="tg-guida" id="tgGuida" style="display:none">
+          <div><b>1</b> Scegli la parte da <u>togliere</u>: trascina sulla forma d'onda, scrivi i minuti (es. 2:19 o 2:19.5), premi <i>Inizio qui</i> / <i>Fine qui</i> mentre ascolti, oppure usa i tagli rapidi.</div>
+          <div><b>2</b> Scegli la sfumatura (0 = taglio netto).</div>
+          <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">✂️ Taglia</span>, ascolta il punto di taglio e poi <span style="color:#1db954;font-weight:900">💾 Salva</span>. L'originale resta sempre intatto.</div>
+          <div><b>✋</b> Per regolare un taglio già fatto trascina i suoi bordi rossi sulla forma d'onda, oppure correggi i minuti nella lista "Tagli fatti".</div>
+        </div>
         <div class="tg-body" id="tgBody"></div>
         <div class="tg-foot" id="tgFoot"></div>`;
     document.body.appendChild(ov);
@@ -245,11 +255,6 @@ window.tgChiudi = function (forza) {
 function layout() {
     const body = document.getElementById('tgBody');
     body.innerHTML = `
-      <div class="tg-guida">
-        <div><b>1</b> Scegli la parte da <u>togliere</u>: trascina sulla forma d'onda, oppure ascolta e premi <i>Inizio qui</i> / <i>Fine qui</i>, oppure usa i tagli rapidi.</div>
-        <div><b>2</b> Scegli la sfumatura (0 = taglio netto).</div>
-        <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">✂️ Taglia</span>, ascolta il punto di taglio e poi <span style="color:#1db954;font-weight:900">💾 Salva</span>. L'originale resta sempre intatto.</div>
-      </div>
       <div class="tg-durate" id="tgDurate"></div>
       <div class="tg-wrap" id="tgWrap"><canvas id="tgCv"></canvas></div>
       <div class="tg-legenda">
@@ -271,7 +276,7 @@ function layout() {
           <span class="tg-lbl" id="tgZoomL">1×</span>
           <button class="tg-btn tg-sm" onclick="tgZoom(1)">+</button>
         </div>
-        <div class="tg-hint">Tocca la forma d'onda per spostare il cursore.</div>
+        <div class="tg-hint">Tocca la forma d'onda per spostare il cursore. Trascina i bordi rossi di un taglio per spostarlo.</div>
       </div>
       <div class="tg-box" ${E.ro ? 'style="display:none"' : ''}>
         <div class="tg-box-t">✂️ Cosa vuoi togliere?</div>
@@ -283,6 +288,13 @@ function layout() {
         <div class="tg-row">
           <button class="tg-btn tg-sm" onclick="tgRapido('inizio')">⏮ Togli dall'inizio al cursore</button>
           <button class="tg-btn tg-sm" onclick="tgRapido('fine')">Togli dal cursore alla fine ⏭</button>
+        </div>
+        <div class="tg-row">
+          <span class="tg-lbl">Oppure scrivi i minuti: da</span>
+          <input class="tg-time" id="tgInDa" placeholder="2:19" inputmode="decimal">
+          <span class="tg-lbl">a</span>
+          <input class="tg-time" id="tgInA" placeholder="fine" inputmode="decimal">
+          <button class="tg-btn tg-sm" onclick="tgDaInput()">Seleziona</button>
         </div>
       </div>
       <div id="tgSelBox"></div>
@@ -380,6 +392,16 @@ function draw() {
     g.fillStyle = '#111'; g.fillRect(tx(pt) * k - dpr, 12 * dpr, 2 * dpr, H);
 }
 
+function bordoTaglio(t, tol) {
+    let best = null;
+    E.cuts.forEach((c, i) => {
+        [['da', c.da], ['a', c.a]].forEach(([lato, v]) => {
+            const d = Math.abs(t - v);
+            if (d < tol && (!best || d < best.d)) best = { i, lato, d };
+        });
+    });
+    return best;
+}
 function bindCanvas() {
     let drag = null;
     const pos = e => { const r = cv.getBoundingClientRect(); return e.clientX - r.left; };
@@ -387,14 +409,32 @@ function bindCanvas() {
         if (!E.buf) return;
         const x = pos(e), t = xt(x), tol = 14 * E.buf.duration / E.W;
         cv.setPointerCapture(e.pointerId);
+        const bc = bordoTaglio(t, tol);
         if (E.sel && Math.abs(t - E.sel.da) < tol) drag = { tipo: 'da' };
         else if (E.sel && Math.abs(t - E.sel.a) < tol) drag = { tipo: 'a' };
+        else if (bc && !E.ro) { drag = { tipo: 'cut', i: bc.i, lato: bc.lato }; stop(); E.sel_cut = bc.i; }
         else drag = { tipo: 'nuova', x0: x, t0: t };
         e.preventDefault();
     });
     cv.addEventListener('pointermove', e => {
-        if (!drag) return;
         const x = pos(e), t = xt(x);
+        if (!drag) {
+            if (!E.buf) return;
+            const tol = 14 * E.buf.duration / E.W;
+            const su = (E.sel && (Math.abs(t - E.sel.da) < tol || Math.abs(t - E.sel.a) < tol)) || (!E.ro && bordoTaglio(t, tol));
+            cv.style.cursor = su ? 'ew-resize' : 'crosshair';
+            return;
+        }
+        if (drag.tipo === 'cut') {
+            const c = E.cuts[drag.i], dur = E.buf.duration;
+            const prev = E.cuts[drag.i - 1], next = E.cuts[drag.i + 1];
+            let v = t; const snap = 10 * dur / E.W;
+            if (v < snap) v = 0; if (dur - v < snap) v = dur;
+            if (drag.lato === 'da') c.da = Math.max(prev ? prev.a + 0.05 : 0, Math.min(v, c.a - 0.05));
+            else c.a = Math.min(next ? next.da - 0.05 : dur, Math.max(v, c.da + 0.05));
+            E.dirty = true; draw(); renderDurate();
+            return;
+        }
         if (drag.tipo === 'nuova') {
             if (Math.abs(x - drag.x0) < 5) return;
             E.sel = { da: Math.min(drag.t0, t), a: Math.max(drag.t0, t) }; E.sel_cut = -1;
@@ -414,6 +454,7 @@ function bindCanvas() {
             if (E.playMode === 'orig' && ic < 0) tgPlayOrig();
             renderCuts(); renderSel(); draw();
         }
+        if (drag.tipo === 'cut') { renderCuts(); renderDurate(); }
         drag = null;
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -445,7 +486,7 @@ function renderSel() {
     if (!E.sel) { el.innerHTML = ''; return; }
     const s = E.sel, nud = (lato, d, txt) => `<button class="tg-btn tg-sm" onclick="tgNudge('${lato}',${d})">${txt}</button>`;
     el.innerHTML = `<div class="tg-sel">
-        <b>Parte da togliere:</b> ${fmt(s.da, 1)} → ${fmt(s.a, 1)} &nbsp;<span style="color:#777">(${(s.a - s.da).toFixed(1).replace('.', ',')} s)</span><br>
+        <b>Parte da togliere:</b> da <input class="tg-time" value="${fmt(s.da, 1)}" onchange="tgTempo('sel','da',this)"> a <input class="tg-time" value="${fmt(s.a, 1)}" onchange="tgTempo('sel','a',this)"> &nbsp;<span style="color:#777">(${(s.a - s.da).toFixed(1).replace('.', ',')} s)</span><br>
         <span class="tg-nud">Inizio ${nud('da', -0.5, '«')}${nud('da', -0.1, '‹')}${nud('da', 0.1, '›')}${nud('da', 0.5, '»')}</span>
         <span class="tg-nud">Fine ${nud('a', -0.5, '«')}${nud('a', -0.1, '‹')}${nud('a', 0.1, '›')}${nud('a', 0.5, '»')}</span>
         <div class="tg-row">
@@ -460,6 +501,38 @@ window.tgNudge = (lato, d) => {
     if (lato === 'da') E.sel.da = Math.max(0, Math.min(E.sel.a - 0.05, E.sel.da + d));
     else E.sel.a = Math.min(dur, Math.max(E.sel.da + 0.05, E.sel.a + d));
     renderSel(); draw();
+};
+// "2:19", "2:19.5", "2:19,5", "139.5" -> secondi
+function parseTempo(v) {
+    v = String(v || '').trim().replace(',', '.');
+    if (!v) return null;
+    let m = v.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);
+    if (m) return +m[1] * 60 + +m[2];
+    m = v.match(/^(\d+(?:\.\d+)?)$/);
+    return m ? +m[1] : null;
+}
+window.tgInfo = function () { const g = document.getElementById('tgGuida'); g.style.display = g.style.display === 'none' ? '' : 'none'; };
+window.tgDaInput = function () {
+    const dur = E.buf.duration, iDa = document.getElementById('tgInDa'), iA = document.getElementById('tgInA');
+    let da = parseTempo(iDa.value), a = iA.value.trim() === '' || /^fine$/i.test(iA.value.trim()) ? dur : parseTempo(iA.value);
+    if (iDa.value.trim() === '' || /^inizio$/i.test(iDa.value.trim())) da = 0;
+    iDa.classList.toggle('err', da === null || da > dur); iA.classList.toggle('err', a === null);
+    if (da === null || a === null || da > dur) { toast('Scrivi i minuti così: 2:19 oppure 2:19.5'); return; }
+    a = Math.min(dur, a);
+    if (a - da < 0.05) { toast('La fine deve venire dopo l\'inizio'); return; }
+    stop(); E.sel = { da, a }; E.sel_cut = -1; E.cur = da; renderSel(); draw();
+    wrap.scrollLeft = tx(da) - wrap.clientWidth / 3;
+};
+window.tgTempo = function (chi, lato, el) {
+    const dur = E.buf.duration, t = parseTempo(el.value);
+    const obj = chi === 'sel' ? E.sel : E.cuts[chi];
+    if (!obj || t === null || t < 0 || t > dur) { el.classList.add('err'); toast('Scrivi i minuti così: 2:19 oppure 2:19.5'); return; }
+    const altro = lato === 'da' ? obj.a : obj.da;
+    if (lato === 'da' ? t >= altro - 0.05 : t <= altro + 0.05) { el.classList.add('err'); toast('La fine deve venire dopo l\'inizio'); return; }
+    obj[lato] = t;
+    if (chi !== 'sel') { E.cuts = tgNorm(E.cuts, dur); E.dirty = true; stop(); renderCuts(); renderDurate(); }
+    else renderSel();
+    draw();
 };
 function posAttuale() { return E.playMode ? playPosOrig() : E.cur; }
 window.tgSegna = function (lato) {
@@ -499,7 +572,7 @@ function renderCuts() {
         const dove = c.da <= 0.05 ? 'inizio' : (c.a >= dur - 0.05 ? 'fine' : 'in mezzo');
         const desc = c.f === 0 ? 'taglio netto' : dove === 'inizio' ? 'il brano parte sfumando' : dove === 'fine' ? 'il brano finisce sfumando' : 'dissolvenza incrociata';
         return `<div class="tg-cut${i === E.sel_cut ? ' on' : ''}" onclick="tgSelCut(${i})">
-          <div class="tg-cut-t">✂️ ${fmt(c.da, 1)} → ${fmt(c.a, 1)} <span style="color:#888;font-weight:700">· ${(c.a - c.da).toFixed(1).replace('.', ',')} s tolti · ${dove}</span></div>
+          <div class="tg-cut-t" onclick="event.stopPropagation()">✂️ da ${E.ro ? fmt(c.da, 1) : `<input class="tg-time" value="${fmt(c.da, 1)}" onchange="tgTempo(${i},'da',this)">`} a ${E.ro ? fmt(c.a, 1) : `<input class="tg-time" value="${fmt(c.a, 1)}" onchange="tgTempo(${i},'a',this)">`} <span style="color:#888;font-weight:700">· ${(c.a - c.da).toFixed(1).replace('.', ',')} s tolti · ${dove}</span></div>
           <div class="tg-row" style="margin-top:6px" onclick="event.stopPropagation()">
             <span class="tg-lbl">Sfumatura</span>
             ${SFUMATURE.map(f => `<button class="tg-chip${Math.abs(c.f - f) < 0.01 ? ' on' : ''}" ${E.ro ? 'disabled' : ''} onclick="tgCutFade(${i},${f})">${f === 0 ? 'netto' : String(f).replace('.', ',')}</button>`).join('')}
