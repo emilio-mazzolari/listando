@@ -385,6 +385,8 @@
         .coreo-table td.col-time:empty::before { content: "00:00 - 00:00"; color: #ccc; pointer-events: none; font-size: 11px; letter-spacing: 0.5px; }
         .coreo-table tr.coreo-section td { background: #f7fef9 !important; font-weight: 800; color: var(--music-dark); }
         .coreo-table tr.coreo-free td { background: #fffbf0 !important; }
+        .coreo-table tr.coreo-sel td { box-shadow: inset 0 2px 0 #9bd5b5, inset 0 -2px 0 #9bd5b5; }
+        .btn-add-coreo-row:disabled { opacity: .4; cursor: default; }
         .coreo-table tr.coreo-now td { background: #d4f7e2 !important; transition: background .25s; }
         .coreo-table tr.coreo-now td:first-child { box-shadow: inset 5px 0 0 var(--music); }
         .coreo-table tr.coreo-now td.col-time { color: var(--music-dark); font-weight: 900; }
@@ -893,6 +895,8 @@
     <div class="coreo-footer" id="coreoFooter" style="display:none">
         <span id="coreoReadOnlyBadge" style="display:none;font-size:11px;font-weight:900;color:#888;background:#f5f5f5;border-radius:8px;padding:4px 10px;flex-shrink:0">👁️ Sola lettura</span>
         <button class="btn-add-coreo-row" id="btnCoreoAddRow" onclick="coreoAddRow()" title="Aggiungi riga">+ Riga</button>
+        <button class="btn-add-coreo-row" id="btnCoreoRigaSopra" onclick="coreoInserisciRiga(0)" title="Inserisci una riga sopra quella selezionata (Alt+Maiusc+Invio)" disabled>↥ Sopra</button>
+        <button class="btn-add-coreo-row" id="btnCoreoRigaSotto" onclick="coreoInserisciRiga(1)" title="Inserisci una riga sotto quella selezionata (Alt+Invio)" disabled>↧ Sotto</button>
         <button class="btn-add-coreo-row" onclick="coreoAddFreeRow()" title="Riga a timing libero — scrivi ⏱ a mano, le righe successive si cascadano da lì">⌛</button>
         <button class="btn-add-coreo-row" id="btnCoreoUndo" onclick="coreoUndo()" title="Annulla ultima azione (Ctrl+Z)" disabled style="font-size:16px;padding:9px 12px">↩</button>
         <button class="btn-add-coreo-row" onclick="apriCoreoRepModal()" title="Aggiungi blocco ripetuto (colonna Rep)" style="font-size:15px;padding:9px 12px">🔁</button>
@@ -912,6 +916,8 @@
 <div class="coreo-col-picker" id="coreoColPicker"></div>
 
 <div class="coreo-cell-ctx" id="coreoCellCtx">
+    <div class="coreo-cell-ctx-item" onclick="coreoInserisciRiga(0, _ctxCellRow)">↥ Inserisci riga sopra</div>
+    <div class="coreo-cell-ctx-item" onclick="coreoInserisciRiga(1, _ctxCellRow)">↧ Inserisci riga sotto</div>
     <div class="coreo-cell-ctx-item" id="coreoCellCtxMerge" onclick="coreoMergeCell()">⊕ Unisci con riga sotto</div>
     <div class="coreo-cell-ctx-item" id="coreoCellCtxExpand" onclick="coreoExpandCell()">⊕ Espandi ancora</div>
     <div class="coreo-cell-ctx-item" id="coreoCellCtxGroup" onclick="coreoGroupRows()">🔁 Raggruppa N righe…</div>
@@ -2779,7 +2785,7 @@ carica().then(() => {
 let coreoData = null; // { sheets: [{name, rows:[{min,count,shapes,from,to,lezione}]}] }
 let coreoSongId = null;
 let coreoSheetIdx = 0;
-let coreoRigaAttiva = -1, coreoScrollUtente = 0;
+let coreoRigaAttiva = -1, coreoScrollUtente = 0, coreoRigaSel = null;
 let coreoReadOnly = false;
 
 function apriCoreo(songId) {
@@ -3062,6 +3068,8 @@ function renderCoreoContent() {
     </tr></thead><tbody>${bodyRows}</tbody>`;
     coreoRigaAttiva = -1;
     coreoEvidenzia();
+    if (coreoRigaSel != null && coreoRigaSel >= sheet.rows.length) coreoRigaSel = null;
+    coreoSegnaRiga(coreoRigaSel);
 }
 
 // ── Riga della coreo che si sta ballando: si accende seguendo il brano ──
@@ -3184,6 +3192,7 @@ function coreoCell(rowIdx, col, el) {
 
 function coreoCellKeydown(event, rowIdx, colIdx) {
     const k = event.key;
+    if (k === 'Enter' && event.altKey) { event.preventDefault(); coreoInserisciRiga(event.shiftKey ? 0 : 1, rowIdx, colIdx); return; }
     const isArrow = k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight';
     if (k !== 'Tab' && k !== 'Enter' && !isArrow) return;
     const sheet = coreoData.sheets[coreoSheetIdx];
@@ -3247,6 +3256,49 @@ function coreoAddRow() {
     sheet.rows.push(emptyRow);
     renderCoreoContent();
     document.getElementById('coreoTableWrap').scrollTop = 999999;
+}
+
+// Riga su cui si sta lavorando (cella attiva o tasto destro): riferimento per inserire sopra/sotto
+function coreoSegnaRiga(i) {
+    coreoRigaSel = i;
+    const t = document.getElementById('coreoTable');
+    t?.querySelectorAll('tr.coreo-sel').forEach(tr => tr.classList.remove('coreo-sel'));
+    if (i != null) t?.querySelector(`tbody tr[data-i="${i}"]`)?.classList.add('coreo-sel');
+    ['btnCoreoRigaSopra', 'btnCoreoRigaSotto'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = i == null; });
+}
+document.getElementById('coreoTable')?.addEventListener('focusin', e => {
+    const tr = e.target.closest('tr[data-i]');
+    if (tr) coreoSegnaRiga(+tr.dataset.i);
+});
+function coreoInserisciRiga(sotto, idx, colIdx) {
+    if (idx == null) idx = coreoRigaSel;
+    closeCoreoCellCtx();
+    const sheet = coreoData.sheets[coreoSheetIdx];
+    if (!sheet || idx == null || idx < 0 || idx >= sheet.rows.length) return;
+    // salva prima quel che si stava scrivendo nella cella
+    const att = document.activeElement;
+    if (att && document.getElementById('coreoTable')?.contains(att)) att.blur();
+    coreoPushHistory();
+    ensureCols(sheet);
+    const pos = idx + (sotto ? 1 : 0);
+    const nuova = {};
+    sheet.cols.forEach(c => { nuova[c.key] = null; });
+    // celle unite che attraversano il punto di inserimento: la nuova riga entra nel gruppo
+    sheet.rows.forEach((r, j) => {
+        if (!r._spans || j >= pos) return;
+        for (const k of Object.keys(r._spans)) if (j + r._spans[k] > pos) r._spans[k]++;
+    });
+    sheet.rows.splice(pos, 0, nuova);
+    const bpm = sheet.bpm || findSong(coreoSongId)?.bpm;
+    if (bpm) ricalcolaTempi(sheet);
+    renderCoreoContent();
+    coreoSegnaRiga(pos);
+    const tr = document.querySelector(`#coreoTable tbody tr[data-i="${pos}"]`);
+    if (!tr) return;
+    const celle = [...tr.querySelectorAll('td[data-k]')];
+    const cella = celle[colIdx ?? 0] || celle.find(td => td.dataset.k !== sheet.cols.find(c => c.type === 'time')?.key) || celle[0];
+    tr.scrollIntoView({ block: 'nearest' });
+    if (cella) cella.focus();
 }
 
 function coreoAddFreeRow() {
@@ -3343,6 +3395,7 @@ let _ctxCellRow = null, _ctxCellKey = null;
 function showCoreoCellCtx(e, rowIdx, colKey) {
     e.preventDefault(); e.stopPropagation();
     _ctxCellRow = rowIdx; _ctxCellKey = colKey;
+    coreoSegnaRiga(rowIdx);
     const sheet = coreoData.sheets[coreoSheetIdx];
     const row = sheet?.rows[rowIdx];
     if (!row) return;
