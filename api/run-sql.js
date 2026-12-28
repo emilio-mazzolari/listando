@@ -144,6 +144,7 @@ const STATEMENTS = [
         created_at timestamptz default now(),
         updated_at timestamptz default now()
     ); ALTER TABLE ricette_menu DISABLE ROW LEVEL SECURITY -- ricette_menu`,
+    `ALTER TABLE ricette_menu ADD COLUMN IF NOT EXISTS pasto text; ALTER TABLE ricette_menu ADD COLUMN IF NOT EXISTS orario text -- ricette_menu_pasto`,
     `CREATE TABLE IF NOT EXISTS ricette_menu_condivisioni (
         id bigint generated always as identity primary key,
         menu_id bigint not null references ricette_menu(id) on delete cascade,

@@ -265,6 +265,14 @@ function fmtData(d) {
     if (!d) return '';
     try { return new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; }
 }
+const PASTI = ['Colazione', 'Brunch', 'Pranzo', 'Merenda', 'Aperitivo', 'Cena'];
+// "venerdì 1 gennaio 2027 · Cena alle 20:30"
+function quando(m, maiusc) {
+    const d = m.data ? fmtData(m.data) : '';
+    const p = [m.pasto || '', m.orario ? 'alle ' + m.orario : ''].filter(Boolean).join(' ');
+    const t = [d, p].filter(Boolean).join(' · ');
+    return maiusc ? cap(t) : t;
+}
 function renderLista() {
     const el = document.getElementById('rmLista'); if (!el) return;
     const nuovo = `<button class="rm-nuovo" onclick="rmNuovo()">${I('piu')} Nuovo menu</button>`;
@@ -275,7 +283,7 @@ function renderLista() {
         const prev = M; M = m; const nW = (m.portate || []).reduce((a, p) => a + (p.piatti || []).filter(x => conflitti(x).length).length, 0); M = prev;
         return `<div class="rm-card" onclick="rmApri(${m.id})"${m._altrui ? ' style="border-left-color:#3384d4"' : ''}>
             <div class="rm-card-t">${esc(m.nome || 'Menu')}</div>
-            ${m.data ? `<div class="rm-card-p" style="text-transform:capitalize">${esc(fmtData(m.data))}</div>` : ''}
+            ${quando(m) ? `<div class="rm-card-p">${esc(quando(m, true))}</div>` : ''}
             ${port.length ? `<div class="rm-card-p">${port.map(p => `<b>${esc(p.nome)}</b>: ${p.piatti.map(x => esc(nomePiatto(x))).join(', ')}`).join(' · ')}</div>` : ''}
             <div class="rm-card-m"><span>${m.persone || 0} persone</span>${(m.ospiti || []).length ? `<span>${m.ospiti.length} commensal${m.ospiti.length === 1 ? 'e' : 'i'}</span>` : ''}<span>${nP} piatti</span>${nW ? `<span class="warn">${nW} da controllare</span>` : ''}${m._altrui ? `<span class="cond">condiviso da ${esc(String(m._altruiDa || '').split('@')[0])}${m._ro ? ' · sola lettura' : ''}</span>` : ''}</div>
         </div>`;
@@ -329,6 +337,10 @@ function renderEd() {
             <div class="form-group"><label class="form-label">Persone</label>
                 <div class="rm-step"><button onclick="rmPersone(-1)">−</button><b id="rmPers">${M.persone}</b><button onclick="rmPersone(1)">+</button></div></div>
         </div>
+        <div class="form-group" style="margin-bottom:10px"><label class="form-label">Pasto</label>
+            <div class="rm-chips">${PASTI.map(p => `<button class="rm-chip${M.pasto === p ? ' on' : ''}" onclick="rmPasto('${p}')">${p}</button>`).join('')}</div></div>
+        <div class="form-group" style="margin-bottom:0"><label class="form-label">Orario</label>
+            <input class="form-input" type="time" style="max-width:160px" value="${esc(M.orario || '')}" onchange="rmSet('orario',this.value);renderEd()"></div>
     </div>
     <div class="rm-sez rm-o4" style="--c:#8e5cd9;--cb:#f3edfc">
         <div class="rm-sez-t">${I('spesa')}Spesa per ${M.persone} persone</div>
@@ -354,7 +366,7 @@ function renderEd() {
     </div>
     </div>
     <div class="rm-col rm-col2">
-    <div class="rm-testata rm-o0"><h2>${esc(M.nome || 'Nuovo menu')}</h2><div>${[M.data ? cap(fmtData(M.data)) : '', M.persone + ' persone', M.ospiti.length ? M.ospiti.length + ' commensali' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <div class="rm-testata rm-o0"><h2>${esc(M.nome || 'Nuovo menu')}</h2><div>${[quando(M, true), M.persone + ' persone', M.ospiti.length ? M.ospiti.length + ' commensali' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
     <div class="rm-sez rm-o3" style="--c:#0fba8d;--cb:#e7f8f2">
         <div class="rm-sez-t">${I('portate')}Portate</div>
         ${M.portate.map((p, i) => `<div class="rm-port">
@@ -489,6 +501,9 @@ function spesaHtml() {
 }
 
 window.rmSet = (k, v) => { M[k] = v; segna(); if (k === 'nome') { const h = document.querySelector('#rmBody .rm-testata h2'); if (h) h.textContent = v || 'Nuovo menu'; } };
+// orario proposto per il pasto scelto, se non ne hai già messo uno
+const ORA_PASTO = { Colazione: '08:30', Brunch: '11:30', Pranzo: '13:00', Merenda: '16:30', Aperitivo: '19:00', Cena: '20:30' };
+window.rmPasto = p => { const prima = M.pasto; M.pasto = M.pasto === p ? '' : p; if (M.pasto && (!M.orario || M.orario === ORA_PASTO[prima])) M.orario = ORA_PASTO[M.pasto]; segna(); renderEd(); };
 window.rmPersone = d => { M.persone = Math.max(1, Math.min(99, M.persone + d)); segna(); renderEd(); };
 window.rmOsp = (i, k, v) => { M.ospiti[i][k] = v; segna(); if (k !== 'nome') return; const a = document.querySelector('#rmBody .rm-avv'); if (a) a.outerHTML = riepilogoIntol() || '<span></span>'; };
 window.rmOspAdd = () => { espanso = -1; M.ospiti.push({ nome: '', intol: [], note: '' }); if (M.ospiti.length > M.persone) M.persone = M.ospiti.length; segna(); renderEd(); const ins = document.querySelectorAll('#rmBody .rm-osp .rm-osp-r input'); if (ins.length) ins[ins.length - 1].focus(); };
@@ -555,7 +570,7 @@ window.rmSalva = async function () {
     if (btn.disabled) return;
     btn.disabled = true; btn.textContent = 'Salvo…';
     const row = {
-        email_utente: userEmail, nome: (M.nome || '').trim() || 'Menu', data: M.data || null, persone: M.persone,
+        email_utente: userEmail, nome: (M.nome || '').trim() || 'Menu', data: M.data || null, pasto: M.pasto || null, orario: M.orario || null, persone: M.persone,
         ospiti: M.ospiti.filter(o => (o.nome || '').trim() || (o.cognome || '').trim() || (o.intol || []).length || o.note || o.email || (o.piace || []).length || (o.nonPiace || []).length)
             .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: ordinaGusti(o.piace), nonPiace: ordinaGusti(o.nonPiace), email: o.email || '', tel: o.tel || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
         // il titolo resta salvato col piatto: serve a chi vede il menu senza avere la ricetta
@@ -603,7 +618,7 @@ window.rmWhatsApp = async function (i) {
     const w = window.open('', '_blank');
     if (!M.id || dirty) { await rmSalva(); if (!M || !M.id || dirty) { if (w) w.close(); return; } }
     const url = location.origin + '/ricette.html?menu=' + M.id;
-    const testo = `Ciao ${o.nome || ''}! Ti ho invitato al menu «${M.nome || 'Menu'}»${M.data ? ' di ' + fmtData(M.data) : ''} su Listando.\n` +
+    const testo = `Ciao ${o.nome || ''}! Ti ho invitato al menu «${M.nome || 'Menu'}»${quando(M) ? ' (' + quando(M) + ')' : ''} su Listando.\n` +
         `Puoi ${o.invito === 'modifica' ? 'vederlo e modificarlo' : 'vederlo'} e controllare le tue intolleranze e cosa ti piace.\n\n` +
         `Apri il menu: ${url}\n(entra in Listando con ${o.email})`;
     let num = String(o.tel || '').replace(/[^\d+]/g, '');
@@ -614,7 +629,7 @@ window.rmWhatsApp = async function (i) {
 window.rmCondividi = async function () {
     if (!M.id) { toast('Salva prima il menu'); return; }
     const url = location.origin + '/ricette.html?menu=' + M.id;
-    const testo = `${M.nome || 'Menu'}${M.data ? ' · ' + fmtData(M.data) : ''}`;
+    const testo = `${M.nome || 'Menu'}${quando(M) ? ' · ' + quando(M) : ''}`;
     if (navigator.share) { try { await navigator.share({ title: testo, text: testo, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     window.open(`https://wa.me/?text=${encodeURIComponent(testo + '\n' + url)}`, '_blank');
 };
@@ -638,7 +653,7 @@ window.rmStampa = function () {
     const port = M.portate.filter(p => p.piatti.length);
     if (!port.length) { toast('Aggiungi almeno un piatto'); return; }
     document.getElementById('rmStampa').innerHTML = `<h1>${esc(M.nome || 'Menu')}</h1>
-        ${M.data ? `<div class="d" style="text-transform:capitalize">${esc(fmtData(M.data))}</div>` : ''}
+        ${quando(M) ? `<div class="d">${esc(quando(M, true))}</div>` : ''}
         <div class="orn">• • •</div>
         ${port.map(p => `<h2>${esc(p.nome)}</h2>${p.piatti.map(x => `<p>${esc(nomePiatto(x))}</p>`).join('')}`).join('')}
         <div class="orn">• • •</div>`;
@@ -667,7 +682,7 @@ window.rmDaRicetta = async function (id) {
         const c = (M && M.id === m.id) ? M : m;
         const gia = (c.portate || []).some(p => (p.piatti || []).some(x => x.ricetta_id === id));
         return `<div class="rm-pick" onclick="rmDaRicMenu(${m.id})"><div class="rm-ph" style="width:40px;height:40px">${I('menu')}</div>
-            <div class="rm-pick-t">${esc(c.nome || 'Menu')}<small>${c.data ? esc(fmtData(c.data)) + ' · ' : ''}${c.persone || 0} persone${gia ? ' · già presente' : ''}</small></div></div>`;
+            <div class="rm-pick-t">${esc(c.nome || 'Menu')}<small>${quando(c) ? esc(quando(c, true)) + ' · ' : ''}${c.persone || 0} persone${gia ? ' · già presente' : ''}</small></div></div>`;
     }).join('');
     sheetDaRic('Aggiungi «' + esc(ric.titolo) + '» a un menu',
         `<div class="rm-pick" onclick="rmDaRicNuovo()"><div class="rm-ph" style="width:40px;height:40px">${I('piu')}</div><div class="rm-pick-t">Nuovo menu<small>crea un menu che parte da questa ricetta</small></div></div>
