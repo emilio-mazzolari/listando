@@ -193,6 +193,33 @@
         .ing-sel-nome { flex: 1; font-weight: 700; font-size: 14px; }
         .ing-sel-qta { font-size: 12px; color: #888; font-weight: 700; flex-shrink: 0; }
         .detail-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .det-lab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .det-mod { border: none; background: var(--accent-bg); color: var(--accent); font: inherit; font-size: 11px; font-weight: 900; letter-spacing: .3px; padding: 6px 10px; border-radius: 10px; cursor: pointer; text-transform: none; }
+        /* telefono: una colonna — testata, ingredienti, procedura, pulsanti */
+        .det-lay { display: flex; flex-direction: column; }
+        .det-sx, .det-dx { display: contents; }
+        .det-o1 { order: 1; } .det-o2 { order: 2; } .det-o3 { order: 3; } .det-o4 { order: 4; }
+        .det-lay > * > .detail-content + .detail-content, .det-dx > .detail-content { padding-top: 0; }
+        /* PC: a sinistra foto, titolo e pulsanti; a destra ingredienti e procedura in riquadri */
+        @media (min-width: 900px) {
+            .detail-body { padding: 24px 28px 60px; }
+            .det-lay { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 28px; max-width: 1280px; margin: 0 auto; align-items: start; }
+            .det-sx { display: block; position: sticky; top: 0; background: var(--white); border-radius: 24px; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,.07); }
+            .det-dx { display: flex; flex-direction: column; gap: 20px; }
+            .det-sx .detail-cover, .det-sx .detail-cover-video { max-height: 340px; border-radius: 0; }
+            .det-sx .detail-content { padding: 20px 22px; }
+            .det-sx .det-azioni { padding-top: 0; }
+            .det-sx .detail-title { font-size: 26px; }
+            .det-sx .btn-spesa:first-child { margin-top: 0; }
+            .det-box { background: var(--white); border-radius: 24px; padding: 8px 26px 24px !important; box-shadow: 0 4px 18px rgba(0,0,0,.07); }
+            .det-box .section-label { font-size: 12px; margin-top: 18px; }
+            #detIngList { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 28px; }
+            #detIngList .ingredient-row:last-child { border-bottom: 1px solid var(--grey-light); }
+            .det-box .step-text, .det-box .procedura-plain { font-size: 15px; }
+            .det-box .step-block { margin-bottom: 18px; }
+            #modaleRicetta { align-items: center; }
+            #modaleRicetta .modal-box { max-width: 680px; border-radius: 28px; max-height: 90vh; }
+        }
         .btn-detail-action {
             flex: 1; padding: 14px; border-radius: 16px; border: none;
             font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit;
@@ -965,7 +992,7 @@ function ingRigaHtml(i, j, fattore) {
 function aggiornaIngList(ings, fattore) {
     const porzioniDisplay = scalaQta(String(porzioniBase), fattore) || String(Math.round(porzioniCorrente * 10) / 10);
     document.getElementById('porzioniNum').textContent = porzioniDisplay;
-    document.getElementById('ingList').innerHTML = ings.map((i, j) => ingRigaHtml(i, j, fattore)).join('');
+    document.getElementById('detIngList').innerHTML = ings.map((i, j) => ingRigaHtml(i, j, fattore)).join('');
 }
 
 function renderIngHtml(ings, fattore) {
@@ -981,7 +1008,7 @@ function renderIngHtml(ings, fattore) {
             </div>
         </div>`;
     const rows = ings.map((i, j) => ingRigaHtml(i, j, fattore)).join('');
-    return `<div class="section-label">Ingredienti</div>${scalerHtml}<div id="ingList">${rows}</div>`;
+    return `<div class="section-label det-lab">Ingredienti<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">✏️ Modifica ingredienti</button></div>${scalerHtml}<div id="detIngList">${rows}</div>`;
 }
 
 function cambiaPortions(delta) {
@@ -1077,20 +1104,31 @@ function apriDettaglio(id) {
 
     document.getElementById('detailHeaderTitle').textContent = r.titolo;
     document.getElementById('detailBody').innerHTML = `
-        ${mediaHtml}
-        <div class="detail-content">
+        <div class="det-lay">
+        <div class="det-sx">
+        <div class="det-o1">${mediaHtml}</div>
+        <div class="detail-content det-o1">
             <div class="detail-cat-row" onclick="apriCambiaCategoria(${id})">
                 <div class="recipe-cat-dot" style="background:${col};width:8px;height:8px"></div>
                 <span style="font-size:11px;font-weight:800;color:${col};text-transform:uppercase;letter-spacing:0.5px">${r.categoria||'Altro'}</span>
                 <span class="detail-cat-edit-icon">✏️</span>
             </div>
             <div class="detail-title">${esc(r.titolo)}</div>
-            ${metaHtml}${fonteHtml}${ingHtml}${procHtml}${noteHtml}${spesaHtml}
+            ${metaHtml}${fonteHtml}
+        </div>
+        <div class="detail-content det-o4 det-azioni">
+            ${spesaHtml}
             <button class="btn-spesa" style="background:var(--accent);margin-top:10px" onclick="rmDaRicetta(${id})">Aggiungi a un menu</button>
             <div class="detail-actions">
                 <button class="btn-detail-action btn-detail-edit" onclick="apriModifica(${id})">✏️ Modifica</button>
                 <button class="btn-detail-action btn-detail-del" onclick="eliminaDaDettaglio(${id})">🗑 Elimina</button>
             </div>
+        </div>
+        </div>
+        <div class="det-dx">
+            ${ingHtml ? `<div class="detail-content det-o2 det-box">${ingHtml}</div>` : `<div class="detail-content det-o2 det-box"><div class="section-label det-lab">Ingredienti<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">✏️ Aggiungi ingredienti</button></div><div style="color:#aaa;font-weight:700;font-size:14px">Nessun ingrediente</div></div>`}
+            ${procHtml || noteHtml ? `<div class="detail-content det-o3 det-box">${procHtml}${noteHtml}</div>` : ''}
+        </div>
         </div>`;
     sessionStorage.setItem('ric_id', id);
     document.getElementById('detailOverlay').classList.add('open');
@@ -1226,11 +1264,12 @@ function apriModale() {
     document.getElementById('modaleRicetta').classList.add('open');
 }
 
-function apriModifica(id) {
+function apriModifica(id, versoIngredienti) {
     const r = ricette.find(x => x.id === id);
     if (!r) return;
     editId = id;
     chiudiDettaglio();
+    document.getElementById('detailBody').innerHTML = '';
     resetModal();
     document.getElementById('modalTitle').textContent = 'Modifica ricetta';
     document.getElementById('fTitolo').value = r.titolo || '';
@@ -1247,7 +1286,9 @@ function apriModifica(id) {
         currentMediaPath = r.media_path;
         mostraMediaEsistente(r.media_url, r.media_tipo);
     }
+    if (!r.ingredienti?.length) aggiungiRigaIng();
     document.getElementById('modaleRicetta').classList.add('open');
+    if (versoIngredienti) setTimeout(() => document.getElementById('ingList').scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
 }
 
 // ── Media ─────────────────────────────────────────────────────────────
