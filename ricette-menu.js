@@ -8,6 +8,7 @@ const css = `
 body.rm-modo .search-bar,body.rm-modo #chipsRow,body.rm-modo #recipeGrid{display:none}
 #rmLista{display:none;padding:14px 16px 100px}
 body.rm-modo #rmLista{display:block}
+body.rm-modo .rm-solo-ric{display:none}
 .rm-card{background:var(--white);border-radius:22px;margin-bottom:14px;box-shadow:0 3px 14px rgba(0,0,0,.08);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
 .rm-card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.13)}
 .rm-card-top{display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(135deg,#ff7a45,#ff3d5a);color:#fff}
@@ -253,10 +254,7 @@ async function carica() {
 // ── Commutatore Ricette / Menu ──
 function montaUi() {
     const hdr = document.querySelector('.page-header .header-row');
-    const seg = document.createElement('div');
-    seg.className = 'rm-seg'; seg.id = 'rmSeg';
-    seg.innerHTML = `<button class="on" onclick="rmModo(false)">Ricette</button><button onclick="rmModo(true)">Menu</button>`;
-    hdr.insertAdjacentElement('afterend', seg);
+    // Ricette e Menu sono due sezioni separate (in home ognuna ha la sua voce): ricette.html e ricette.html?sezione=menu
     const lista = document.createElement('div'); lista.id = 'rmLista';
     document.getElementById('recipeGrid').insertAdjacentElement('afterend', lista);
     const ed = document.createElement('div'); ed.id = 'rmEd';
@@ -273,12 +271,19 @@ function montaUi() {
     // il "+" in alto crea un menu quando si è nella vista Menu
     const piu = [...hdr.querySelectorAll('.btn-add-hdr')].pop();
     if (piu) { const o = piu.getAttribute('onclick'); piu.setAttribute('onclick', `document.body.classList.contains('rm-modo') ? rmNuovo() : (${o})`); }
-    if (sessionStorage.getItem('rm_modo') === '1') rmModo(true);
+    // nella sezione Menu nascondo l'importazione dai social, che riguarda le ricette
+    const imp = hdr.querySelector('.btn-add-hdr[onclick*="apriImportSocial"]'); if (imp) imp.classList.add('rm-solo-ric');
+    rmModo(SEZ_MENU);
 }
+const SEZ_MENU = new URLSearchParams(location.search).get('sezione') === 'menu';
 window.rmModo = function (on) {
     document.body.classList.toggle('rm-modo', on);
-    document.querySelectorAll('#rmSeg button').forEach((b, i) => b.classList.toggle('on', i === (on ? 1 : 0)));
-    sessionStorage.setItem('rm_modo', on ? '1' : '0');
+    const t = document.querySelector('.page-header .header-title');
+    if (t) t.innerHTML = on ? `<span style="display:inline-flex;align-items:center;gap:8px">${I('menu')}MENU</span>` : 'RICETTE';
+    document.title = 'Listando - ' + (on ? 'Menu' : 'Ricette');
+    const u = new URL(location.href);
+    if (on) u.searchParams.set('sezione', 'menu'); else u.searchParams.delete('sezione');
+    history.replaceState(history.state, '', u.pathname + u.search);
     if (on && !caricato) carica();
 };
 
@@ -764,8 +769,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 const menuDaLink = parseInt(new URLSearchParams(location.search).get('menu'));
 if (menuDaLink) {
     history.replaceState(null, '', location.pathname);
-    sessionStorage.setItem('rm_modo', '1');
     carica().then(() => { rmModo(true); if (menu.some(m => m.id === menuDaLink)) rmApri(menuDaLink); else toast('Questo menu non è condiviso con te'); });
-} else if (sessionStorage.getItem('rm_modo') === '1') carica();
+}
 window.addEventListener('beforeunload', e => { if (dirty && M) { e.preventDefault(); e.returnValue = ''; } });
 })();
