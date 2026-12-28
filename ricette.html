@@ -217,7 +217,7 @@
             .det-box .step-text, .det-box .procedura-plain { font-size: 15px; }
             .det-box .step-block { margin-bottom: 18px; }
             #modaleRicetta { align-items: center; }
-            #modaleRicetta .modal-box { max-width: 680px; border-radius: 28px; max-height: 90vh; }
+            #modaleRicetta .modal-box { max-width: min(960px, 88vw); border-radius: 28px; max-height: 90vh; }
         }
         .btn-detail-action {
             flex: 1; padding: 14px; border-radius: 16px; border: none;
@@ -258,6 +258,29 @@
         /* Ingredients builder */
         .ing-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
         .ing-row-edit { display: flex; gap: 6px; align-items: center; }
+        .ing-row-edit { flex-wrap: wrap; }
+        .ing-select-unit { font-size: 14px !important; font-weight: 700; padding-left: 8px !important; }
+        /* telefono: il nome dell'ingrediente su una riga, sotto quantità, unità e pulsanti */
+        @media (max-width: 600px) {
+            .ing-row-edit { border-bottom: 1px solid var(--grey-light); padding-bottom: 8px; }
+            .ing-row-edit .ing-input-nome { flex-basis: 100%; }
+            .ing-row-edit .ing-input-qty { flex: 0 0 70px; }
+            .ing-row-edit .ing-select-unit { flex: 1; width: auto; }
+        }
+        .btn-alt-ing { height: 32px; width: 44px; justify-content: center; padding: 0; border-radius: 16px; border: none; background: #f0f0f5; color: #888; font-size: 15px; font-weight: 900; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; font-family: inherit; }
+        .btn-alt-ing b { font-size: 11px; }
+        .btn-alt-ing.on { background: #e7f8f2; color: #0e9a73; }
+        .ing-alt { flex-basis: 100%; background: #f4fbf8; border: 1.5px solid #cdeee2; border-radius: 14px; padding: 10px 12px; margin: 2px 0 6px; }
+        .ing-alt-t { font-size: 10.5px; font-weight: 900; color: #0e9a73; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+        .ing-alt-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .ing-alt-tag { background: #fff; border: 1.5px solid #9fdcc6; color: #0b7d5d; font-size: 13px; font-weight: 800; padding: 4px 6px 4px 10px; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; }
+        .ing-alt-tag button { border: none; background: none; color: #0b7d5d; font-size: 15px; cursor: pointer; padding: 0 2px; line-height: 1; }
+        .ing-alt-in { flex: 1; min-width: 160px; border: none; background: transparent; font: inherit; font-size: 13px; padding: 5px 2px; outline: none; }
+        .ing-alt-sugg { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 8px; }
+        .ing-alt-sugg span { font-size: 11px; font-weight: 800; color: #888; }
+        .ing-alt-sugg button { border: 1.5px dashed #9fdcc6; background: #fff; color: #0b7d5d; font: inherit; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 9px; cursor: pointer; }
+        .ing-alt-sugg button:hover { background: #e7f8f2; }
+        .ing-alt-v { font-size: 12px; font-weight: 700; color: #0e9a73; margin-top: 2px; }
         .ing-ord { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
         .ing-ord button, .ing-ord-sel { border: 1.5px solid var(--grey); background: var(--white); color: #555; font: inherit; font-size: 12px; font-weight: 800; padding: 6px 11px; border-radius: 10px; cursor: pointer; }
         .ing-ord button:hover { border-color: var(--accent); color: var(--accent); }
@@ -273,7 +296,7 @@
         }
         .ing-input-qty:focus { border-color: var(--accent); }
         .ing-select-unit {
-            width: 76px; padding: 10px 4px; border-radius: 12px;
+            width: 118px; padding: 10px 4px; border-radius: 12px;
             border: 2px solid var(--grey); font-size: 12px; font-family: inherit; outline: none;
         }
         .ing-select-unit:focus { border-color: var(--accent); }
@@ -651,7 +674,7 @@ function applicaRicettaAI(ric) {
         categoria: ric.categoria,
         porzioni: ric.porzioni,
         tempo: ric.tempo_min,
-        ingredienti: (ric.ingredienti || []).map(i => ({ nome: i.nome || '', quantita: i.quantita != null ? String(i.quantita) : '', unita: UNITA.includes(i.unita) ? i.unita : '' })),
+        ingredienti: (ric.ingredienti || []).map(i => ({ nome: i.nome || '', quantita: i.quantita != null ? String(i.quantita) : '', unita: UNITA.includes(i.unita) ? i.unita : '', ...(Array.isArray(i.alternative) && i.alternative.length ? { alternative: i.alternative } : {}) })),
         procedura: Array.isArray(ric.procedura) ? ric.procedura.join('\n') : (ric.procedura || ''),
     });
     if (ric.note) document.getElementById('fNote').value = ric.note;
@@ -1029,7 +1052,7 @@ function ingRigaHtml(i, j, fattore) {
     const qtaHtml = [qtaScalata, i.unita].filter(Boolean).join(' ');
     return `<div class="ingredient-row">
         <div class="ing-qty${hasQta ? ' ing-qty-editable' : ''}" ${hasQta ? `onclick="editIngQty(${j},this)"` : ''}>${qtaHtml}</div>
-        <div class="ing-nome">${esc(cap(i.nome))}</div>
+        <div class="ing-nome">${esc(cap(i.nome))}${Array.isArray(i.alternative) && i.alternative.length ? `<div class="ing-alt-v">⇄ oppure ${i.alternative.map(a => esc(a)).join(', ')}</div>` : ''}</div>
     </div>`;
 }
 
@@ -1396,25 +1419,134 @@ async function uploadMedia(file) {
     return { url: publicUrl, path, tipo: file.type.startsWith('video/') ? 'video' : 'foto' };
 }
 
+// ── Ingredienti alternativi ───────────────────────────────────────────
+// cosa si può usare al posto di cosa (si confronta l'inizio delle parole del nome)
+const SOSTITUTI = [
+    [['mandorl'], ['Noci', 'Nocciole', 'Anacardi', 'Pistacchi', 'Pinoli', 'Semi di girasole']],
+    [['noci', 'gherigli'], ['Nocciole', 'Mandorle', 'Pecan', 'Anacardi', 'Pinoli']],
+    [['noccio'], ['Mandorle', 'Noci', 'Anacardi', 'Pistacchi']],
+    [['pistacch'], ['Mandorle', 'Nocciole', 'Anacardi', 'Pinoli']],
+    [['pinol'], ['Anacardi', 'Mandorle', 'Semi di girasole', 'Noci']],
+    [['anacard'], ['Mandorle', 'Macadamia', 'Pinoli', 'Noci']],
+    [['coste', 'bietol', 'erbett'], ['Spinaci', 'Cavolo nero', 'Cicoria', 'Scarola', 'Cime di rapa']],
+    [['spinac'], ['Coste', 'Bietole', 'Rucola', 'Cavolo nero', 'Cicoria']],
+    [['cavolo nero'], ['Verza', 'Spinaci', 'Coste', 'Cime di rapa']],
+    [['rucol'], ['Spinacino', 'Crescione', 'Valeriana', 'Lattuga']],
+    [['zucchin'], ['Melanzane', 'Zucca', 'Peperoni', 'Asparagi']],
+    [['melanzan'], ['Zucchine', 'Funghi', 'Peperoni']],
+    [['zucca'], ['Patate dolci', 'Carote', 'Butternut', 'Patate']],
+    [['patat'], ['Patate dolci', 'Zucca', 'Topinambur', 'Sedano rapa']],
+    [['porr'], ['Cipolla', 'Scalogno', 'Cipollotto']],
+    [['cipoll'], ['Scalogno', 'Porro', 'Cipollotto']],
+    [['scalogn'], ['Cipolla', 'Porro', 'Cipollotto']],
+    [['aglio'], ['Scalogno', 'Erba cipollina', 'Aglio in polvere']],
+    [['funghi', 'champignon', 'porcin'], ['Funghi champignon', 'Porcini secchi', 'Pioppini', 'Shiitake']],
+    [['burro'], ['Olio extravergine', 'Margarina', 'Burro di cocco', 'Olio di semi']],
+    [['panna'], ['Latte di cocco', 'Panna vegetale', 'Yogurt greco', 'Mascarpone']],
+    [['latte di cocco'], ['Panna', 'Panna vegetale', 'Latte di mandorla', 'Yogurt']],
+    [['latte'], ['Latte di avena', 'Latte di soia', 'Latte di mandorla', 'Latte senza lattosio']],
+    [['yogurt'], ['Yogurt greco', 'Yogurt di soia', 'Panna acida', 'Kefir']],
+    [['mascarpon'], ['Ricotta', 'Formaggio spalmabile', 'Yogurt greco']],
+    [['ricott'], ['Mascarpone', 'Formaggio spalmabile', 'Tofu frullato', 'Stracchino']],
+    [['parmigian', 'grana'], ['Pecorino', 'Grana padano', 'Lievito alimentare', 'Parmigiano']],
+    [['pecorin'], ['Parmigiano', 'Grana padano']],
+    [['mozzarell'], ['Provola', 'Scamorza', 'Fiordilatte', 'Burrata']],
+    [['gorgonzol'], ['Taleggio', 'Roquefort', 'Fontina', 'Brie']],
+    [['taleggi'], ['Fontina', 'Gorgonzola dolce', 'Brie', 'Scamorza']],
+    [['feta'], ['Ricotta salata', 'Primo sale', 'Tofu marinato']],
+    [['uova', 'uovo'], ['Farina di ceci e acqua', 'Semi di lino e acqua', 'Aquafaba']],
+    [['farina 00', 'farina di grano', 'farina'], ['Farina di riso', 'Farina senza glutine', 'Farina di farro', 'Farina integrale']],
+    [['pangrattat', 'pan grattat'], ['Pangrattato senza glutine', 'Farina di mais', 'Granella di frutta secca']],
+    [['pasta', 'spaghett', 'penne', 'fusill'], ['Pasta senza glutine', 'Pasta integrale', 'Pasta di legumi']],
+    [['udon'], ['Soba', 'Noodles di riso', 'Spaghetti', 'Ramen']],
+    [['tofu'], ['Tempeh', 'Seitan', 'Pollo', 'Ceci']],
+    [['pollo'], ['Tacchino', 'Tofu', 'Seitan']],
+    [['pancett', 'guancial'], ['Speck', 'Prosciutto cotto', 'Tofu affumicato']],
+    [['salsa di soia'], ['Tamari', 'Salsa di soia senza glutine', 'Miso diluito']],
+    [['miso'], ['Salsa di soia', 'Tahina', 'Dado vegetale']],
+    [['lime'], ['Limone', 'Aceto di riso']],
+    [['limon'], ['Lime', 'Aceto di mele', 'Arancia']],
+    [['zenzer'], ['Zenzero in polvere', 'Galanga', 'Curcuma']],
+    [['zucchero'], ['Zucchero di canna', 'Miele', 'Sciroppo d\'acero', 'Eritritolo']],
+    [['miele'], ['Sciroppo d\'acero', 'Sciroppo d\'agave', 'Zucchero di canna']],
+    [['vino bianco'], ['Brodo vegetale', 'Aceto di mele diluito', 'Vino rosso']],
+    [['vino rosso'], ['Brodo di carne', 'Aceto balsamico diluito', 'Vino bianco']],
+    [['basilic'], ['Prezzemolo', 'Menta', 'Rucola']],
+    [['prezzemol'], ['Coriandolo', 'Basilico', 'Erba cipollina']],
+    [['rosmarin'], ['Timo', 'Salvia', 'Origano']],
+    [['ceci'], ['Fagioli cannellini', 'Lenticchie', 'Fave']],
+    [['lenticch'], ['Ceci', 'Piselli', 'Fagioli']],
+    [['olio evo', 'olio extravergine', 'olio d'], ['Olio di semi', 'Burro', 'Olio di avocado']],
+];
+const normIng = t => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+function suggerisciAlt(nome) {
+    const n = normIng(nome); if (n.trim().length < 2) return [];
+    const out = [];
+    for (const [chiavi, alt] of SOSTITUTI) {
+        if (chiavi.some(k => n.includes(' ' + normIng(k).trim()))) alt.forEach(a => { if (!out.includes(a) && !n.includes(normIng(a))) out.push(a); });
+        if (out.length >= 6) break;
+    }
+    return out.slice(0, 6);
+}
+function altDi(row) { try { return JSON.parse(row.dataset.alt || '[]'); } catch { return []; } }
+function renderAlt(row) {
+    const alt = altDi(row), box = row.querySelector('.ing-alt');
+    const btn = row.querySelector('.btn-alt-ing');
+    btn.classList.toggle('on', alt.length > 0);
+    btn.querySelector('b').textContent = alt.length || '';
+    if (!box || box.hidden) return;
+    const sugg = suggerisciAlt(row.querySelector('.ing-input-nome').value).filter(a => !alt.some(x => x.toLowerCase() === a.toLowerCase()));
+    box.innerHTML = `<div class="ing-alt-t">Al posto di questo puoi usare</div>
+        <div class="ing-alt-tags">${alt.map((a, k) => `<span class="ing-alt-tag">${esc(a)}<button type="button" onclick="altTogli(this,${k})">×</button></span>`).join('')}
+        <input class="ing-alt-in" type="text" placeholder="${alt.length ? 'altra alternativa…' : 'scrivi un ingrediente alternativo…'}" onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();altAggiungi(this,this.value)}" onblur="if(this.value.trim())altAggiungi(this,this.value)"></div>
+        ${sugg.length ? `<div class="ing-alt-sugg"><span>Suggeriti:</span>${sugg.map(a => `<button type="button" onclick="altAggiungi(this,'${a.replace(/'/g, "\\'")}')">+ ${esc(a)}</button>`).join('')}</div>` : ''}`;
+}
+function altApri(btn) {
+    const row = btn.closest('.ing-row-edit'), box = row.querySelector('.ing-alt');
+    box.hidden = !box.hidden; renderAlt(row);
+    if (!box.hidden) box.querySelector('.ing-alt-in')?.focus();
+}
+function altAggiungi(el, v) {
+    const row = el.closest('.ing-row-edit');
+    const nuovi = String(v).split(',').map(x => cap(x.trim())).filter(Boolean);
+    const alt = altDi(row);
+    nuovi.forEach(n => { if (!alt.some(x => x.toLowerCase() === n.toLowerCase())) alt.push(n); });
+    row.dataset.alt = JSON.stringify(alt); renderAlt(row);
+    row.querySelector('.ing-alt-in')?.focus();
+}
+function altTogli(el, k) {
+    const row = el.closest('.ing-row-edit'); const alt = altDi(row); alt.splice(k, 1);
+    row.dataset.alt = JSON.stringify(alt); renderAlt(row);
+}
+
 // ── Ingredients builder ───────────────────────────────────────────────
 function aggiungiRigaIng(ing = {}) {
     const div = document.createElement('div');
     div.className = 'ing-row-edit';
+    div.dataset.alt = JSON.stringify(Array.isArray(ing.alternative) ? ing.alternative : []);
     const opts = UNITA.map(u => `<option value="${u}"${u===(ing.unita||'')?'  selected':''}>${u||'—'}</option>`).join('');
     div.innerHTML = `
-        <input class="ing-input-nome" type="text" placeholder="Ingrediente" value="${esc(ing.nome||'')}">
+        <input class="ing-input-nome" type="text" placeholder="Ingrediente" value="${esc(ing.nome||'')}" oninput="renderAlt(this.parentElement)">
         <input class="ing-input-qty" type="text" placeholder="Qty" value="${esc(ing.quantita||'')}">
         <select class="ing-select-unit">${opts}</select>
-        <button class="btn-del-ing" type="button" onclick="this.parentElement.remove()">✕</button>`;
+        <button class="btn-alt-ing" type="button" onclick="altApri(this)" title="Ingredienti alternativi">⇄<b></b></button>
+        <button class="btn-del-ing" type="button" onclick="this.parentElement.remove()">✕</button>
+        <div class="ing-alt" hidden></div>`;
     document.getElementById('ingList').appendChild(div);
+    renderAlt(div);
 }
 
 function leggiIngredienti() {
-    return Array.from(document.querySelectorAll('.ing-row-edit')).map(row => ({
-        nome: cap(row.querySelector('.ing-input-nome').value.trim()),
-        quantita: row.querySelector('.ing-input-qty').value.trim(),
-        unita: row.querySelector('.ing-select-unit').value,
-    })).filter(i => i.nome);
+    return Array.from(document.querySelectorAll('.ing-row-edit')).map(row => {
+        const alt = altDi(row);
+        const i = {
+            nome: cap(row.querySelector('.ing-input-nome').value.trim()),
+            quantita: row.querySelector('.ing-input-qty').value.trim(),
+            unita: row.querySelector('.ing-select-unit').value,
+        };
+        if (alt.length) i.alternative = alt;
+        return i;
+    }).filter(i => i.nome);
 }
 
 // ── CRUD ──────────────────────────────────────────────────────────────
