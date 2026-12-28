@@ -380,8 +380,7 @@ function piattoHtml(x, i, j) {
     const sub = [r ? 'dalle tue ricette' + (r.porzioni ? ' · per ' + r.porzioni : '') : 'piatto scritto a mano'];
     const gu = gusti(x);
     const w = [...c.map(k => `<span class="rm-w">${I('avviso')} contiene ${k.reg.cosa}: ${k.chi.map(o => esc(nomeOsp(o))).join(', ')}</span>`),
-        ...gu.nonPiace.map(z => `<span class="rm-w">${I('no')} non piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</span>`),
-        ...gu.piace.map(z => `<span class="rm-si">${I('cuore')} piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</span>`)].join('<br>');
+        ...gu.nonPiace.map(z => `<span class="rm-w">${I('no')} non piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</span>`)].join('<br>');
     return `<div class="rm-piatto">${img}
         <div class="rm-piatto-t">${r && ricette.some(z => z.id === r.id) ? `<span class="rm-link" onclick="apriDettaglio(${r.id})">${esc(r.titolo)}</span>` : esc(nomePiatto(x))}
             <small>${sub.join('')}</small>${w ? `<small>${w}</small>` : ''}</div>
@@ -536,7 +535,7 @@ window.rmPickRender = function () {
         const img = r.media_url && r.media_tipo !== 'video' ? `<img src="${esc(r.media_url)}" loading="lazy" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">` : `<div class="rm-ph" style="width:40px;height:40px">${I('piatto')}</div>`;
         return `<div class="rm-pick" onclick="rmPickScegli(${r.id})">${img}<div class="rm-pick-t">${esc(r.titolo)}
             <small>${esc(r.categoria || 'Altro')}${r.porzioni ? ' · per ' + r.porzioni : ''}${gia.has(r.id) ? ' · già nel menu' : ''}</small>
-            ${(g => [...g.nonPiace.map(z => `<small style="color:#c25e00">${I('no')} non piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</small>`), ...g.piace.map(z => `<small style="color:#1a8f4e">${I('cuore')} piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</small>`)].join(''))(gusti(prova))}
+            ${gusti(prova).nonPiace.map(z => `<small style="color:#c25e00">${I('no')} non piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</small>`).join('')}
             ${c.length ? `<small style="color:#c25e00">${I('avviso')} contiene ${c.map(k => k.reg.cosa).join(', ')} (${[...new Set(c.flatMap(k => k.chi.map(o => nomeOsp(o))))].map(esc).join(', ')})</small>` : ''}</div></div>`;
     };
     const libero = q ? `<div class="rm-pick" onclick="rmPickLibero()"><div class="rm-ph" style="width:40px;height:40px">${I('matita')}</div><div class="rm-pick-t">Aggiungi «${esc(document.getElementById('rmPickQ').value.trim())}»<small>piatto scritto a mano, senza ricetta</small></div></div>` : '';
