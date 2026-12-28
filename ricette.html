@@ -84,7 +84,7 @@
         }
         .recipe-title { font-size: 13px; font-weight: 900; line-height: 1.3; }
         .recipe-meta-row { display: flex; gap: 6px; flex-wrap: wrap; }
-        .recipe-meta-item {
+        .recipe-meta-item { display: inline-flex; align-items: center; gap: 3px;
             font-size: 10px; color: #888; font-weight: 700;
             background: var(--grey-light); padding: 2px 7px; border-radius: 6px;
         }
@@ -94,7 +94,7 @@
             .recipe-card { aspect-ratio: 1 / 1; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
             .recipe-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
             .recipe-thumb, .recipe-thumb-placeholder { flex: 1 1 auto; min-height: 0; height: auto; }
-            .recipe-thumb-placeholder { font-size: 54px; }
+            .recipe-thumb-placeholder svg { width: 64px; height: 64px; stroke-width: 1.6; }
             .recipe-body { flex: 0 0 auto; padding: 10px 14px 14px; }
             .recipe-title { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
             #rmLista { display: none; }
@@ -127,7 +127,7 @@
         .cat-chip.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
         .detail-title { font-size: 22px; font-weight: 900; line-height: 1.2; margin-bottom: 12px; }
         .detail-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-        .detail-meta-item {
+        .detail-meta-item { display: inline-flex; align-items: center; gap: 5px;
             background: var(--white); border-radius: 12px; padding: 7px 12px;
             font-size: 12px; font-weight: 800; color: #555;
             box-shadow: 0 1px 4px rgba(0,0,0,0.06);
@@ -566,7 +566,33 @@ if (!userEmail) location.href = 'login.html';
 
 const CATEGORIE = ['Tutte','Antipasti','Primi','Secondi','Contorni','Dolci','Bevande','Altro'];
 const CAT_COLOR = { Antipasti:'#ff9500', Primi:'#feb310', Secondi:'#ff3b30', Contorni:'#0fba8d', Dolci:'#ff2d55', Bevande:'#3384d4', Altro:'#999' };
-const CAT_EMOJI = { Antipasti:'🥗', Primi:'🍝', Secondi:'🥩', Contorni:'🥦', Dolci:'🍰', Bevande:'🥤', Altro:'🍽️' };
+// icone a linea in stile Listando (niente emoji), colorate con il colore della categoria
+const CAT_SVG = {
+    Antipasti: '<ellipse cx="12" cy="16.5" rx="9" ry="3"/><circle cx="8" cy="11.5" r="2"/><circle cx="12.6" cy="9.5" r="2"/><circle cx="16.4" cy="12.4" r="1.6"/>',
+    Primi: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5"/>',
+    Secondi: '<path d="M2.5 18.5h19"/><path d="M4.5 18.5a7.5 7.5 0 0 1 15 0"/><path d="M12 11v-1.5"/><circle cx="12" cy="8.3" r="1.2"/>',
+    Contorni: '<path d="M5 19.5C5 11 10 5 20 4.5c0 10-5.5 15-15 15z"/><path d="M5 19.5 13.5 11"/>',
+    Dolci: '<path d="M4 20h16v-8H4z"/><path d="M4 12c0-3 3.5-5 8-5s8 2 8 5"/><path d="M4 16h16"/><path d="M12 7V4"/>',
+    Bevande: '<path d="M6 8h12l-1.6 12H7.6z"/><path d="M13.5 8l2-5h3"/><path d="M6.5 12h11"/>',
+    Altro: '<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3"/><path d="M17 21V3c-2.2 1-3.4 4-3.4 8H17"/>',
+};
+function catIcon(cat, size = 14) {
+    return `<svg class="cat-ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAT_SVG[cat] || CAT_SVG.Altro}</svg>`;
+}
+const META_SVG = {
+    tempo: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    persone: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.3c1.8.8 3 2.7 3 5.7"/>',
+    ingr: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+};
+Object.assign(META_SVG, {
+    matita: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+    carrello: '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2.5 3.5h3l2.4 11.5h10.4l2.2-8H6.6"/>',
+    cestino: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    idea: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+    puntina: '<path d="M12 21v-6"/><path d="M8 3h8l-1 6 3 3v3H6v-3l3-3z"/>',
+});
+const ico = (k, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex-shrink:0">${META_SVG[k]}</svg>`;
+const metaIc = k => `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${META_SVG[k]}</svg>`;
 const UNITA = ['','g','kg','ml','l','n.','q.b.','cucchiai','cucchiaini','tazze','fette','spicchi','rametti','foglie'];
 
 let ricette = [], catAttiva = 'Tutte', editId = null;
@@ -975,21 +1001,20 @@ function render() {
     if (!list.length) { grid.innerHTML = `<div class="empty-msg">Nessuna ricetta${q?' trovata':''} 🍳</div>`; return; }
     grid.innerHTML = list.map(r => {
         const col = CAT_COLOR[r.categoria] || '#999';
-        const emoji = CAT_EMOJI[r.categoria] || '🍽️';
         const nIng = Array.isArray(r.ingredienti) ? r.ingredienti.length : 0;
-        const meta = [r.tempo_prep?`⏱ ${r.tempo_prep}m`:'', r.porzioni?`👥 ${r.porzioni}`:'', nIng?`🧂 ${nIng}`:''].filter(Boolean).join(' · ');
+        const metaV = [r.tempo_prep ? metaIc('tempo') + ` ${r.tempo_prep}m` : '', r.porzioni ? metaIc('persone') + ` ${r.porzioni}` : '', nIng ? metaIc('ingr') + ` ${nIng}` : ''].filter(Boolean);
         const thumb = r.media_url
             ? (r.media_tipo==='video'
                 ? `<video class="recipe-thumb" src="${r.media_url}" muted playsinline preload="metadata"></video>`
                 : `<img class="recipe-thumb" src="${r.media_url}" loading="lazy">`)
-            : `<div class="recipe-thumb-placeholder">${emoji}</div>`;
+            : `<div class="recipe-thumb-placeholder" style="color:${col};background:linear-gradient(135deg,${col}14,${col}2e)">${catIcon(r.categoria, 44)}</div>`;
         const piat = r.fonte && /^https?:/.test(r.fonte) ? piattaformaDaUrl(r.fonte) : null;
         return `<div class="recipe-card" onclick="apriDettaglio(${r.id})">
             ${thumb}${piat && piat !== 'web' ? srcBadge(piat) : ''}
             <div class="recipe-body">
-                <div class="recipe-cat-badge" style="background:${col}22;color:${col}">${emoji} ${r.categoria||'Altro'}</div>
+                <div class="recipe-cat-badge" style="background:${col}22;color:${col}">${catIcon(r.categoria, 12)} ${r.categoria||'Altro'}</div>
                 <div class="recipe-title">${esc(r.titolo)}</div>
-                ${meta ? `<div class="recipe-meta-row">${meta.split(' · ').map(m=>`<span class="recipe-meta-item">${m}</span>`).join('')}</div>` : ''}
+                ${metaV.length ? `<div class="recipe-meta-row">${metaV.map(m=>`<span class="recipe-meta-item">${m}</span>`).join('')}</div>` : ''}
             </div>
         </div>`;
     }).join('');
@@ -1079,7 +1104,7 @@ function renderIngHtml(ings, fattore) {
     const porzioniDisplay = scalaQta(String(porzioniBase), fattore) || String(porzioniCorrente);
     const scalerHtml = `
         <div class="porzioni-scaler">
-            <span class="porzioni-scaler-label">👥 Porzioni</span>
+            <span class="porzioni-scaler-label" style="display:inline-flex;align-items:center;gap:6px">${ico('persone')} Porzioni</span>
             <div class="porzioni-ctrl">
                 <button class="porzioni-btn" onclick="cambiaPortions(-1)">−</button>
                 <span class="porzioni-num" id="porzioniNum">${porzioniDisplay}</span>
@@ -1089,7 +1114,7 @@ function renderIngHtml(ings, fattore) {
     const rows = righeOrdinate(ings).map(({ i, j }) => ingRigaHtml(i, j, fattore)).join('');
     const o = localStorage.getItem('ric_ord_ing') || '';
     const sel = `<select class="ing-ord-sel" onchange="cambiaOrdIng(this.value)" title="Ordina gli ingredienti">${[['', 'Ordine ricetta'], ['az', 'A → Z'], ['qta', 'Più presenti prima']].map(([v, t]) => `<option value="${v}"${v === o ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
-    return `<div class="section-label det-lab">Ingredienti<span style="display:flex;gap:6px;align-items:center">${sel}<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">✏️ Modifica ingredienti</button></span></div>${scalerHtml}<div id="detIngList">${rows}</div>`;
+    return `<div class="section-label det-lab">Ingredienti<span style="display:flex;gap:6px;align-items:center">${sel}<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">${ico('matita', 12)} Modifica ingredienti</button></span></div>${scalerHtml}<div id="detIngList">${rows}</div>`;
 }
 
 function cambiaPortions(delta) {
@@ -1151,7 +1176,7 @@ function apriDettaglio(id) {
     }
 
     let metaHtml = '';
-    const metaParts = [r.tempo_prep ? `⏱ ${r.tempo_prep} min` : ''].filter(Boolean);
+    const metaParts = [r.tempo_prep ? `${ico('tempo', 14)} ${r.tempo_prep} min` : ''].filter(Boolean);
     if (metaParts.length) metaHtml = `<div class="detail-meta">${metaParts.map(p=>`<div class="detail-meta-item">${p}</div>`).join('')}</div>`;
 
     let fonteHtml = '';
@@ -1163,7 +1188,7 @@ function apriDettaglio(id) {
             const azione = ['instagram','tiktok','youtube','facebook'].includes(p) ? 'Guarda il video originale' : 'Apri la ricetta originale';
             fonteHtml = `<a class="fonte-social" href="${esc(r.fonte)}" target="_blank" rel="noopener">${srcBadge(p)}<span class="fonte-social-txt">${azione}<small>${esc(p === 'web' ? host : SOCIAL[p].nome)}</small></span><span style="color:#bbb;font-weight:900">↗</span></a>`;
         } else {
-            fonteHtml = `<div class="fonte-box">📌 ${esc(r.fonte)}</div>`;
+            fonteHtml = `<div class="fonte-box">${ico('puntina')} ${esc(r.fonte)}</div>`;
         }
     }
 
@@ -1180,8 +1205,8 @@ function apriDettaglio(id) {
         }
     }
 
-    const noteHtml = r.note ? `<div class="note-box">💡 ${esc(r.note)}</div>` : '';
-    const spesaHtml = ings.length ? `<button class="btn-spesa" onclick="aggiungiAllaSpesa(${id})">🛒 Aggiungi ingredienti alla spesa</button>` : '';
+    const noteHtml = r.note ? `<div class="note-box" style="display:flex;gap:8px">${ico('idea')}<span>${esc(r.note)}</span></div>` : '';
+    const spesaHtml = ings.length ? `<button class="btn-spesa" onclick="aggiungiAllaSpesa(${id})">${ico('carrello', 18)} Aggiungi ingredienti alla spesa</button>` : '';
 
     document.getElementById('detailHeaderTitle').textContent = r.titolo;
     document.getElementById('detailBody').innerHTML = `
@@ -1192,7 +1217,7 @@ function apriDettaglio(id) {
             <div class="detail-cat-row" onclick="apriCambiaCategoria(${id})">
                 <div class="recipe-cat-dot" style="background:${col};width:8px;height:8px"></div>
                 <span style="font-size:11px;font-weight:800;color:${col};text-transform:uppercase;letter-spacing:0.5px">${r.categoria||'Altro'}</span>
-                <span class="detail-cat-edit-icon">✏️</span>
+                <span class="detail-cat-edit-icon">${ico('matita', 12)}</span>
             </div>
             <div class="detail-title">${esc(r.titolo)}</div>
             ${metaHtml}${fonteHtml}
@@ -1201,13 +1226,13 @@ function apriDettaglio(id) {
             ${spesaHtml}
             <button class="btn-spesa" style="background:var(--accent);margin-top:10px" onclick="rmDaRicetta(${id})">Aggiungi a un menu</button>
             <div class="detail-actions">
-                <button class="btn-detail-action btn-detail-edit" onclick="apriModifica(${id})">✏️ Modifica</button>
-                <button class="btn-detail-action btn-detail-del" onclick="eliminaDaDettaglio(${id})">🗑 Elimina</button>
+                <button class="btn-detail-action btn-detail-edit" onclick="apriModifica(${id})">${ico('matita')} Modifica</button>
+                <button class="btn-detail-action btn-detail-del" onclick="eliminaDaDettaglio(${id})">${ico('cestino')} Elimina</button>
             </div>
         </div>
         </div>
         <div class="det-dx">
-            ${ingHtml ? `<div class="detail-content det-o2 det-box">${ingHtml}</div>` : `<div class="detail-content det-o2 det-box"><div class="section-label det-lab">Ingredienti<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">✏️ Aggiungi ingredienti</button></div><div style="color:#aaa;font-weight:700;font-size:14px">Nessun ingrediente</div></div>`}
+            ${ingHtml ? `<div class="detail-content det-o2 det-box">${ingHtml}</div>` : `<div class="detail-content det-o2 det-box"><div class="section-label det-lab">Ingredienti<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">${ico('matita', 12)} Aggiungi ingredienti</button></div><div style="color:#aaa;font-weight:700;font-size:14px">Nessun ingrediente</div></div>`}
             ${procHtml || noteHtml ? `<div class="detail-content det-o3 det-box">${procHtml}${noteHtml}</div>` : ''}
         </div>
         </div>`;
@@ -1224,9 +1249,8 @@ function apriCambiaCategoria(id) {
     if (!r) return;
     const cats = CATEGORIE.filter(c => c !== 'Tutte');
     document.getElementById('catChipRow').innerHTML = cats.map(cat => {
-        const emoji = CAT_EMOJI[cat] || '🍽️';
         const isActive = (r.categoria || 'Altro') === cat;
-        return `<button class="cat-chip${isActive ? ' active' : ''}" onclick="cambiaCategoria(${id},'${cat}')">${emoji} ${cat}</button>`;
+        return `<button class="cat-chip${isActive ? ' active' : ''}" onclick="cambiaCategoria(${id},'${cat}')" style="display:inline-flex;align-items:center;gap:6px">${catIcon(cat, 16)} ${cat}</button>`;
     }).join('');
     document.getElementById('modalCambiaCategoria').classList.add('open');
 }
