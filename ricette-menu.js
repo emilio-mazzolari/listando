@@ -8,9 +8,27 @@ const css = `
 body.rm-modo .search-bar,body.rm-modo #chipsRow,body.rm-modo #recipeGrid{display:none}
 #rmLista{display:none;padding:14px 16px 100px}
 body.rm-modo #rmLista{display:block}
-.rm-card{background:var(--white);border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);cursor:pointer;border-left:5px solid var(--accent)}
-.rm-card-t{font-size:16px;font-weight:900;margin-bottom:4px}
-.rm-card-m{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.rm-card{background:var(--white);border-radius:22px;margin-bottom:14px;box-shadow:0 3px 14px rgba(0,0,0,.08);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.rm-card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.13)}
+.rm-card-top{display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(135deg,#ff7a45,#ff3d5a);color:#fff}
+.rm-card.altrui .rm-card-top{background:linear-gradient(135deg,#4a9be8,#2f6fd0)}
+.rm-card.passato .rm-card-top{background:linear-gradient(135deg,#a9adb6,#868b96)}
+.rm-cal{flex-shrink:0;width:54px;border-radius:14px;background:#fff;color:#ff3d5a;text-align:center;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.rm-card.altrui .rm-cal{color:#2f6fd0}.rm-card.passato .rm-cal{color:#868b96}
+.rm-cal small{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;background:currentColor;padding:3px 0}
+.rm-cal small i{font-style:normal;color:#fff}
+.rm-cal b{display:block;font-size:22px;font-weight:900;line-height:1;padding:6px 0 7px;color:#222}
+.rm-cal.vuota b{font-size:18px;color:#bbb}
+.rm-card-top>div:last-child{min-width:0}
+.rm-card-t{font-size:17px;font-weight:900;line-height:1.2;margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rm-card-q{font-size:12.5px;font-weight:700;opacity:.95}
+.rm-card-c{padding:12px 18px 4px;flex:1;min-height:0;overflow:hidden}
+.rm-card-port{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--grey-light);font-size:13px;line-height:1.4}
+.rm-card-port:last-child{border-bottom:none}
+.rm-card-port b{flex-shrink:0;width:78px;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-top:2px}
+.rm-card-port span{font-weight:700;color:#444;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rm-card-vuota{font-size:13px;font-weight:700;color:#aaa;padding:8px 0}
+.rm-card-m{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px 16px}
 .rm-card-m span{font-size:11px;font-weight:800;color:#777;background:var(--grey-light);padding:3px 8px;border-radius:8px}
 .rm-card-m span.warn{background:#fff3e0;color:#c25e00}
 .rm-card-p{font-size:12.5px;color:#666;font-weight:600;line-height:1.5}
@@ -280,15 +298,25 @@ function renderLista() {
     const el = document.getElementById('rmLista'); if (!el) return;
     const nuovo = `<button class="rm-nuovo" onclick="rmNuovo()">${I('piu')} Nuovo menu</button>`;
     if (!menu.length) { el.innerHTML = nuovo + `<div class="rm-vuoto">Nessun menu ancora.<br>Crea il menu di un pranzo o di una cena: commensali, intolleranze e portate prese dalle tue ricette.</div>`; return; }
-    el.innerHTML = nuovo + menu.map(m => {
+    // dal più vicino al più lontano nel tempo; quelli senza data in fondo
+    const chiave = m => m.data ? m.data + ' ' + (m.orario || '99:99') : '9999';
+    const oggi = new Date().toISOString().slice(0, 10);
+    const MESI = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'];
+    el.innerHTML = nuovo + [...menu].sort((a, b) => chiave(a).localeCompare(chiave(b)) || (a.nome || '').localeCompare(b.nome || '', 'it')).map(m => {
         const port = (m.portate || []).filter(p => (p.piatti || []).length);
         const nP = port.reduce((a, p) => a + p.piatti.length, 0);
         const prev = M; M = m; const nW = (m.portate || []).reduce((a, p) => a + (p.piatti || []).filter(x => conflitti(x).length).length, 0); M = prev;
-        return `<div class="rm-card" onclick="rmApri(${m.id})"${m._altrui ? ' style="border-left-color:#3384d4"' : ''}>
-            <div class="rm-card-t">${esc(m.nome || 'Menu')}</div>
-            ${quando(m) ? `<div class="rm-card-p">${esc(quando(m, true))}</div>` : ''}
-            ${port.length ? `<div class="rm-card-p">${port.map(p => `<b>${esc(p.nome)}</b>: ${p.piatti.map(x => esc(nomePiatto(x))).join(', ')}`).join(' · ')}</div>` : ''}
-            <div class="rm-card-m"><span>${m.persone || 0} persone</span>${(m.ospiti || []).length ? `<span>${m.ospiti.length} commensal${m.ospiti.length === 1 ? 'e' : 'i'}</span>` : ''}<span>${nP} piatti</span>${nW ? `<span class="warn">${nW} da controllare</span>` : ''}${m._altrui ? `<span class="cond">condiviso da ${esc(String(m._altruiDa || '').split('@')[0])}${m._ro ? ' · sola lettura' : ''}</span>` : ''}</div>
+        const d = m.data ? new Date(m.data + 'T12:00') : null;
+        const giorno = d ? cap(d.toLocaleDateString('it-IT', { weekday: 'long' })) : '';
+        const sotto = [giorno, [m.pasto || '', m.orario ? 'alle ' + m.orario : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || 'Data da decidere';
+        const passato = m.data && m.data < oggi;
+        return `<div class="rm-card${m._altrui ? ' altrui' : ''}${passato ? ' passato' : ''}" onclick="rmApri(${m.id})">
+            <div class="rm-card-top">
+                <div class="rm-cal${d ? '' : ' vuota'}"><small><i>${d ? MESI[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2) : 'DATA'}</i></small><b>${d ? d.getDate() : '?'}</b></div>
+                <div><div class="rm-card-t">${esc(m.nome || 'Menu')}</div><div class="rm-card-q">${esc(sotto)}</div></div>
+            </div>
+            <div class="rm-card-c">${port.length ? port.map(p => `<div class="rm-card-port"><b>${esc(p.nome)}</b><span>${p.piatti.map(x => esc(nomePiatto(x))).join(', ')}</span></div>`).join('') : '<div class="rm-card-vuota">Nessun piatto ancora</div>'}</div>
+            <div class="rm-card-m">${passato ? '<span>Passato</span>' : ''}<span>${m.persone || 0} persone</span>${(m.ospiti || []).length ? `<span>${m.ospiti.length} commensal${m.ospiti.length === 1 ? 'e' : 'i'}</span>` : ''}<span>${nP} piatti</span>${nW ? `<span class="warn">${nW} da controllare</span>` : ''}${m._altrui ? `<span class="cond">condiviso da ${esc(String(m._altruiDa || '').split('@')[0])}${m._ro ? ' · sola lettura' : ''}</span>` : ''}</div>
         </div>`;
     }).join('');
 }

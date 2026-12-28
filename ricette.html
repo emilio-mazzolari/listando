@@ -101,7 +101,6 @@
             html body.rm-modo #rmLista { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; padding: 18px 20px 100px; align-items: start; }
             body.rm-modo #rmLista .rm-nuovo, body.rm-modo #rmLista .rm-vuoto { grid-column: 1 / -1; }
             body.rm-modo #rmLista .rm-card { aspect-ratio: 1 / 1; margin: 0; overflow: hidden; display: flex; flex-direction: column; }
-            body.rm-modo #rmLista .rm-card .rm-card-p:last-of-type { flex: 1; overflow: hidden; }
         }
         .empty-msg { text-align: center; padding: 48px 24px; color: #aaa; font-weight: 700; font-size: 15px; grid-column: 1/-1; }
 
@@ -1497,6 +1496,6 @@ carica().then(() => {
     </div>
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
-<script src="/ricette-menu.js?v=12"></script>
+<script src="/ricette-menu.js?v=13"></script>
 <script src="/sidebar.js?v=2"></script></body>
 </html>
