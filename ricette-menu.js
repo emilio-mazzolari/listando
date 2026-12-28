@@ -1,4 +1,4 @@
-// ── Menu: pranzi e cene composti dalle ricette (ospiti, intolleranze, portate, spesa, stampa) ──
+// ── Menu: pranzi e cene composti dalle ricette (commensali, intolleranze, portate, spesa, stampa) ──
 (function () {
 const css = `
 .rm-seg{display:flex;gap:4px;background:var(--grey-light);border-radius:14px;padding:4px;margin-bottom:10px}
@@ -195,7 +195,7 @@ function fmtData(d) {
 function renderLista() {
     const el = document.getElementById('rmLista'); if (!el) return;
     const nuovo = `<button class="rm-nuovo" onclick="rmNuovo()">${I('piu')} Nuovo menu</button>`;
-    if (!menu.length) { el.innerHTML = nuovo + `<div class="rm-vuoto">Nessun menu ancora.<br>Crea il menu di un pranzo o di una cena: ospiti, intolleranze e portate prese dalle tue ricette.</div>`; return; }
+    if (!menu.length) { el.innerHTML = nuovo + `<div class="rm-vuoto">Nessun menu ancora.<br>Crea il menu di un pranzo o di una cena: commensali, intolleranze e portate prese dalle tue ricette.</div>`; return; }
     el.innerHTML = nuovo + menu.map(m => {
         const port = (m.portate || []).filter(p => (p.piatti || []).length);
         const nP = port.reduce((a, p) => a + p.piatti.length, 0);
@@ -204,7 +204,7 @@ function renderLista() {
             <div class="rm-card-t">${esc(m.nome || 'Menu')}</div>
             ${m.data ? `<div class="rm-card-p" style="text-transform:capitalize">${esc(fmtData(m.data))}</div>` : ''}
             ${port.length ? `<div class="rm-card-p">${port.map(p => `<b>${esc(p.nome)}</b>: ${p.piatti.map(x => esc(nomePiatto(x))).join(', ')}`).join(' · ')}</div>` : ''}
-            <div class="rm-card-m"><span>${m.persone || 0} persone</span>${(m.ospiti || []).length ? `<span>${m.ospiti.length} ospiti</span>` : ''}<span>${nP} piatti</span>${nW ? `<span class="warn">${nW} da controllare</span>` : ''}</div>
+            <div class="rm-card-m"><span>${m.persone || 0} persone</span>${(m.ospiti || []).length ? `<span>${m.ospiti.length} commensal${m.ospiti.length === 1 ? 'e' : 'i'}</span>` : ''}<span>${nP} piatti</span>${nW ? `<span class="warn">${nW} da controllare</span>` : ''}</div>
         </div>`;
     }).join('');
 }
@@ -253,14 +253,14 @@ function renderEd() {
         </div>
     </div>
     <div class="rm-sez" style="--c:#3384d4;--cb:#eaf3fc">
-        <div class="rm-sez-t">${I('ospiti')}Ospiti<small>${M.ospiti.length ? M.ospiti.length + ' su ' + M.persone : 'facoltativo'}</small></div>
+        <div class="rm-sez-t">${I('ospiti')}Commensali<small>${M.ospiti.length ? M.ospiti.length + ' su ' + M.persone : 'facoltativo'}</small></div>
         ${M.ospiti.map((o, i) => `<div class="rm-osp">
-            <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome ospite" oninput="rmOsp(${i},'nome',this.value)">
+            <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome del commensale" oninput="rmOsp(${i},'nome',this.value)">
             <button class="rm-x" title="Togli" onclick="rmOspDel(${i})">${I('x')}</button></div>
             <div class="rm-chips">${INTOL.map(r => `<button class="rm-chip${(o.intol || []).includes(r.k) ? ' on' : ''}" onclick="rmIntol(${i},'${r.k}')">${r.n}</button>`).join('')}</div>
             <input class="form-input" style="margin-top:8px;padding:9px 12px;font-size:13px" value="${esc(o.note || '')}" placeholder="Altre allergie o note (es. niente funghi)" oninput="rmOsp(${i},'note',this.value)">
         </div>`).join('')}
-        <button class="rm-add" onclick="rmOspAdd()">${I('piu')} Aggiungi ospite</button>
+        <button class="rm-add" onclick="rmOspAdd()">${I('piu')} Aggiungi commensale</button>
         ${riepilogoIntol()}
     </div>
     </div>
@@ -295,7 +295,7 @@ function piattoHtml(x, i, j) {
     const img = r && r.media_url && r.media_tipo !== 'video' ? `<img src="${esc(r.media_url)}" loading="lazy" alt="">` : `<div class="rm-ph">${I('piatto')}</div>`;
     const c = conflitti(x);
     const sub = [r ? 'dalle tue ricette' + (r.porzioni ? ' · per ' + r.porzioni : '') : 'piatto scritto a mano'];
-    const w = c.map(k => `<span class="rm-w">${I('avviso')} contiene ${k.reg.cosa}: ${k.chi.map(o => esc(o.nome || 'ospite')).join(', ')}</span>`).join('<br>');
+    const w = c.map(k => `<span class="rm-w">${I('avviso')} contiene ${k.reg.cosa}: ${k.chi.map(o => esc(o.nome || 'commensale')).join(', ')}</span>`).join('<br>');
     return `<div class="rm-piatto">${img}
         <div class="rm-piatto-t">${r ? `<span class="rm-link" onclick="apriDettaglio(${r.id})">${esc(r.titolo)}</span>` : esc(x.titolo)}
             <small>${sub.join('')}</small>${w ? `<small>${w}</small>` : ''}</div>
@@ -304,8 +304,8 @@ function piattoHtml(x, i, j) {
 }
 function riepilogoIntol() {
     const righe = INTOL.map(r => ({ r, chi: M.ospiti.filter(o => (o.intol || []).includes(r.k)) })).filter(x => x.chi.length)
-        .map(x => `<b>${x.r.n}</b>: ${x.chi.map(o => esc(o.nome || 'ospite')).join(', ')}`);
-    const note = M.ospiti.filter(o => o.note).map(o => `<b>${esc(o.nome || 'ospite')}</b>: ${esc(o.note)}`);
+        .map(x => `<b>${x.r.n}</b>: ${x.chi.map(o => esc(o.nome || 'commensale')).join(', ')}`);
+    const note = M.ospiti.filter(o => o.note).map(o => `<b>${esc(o.nome || 'commensale')}</b>: ${esc(o.note)}`);
     const tutte = [...righe, ...note];
     if (!tutte.length) return '';
     const nW = M.portate.reduce((a, p) => a + p.piatti.filter(x => conflitti(x).length).length, 0);
@@ -389,7 +389,7 @@ window.rmPickRender = function () {
         const img = r.media_url && r.media_tipo !== 'video' ? `<img src="${esc(r.media_url)}" loading="lazy" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">` : `<div class="rm-ph" style="width:40px;height:40px">${I('piatto')}</div>`;
         return `<div class="rm-pick" onclick="rmPickScegli(${r.id})">${img}<div class="rm-pick-t">${esc(r.titolo)}
             <small>${esc(r.categoria || 'Altro')}${r.porzioni ? ' · per ' + r.porzioni : ''}${gia.has(r.id) ? ' · già nel menu' : ''}</small>
-            ${c.length ? `<small style="color:#c25e00">${I('avviso')} contiene ${c.map(k => k.reg.cosa).join(', ')} (${[...new Set(c.flatMap(k => k.chi.map(o => o.nome || 'ospite')))].map(esc).join(', ')})</small>` : ''}</div></div>`;
+            ${c.length ? `<small style="color:#c25e00">${I('avviso')} contiene ${c.map(k => k.reg.cosa).join(', ')} (${[...new Set(c.flatMap(k => k.chi.map(o => o.nome || 'commensale')))].map(esc).join(', ')})</small>` : ''}</div></div>`;
     };
     const libero = q ? `<div class="rm-pick" onclick="rmPickLibero()"><div class="rm-ph" style="width:40px;height:40px">${I('matita')}</div><div class="rm-pick-t">Aggiungi «${esc(document.getElementById('rmPickQ').value.trim())}»<small>piatto scritto a mano, senza ricetta</small></div></div>` : '';
     let h = libero;
