@@ -327,8 +327,49 @@ function renderLista() {
 }
 function nomePiatto(p) { const r = p.ricetta_id ? ricDi(p.ricetta_id) : null; return r ? r.titolo : (p.titolo || ''); }
 
+// ── Rubrica dei commensali: le preferenze di ognuno valgono per tutti i menu ──
+// si ricava dai menu salvati (il più recente vince) più una copia locale, così non si perde se un menu viene eliminato
+let io = null; // nome e cognome dell'utente dal profilo
+const chiaveOsp = o => norm([o.nome, o.cognome].filter(Boolean).join(' ')).trim();
+const CAMPI_OSP = ['intol', 'note', 'piace', 'nonPiace', 'email', 'tel', 'profilo'];
+function rubrica() {
+    const out = new Map();
+    let loc = []; try { loc = JSON.parse(localStorage.getItem('rm_rubrica') || '[]'); } catch { }
+    loc.forEach(o => { const k = chiaveOsp(o); if (k) out.set(k, o); });
+    [...menu].sort((a, b) => String(a.updated_at || a.created_at || '').localeCompare(String(b.updated_at || b.created_at || '')))
+        .forEach(m => (m.ospiti || []).forEach(o => { const k = chiaveOsp(o); if (k) out.set(k, { ...(out.get(k) || {}), ...o }); }));
+    return out;
+}
+function salvaRubrica(ospiti) {
+    const rb = rubrica();
+    ospiti.forEach(o => { const k = chiaveOsp(o); if (k) rb.set(k, { ...o }); });
+    localStorage.setItem('rm_rubrica', JSON.stringify([...rb.values()].map(o => {
+        const c = { nome: o.nome || '', cognome: o.cognome || '' }; CAMPI_OSP.forEach(f => { if (o[f] != null) c[f] = o[f]; }); return c;
+    })));
+}
+const vuoto = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+// completa un commensale con quello che si sa già di lui
+function completaOsp(o) {
+    const n = rubrica().get(chiaveOsp(o)); if (!n) return false;
+    let fatto = false;
+    CAMPI_OSP.forEach(f => { if (vuoto(o[f]) && !vuoto(n[f])) { o[f] = JSON.parse(JSON.stringify(n[f])); fatto = true; } });
+    return fatto;
+}
+function ioCommensale() {
+    if (!io || !(io.nome || io.cognome)) return null;
+    const o = { nome: io.nome || '', cognome: io.cognome || '', intol: [], note: '', email: userEmail.toLowerCase() };
+    completaOsp(o); o.invito = ''; return o;
+}
+async function caricaIo() {
+    if (io) return io;
+    try { const { data } = await sb.from('profili').select('nome,cognome').eq('email_utente', userEmail).maybeSingle(); io = data || {}; } catch { io = {}; }
+    return io;
+}
+caricaIo();
+
 window.rmNuovo = function () {
-    M = { id: null, nome: '', data: '', persone: 4, ospiti: [], portate: PORTATE_BASE.map(n => ({ nome: n, piatti: [] })), note: '' };
+    const me = ioCommensale();
+    M = { id: null, nome: '', data: '', persone: 4, ospiti: me ? [me] : [], portate: PORTATE_BASE.map(n => ({ nome: n, piatti: [] })), note: '' };
     dirty = false; apriEditor();
 };
 window.rmApri = function (id) {
@@ -391,12 +432,14 @@ function renderEd() {
     <div class="rm-sez rm-o2" style="--c:#3384d4;--cb:#eaf3fc">
         <div class="rm-sez-t">${I('ospiti')}Commensali<small>${M.ospiti.length ? M.ospiti.length + ' su ' + M.persone : 'facoltativo'}</small></div>
         ${M.ospiti.map((o, i) => `<div class="rm-osp">
-            <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome" oninput="rmOsp(${i},'nome',this.value)" ${M._ro ? 'disabled' : ''}>
-            <input class="form-input" value="${esc(o.cognome || '')}" placeholder="Cognome" oninput="rmOsp(${i},'cognome',this.value)" ${M._ro ? 'disabled' : ''}>
+            <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome" list="rmRubNomi" autocomplete="off" oninput="rmOsp(${i},'nome',this.value)" onchange="rmOspCompleta(${i})" ${M._ro ? 'disabled' : ''}>
+            <input class="form-input" value="${esc(o.cognome || '')}" placeholder="Cognome" oninput="rmOsp(${i},'cognome',this.value)" onchange="rmOspCompleta(${i})" ${M._ro ? 'disabled' : ''}>
             <button class="rm-x" title="Togli" onclick="rmOspDel(${i})">${I('x')}</button></div>
             ${esigenzeHtml(o, i)}
         </div>`).join('')}
         <button class="rm-add" onclick="rmOspAdd()">${I('piu')} Aggiungi commensale</button>
+        <datalist id="rmRubNomi">${[...rubrica().values()].filter(o => !M.ospiti.some(x => chiaveOsp(x) === chiaveOsp(o))).map(o => `<option value="${esc([o.nome, o.cognome].filter(Boolean).join(' '))}">`).join('')}</datalist>
+        ${io && (io.nome || io.cognome) && !M._ro && !M.ospiti.some(o => chiaveOsp(o) === chiaveOsp(io)) ? `<button class="rm-chip" style="margin-top:8px" onclick="rmOspIo()">${I('piu')} Aggiungi anche me (${esc([io.nome, io.cognome].filter(Boolean).join(' '))})</button>` : ''}
         ${riepilogoIntol()}
     </div>
     </div>
@@ -542,6 +585,16 @@ window.rmPasto = p => { const prima = M.pasto; M.pasto = M.pasto === p ? '' : p;
 window.rmPersone = d => { M.persone = Math.max(1, Math.min(99, M.persone + d)); segna(); renderEd(); };
 window.rmOsp = (i, k, v) => { M.ospiti[i][k] = v; segna(); if (k !== 'nome') return; const a = document.querySelector('#rmBody .rm-avv'); if (a) a.outerHTML = riepilogoIntol() || '<span></span>'; };
 window.rmOspAdd = () => { espanso = -1; M.ospiti.push({ nome: '', intol: [], note: '' }); if (M.ospiti.length > M.persone) M.persone = M.ospiti.length; segna(); renderEd(); const ins = document.querySelectorAll('#rmBody .rm-osp .rm-osp-r input'); if (ins.length) ins[ins.length - 1].focus(); };
+// scelto un nome dalla rubrica ("Sara Ferrari" nel campo nome): divide nome e cognome e riprende le sue preferenze
+window.rmOspCompleta = i => {
+    const o = M.ospiti[i]; if (!o) return;
+    const rb = rubrica();
+    const intero = rb.get(norm(o.nome || '').trim());
+    if (intero && !o.cognome && (intero.cognome || '')) { o.nome = intero.nome; o.cognome = intero.cognome; }
+    if (completaOsp(o)) { segna(); renderEd(); toast('Preferenze di ' + nomeOsp(o) + ' riprese dagli altri menu'); }
+    else if (intero) { segna(); renderEd(); }
+};
+window.rmOspIo = () => { const me = ioCommensale(); if (!me) return; M.ospiti.unshift(me); if (M.ospiti.length > M.persone) M.persone = M.ospiti.length; segna(); renderEd(); };
 window.rmOspDel = i => { espanso = -1; M.ospiti.splice(i, 1); segna(); renderEd(); };
 window.rmIntol = (i, k) => {
     const o = M.ospiti[i]; o.intol = o.intol || [];
@@ -606,7 +659,7 @@ window.rmSalva = async function () {
     btn.disabled = true; btn.textContent = 'Salvo…';
     const row = {
         email_utente: userEmail, nome: (M.nome || '').trim() || 'Menu', data: M.data || null, pasto: M.pasto || null, orario: M.orario || null, persone: M.persone,
-        ospiti: M.ospiti.filter(o => (o.nome || '').trim() || (o.cognome || '').trim() || (o.intol || []).length || o.note || o.email || (o.piace || []).length || (o.nonPiace || []).length)
+        ospiti: (salvaRubrica(M.ospiti), M.ospiti).filter(o => (o.nome || '').trim() || (o.cognome || '').trim() || (o.intol || []).length || o.note || o.email || (o.piace || []).length || (o.nonPiace || []).length)
             .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: ordinaGusti(o.piace), nonPiace: ordinaGusti(o.nonPiace), email: o.email || '', tel: o.tel || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
         // il titolo resta salvato col piatto: serve a chi vede il menu senza avere la ricetta
         portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti.map(x => x.ricetta_id ? { ricetta_id: x.ricetta_id, titolo: nomePiatto(x) } : x) })),
