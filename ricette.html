@@ -190,6 +190,11 @@
         .ing-sel-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--grey-light); cursor: pointer; }
         .ing-sel-cb { width: 18px; height: 18px; flex-shrink: 0; cursor: pointer; accent-color: #3384d4; }
         .ing-sel-nome { flex: 1; font-weight: 700; font-size: 14px; }
+        .ing-sel-row.alt { padding-left: 26px; background: #f4fbf8; border-bottom-color: #e2f4ec; }
+        .ing-sel-row.alt .ing-sel-nome { color: #0b7d5d; font-weight: 700; }
+        .ing-sel-row.alt small { font-size: 11px; font-weight: 800; color: #0e9a73; }
+        .ing-alt-ask { background: #e7f8f2; color: #0b7d5d; font-size: 13px; font-weight: 700; padding: 10px 12px; border-radius: 12px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .ing-alt-ask button { border: none; background: #0fba8d; color: #fff; font: inherit; font-size: 12px; font-weight: 900; padding: 7px 12px; border-radius: 10px; cursor: pointer; flex-shrink: 0; }
         .ing-sel-qta { font-size: 12px; color: #888; font-weight: 700; flex-shrink: 0; }
         .detail-actions { display: flex; gap: 10px; margin-top: 10px; }
         .det-lab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1282,12 +1287,21 @@ function aggiungiAllaSpesa(id) {
 }
 // Finestra "Aggiungi alla lista spesa" con un elenco qualsiasi di ingredienti (una ricetta o un menu)
 function apriSpesaConIngredienti(ings) {
-    // Render ingredient checkboxes (all pre-checked)
-    document.getElementById('ingSelList').innerHTML = ings.map((ing, idx) => {
+    // ingredienti spuntati; sotto ognuno le sue alternative, da spuntare se vuoi comprare anche quelle
+    const voci = [];
+    ings.forEach(ing => {
+        voci.push(ing);
+        (Array.isArray(ing.alternative) ? ing.alternative : []).forEach(a => voci.push({ nome: a, quantita: ing.quantita, unita: ing.unita, _alt: ing.nome }));
+    });
+    window._spesaIngsMenu = voci;
+    const nAlt = voci.filter(v => v._alt).length;
+    document.getElementById('ingSelList').innerHTML = (nAlt ? `<div class="ing-alt-ask">Alcuni ingredienti hanno delle alternative. Vuoi aggiungere anche quelle?
+            <button type="button" onclick="document.querySelectorAll('#ingSelList .ing-sel-cb[data-alt]').forEach(c => c.checked = true)">Sì, tutte</button></div>` : '') +
+        voci.map((ing, idx) => {
         const qtaStr = [ing.quantita, unitaPer(ing.unita, ing.quantita)].filter(Boolean).join(' ');
-        return `<label class="ing-sel-row">
-            <input type="checkbox" class="ing-sel-cb" data-idx="${idx}" checked>
-            <span class="ing-sel-nome">${cap(ing.nome)}</span>
+        return `<label class="ing-sel-row${ing._alt ? ' alt' : ''}">
+            <input type="checkbox" class="ing-sel-cb" data-idx="${idx}"${ing._alt ? ' data-alt="1"' : ' checked'}>
+            <span class="ing-sel-nome">${ing._alt ? `<small>⇄ oppure</small> ` : ''}${esc(cap(ing.nome))}</span>
             ${qtaStr ? `<span class="ing-sel-qta">${qtaStr}</span>` : ''}
         </label>`;
     }).join('');
@@ -1320,7 +1334,7 @@ function onListaDestinazioneChange(val) {
 }
 
 function ingSelTutto() {
-    const cbs = document.querySelectorAll('#ingSelList .ing-sel-cb');
+    const cbs = document.querySelectorAll('#ingSelList .ing-sel-cb:not([data-alt])');
     const allChecked = Array.from(cbs).every(cb => cb.checked);
     cbs.forEach(cb => cb.checked = !allChecked);
 }
