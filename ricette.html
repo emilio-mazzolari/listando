@@ -1250,8 +1250,11 @@ function aggiungiAllaSpesa(id) {
     const ings = Array.isArray(r?.ingredienti) ? r.ingredienti : [];
     if (!ings.length) { toast('Nessun ingrediente'); return; }
     _spesaRicId = id;
-    window._spesaIngsMenu = null;
-    apriSpesaConIngredienti(ings);
+    // stesse quantità (porzioni scelte) e stesso ordine che vedi nella ricetta
+    const f = dettaglioRicId === id ? porzioniCorrente / porzioniBase : 1;
+    const lista = righeOrdinate(ings).map(({ i }) => ({ ...i, quantita: scalaQta(i.quantita, f) }));
+    window._spesaIngsMenu = lista;
+    apriSpesaConIngredienti(lista);
 }
 // Finestra "Aggiungi alla lista spesa" con un elenco qualsiasi di ingredienti (una ricetta o un menu)
 function apriSpesaConIngredienti(ings) {
