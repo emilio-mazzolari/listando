@@ -23,7 +23,8 @@ const css = `
 .tg-sel .tg-nud{display:inline-flex;align-items:center;gap:3px;margin:4px 8px 0 0}
 .tg-chip{padding:5px 9px;border-radius:14px;border:1.5px solid #ddd;background:#fff;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;color:#555}
 .tg-chip.on{background:#1db954;border-color:#1db954;color:#fff}
-.tg-h3{font-size:13px;font-weight:900;margin:16px 0 6px;color:#333}
+.tg-h3{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:900;margin:20px 0 8px;color:#222;text-transform:uppercase;letter-spacing:.06em}
+.tg-h3 .tg-i{width:26px;height:26px;padding:5px;border-radius:8px;background:#e74c3c;color:#fff;box-sizing:border-box}
 .tg-cut{border:1.5px solid #f3c9c4;background:#fff6f5;border-radius:12px;padding:9px 10px;margin-bottom:8px}
 .tg-cut.on{border-color:#e74c3c;box-shadow:0 0 0 2px rgba(231,76,60,.18)}
 .tg-cut-t{font-size:13px;font-weight:800;color:#a33;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -35,17 +36,45 @@ const css = `
 .tg-legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:11px;font-weight:800;color:#666}
 .tg-legenda span{display:inline-flex;align-items:center;gap:5px}
 .tg-legenda i{display:inline-block;width:14px;height:10px;border-radius:2px}
-.tg-box{margin-top:10px;padding:10px 12px;border:1.5px solid #eee;border-radius:12px}
-.tg-box-t{font-size:13px;font-weight:900;color:#333}
+.tg-i{width:1.15em;height:1.15em;vertical-align:-.2em;flex-shrink:0}
+.tg-btn,.tg-chip{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tg-box{--c:#1db954;--cb:#eaf8ef;margin-top:14px;padding:0 14px 12px;border:1.5px solid #e6e6e6;border-left:4px solid var(--c);border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.tg-box.c-blu{--c:#3384d4;--cb:#eaf3fc}.tg-box.c-ros{--c:#e74c3c;--cb:#fdeeec}.tg-box.c-ara{--c:#f39c12;--cb:#fef5e7}.tg-box.c-ver{--c:#1db954;--cb:#eaf8ef}
+.tg-box-t{display:flex;align-items:center;gap:8px;margin:0 -14px 8px;padding:9px 14px;background:var(--cb);border-bottom:1px solid #eee;border-radius:0 10px 0 0;font-size:12.5px;font-weight:900;color:#222;text-transform:uppercase;letter-spacing:.06em}
+.tg-box-t .tg-i{width:26px;height:26px;padding:5px;border-radius:8px;background:var(--c);color:#fff;box-sizing:border-box}
+.tg-box-t .tg-lbl{text-transform:none;letter-spacing:0}
+.tg-scelta .tg-box-t{all:unset;display:block;font-size:16px;font-weight:900;margin-bottom:4px}
 .tg-time{width:78px;padding:6px 8px;border-radius:8px;border:2px solid #cfd8e3;font-size:13px;font-weight:800;font-family:inherit;text-align:center}
 .tg-time.err{border-color:#e74c3c}
 .tg-scelta{max-width:560px;margin:10px auto}
 .tg-sc{display:block;width:100%;text-align:left;margin-bottom:10px;padding:14px 16px;border-radius:14px;border:2px solid #e4e4e4;background:#fff;cursor:pointer;font-family:inherit}
 .tg-sc:hover{border-color:#1db954;background:#f4fbf6}
-.tg-sc b{display:block;font-size:15px;font-weight:900;color:#222;margin-bottom:3px}
+.tg-sc b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:#222;margin-bottom:3px}
 .tg-sc span{display:block;font-size:12.5px;font-weight:600;color:#777;line-height:1.4}
 .tg-hint{font-size:12px;color:#888;font-weight:600;margin-top:6px;line-height:1.4}
 `;
+const TG_I = {
+  cuffie:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/>',
+  forbici:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  onda:'<path d="M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>',
+  pulisci:'<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 15l.8 1.7 1.7.8-1.7.8L19 20l-.8-1.7-1.7-.8 1.7-.8z"/>',
+  lista:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+  play:'<polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>',
+  pausa:'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>',
+  inizio:'<path d="M19 20 9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/>',
+  fine:'<path d="M5 4l10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>',
+  salva:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  scarica:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
+  matita:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  cestino:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+  indietro:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  mano:'<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+  ok:'<path d="M20 6 9 17l-5-5"/>',
+  attesa:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const tgI = (n, c) => `<svg class="tg-i${c ? ' ' + c : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TG_I[n]}</svg>`;
+window.tgI = tgI;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
 const SFUMATURE = [0, 0.5, 1, 2, 3, 5, 8];
@@ -363,7 +392,7 @@ async function tgMp3(r, prog) {
 // Scarica come MP3 il brano con tagli e pulizia indicati
 window.tgScaricaMp3 = async function (s, catena, etichetta) {
     if (!s || !s.url) { toast('Audio non disponibile'); return; }
-    const avanz = t => toast('⏳ ' + t);
+    const avanz = t => toast(t);
     try {
         avanz('Preparo il brano…');
         const buf = await tgDecode(s.url);
@@ -395,14 +424,14 @@ function esc(x) { return String(x || '').replace(/[&<>"]/g, c => ({ '&': '&amp;'
 function build() {
     ov = document.createElement('div'); ov.className = 'tg-ov'; ov.id = 'tgOverlay';
     ov.innerHTML = `<div class="tg-head"><button class="tg-x" onclick="tgChiudi()">✕</button>
-        <div class="tg-tit"><b>✂️ Modifica brano</b><span id="tgTitolo"></span></div>
+        <div class="tg-tit"><b>Modifica brano</b><span id="tgTitolo"></span></div>
         <button class="tg-info" onclick="tgInfo()" title="Come si taglia">i</button></div>
         <div class="tg-guida" id="tgGuida" style="display:none">
           <div><b>1</b> Scegli la parte da <u>togliere</u>: trascina sulla forma d'onda, scrivi i minuti (es. 2:19 o 2:19.5), premi <i>Inizio qui</i> / <i>Fine qui</i> mentre ascolti, oppure usa i tagli rapidi.</div>
           <div><b>2</b> Scegli la sfumatura (0 = taglio netto).</div>
-          <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">✂️ Taglia</span>, ascolta il punto di taglio e poi <span style="color:#1db954;font-weight:900">💾 Salva</span>. L'originale resta sempre intatto.</div>
-          <div><b>🧽</b> In "Pulizia audio" puoi ridurre il fruscio, togliere il rimbombo, rendere il volume uniforme e togliere i silenzi. Usa "Prima" / "Dopo" per confrontare.</div>
-          <div><b>✋</b> Per regolare un taglio già fatto trascina i suoi bordi rossi sulla forma d'onda, oppure correggi i minuti nella lista "Tagli fatti".</div>
+          <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">Taglia</span>, ascolta il punto di taglio e poi <span style="color:#1db954;font-weight:900">Salva</span>. L'originale resta sempre intatto.</div>
+          <div><b>${tgI('pulisci')}</b> In "Pulizia audio" puoi ridurre il fruscio, togliere il rimbombo, rendere il volume uniforme e togliere i silenzi. Usa "Prima" / "Dopo" per confrontare.</div>
+          <div><b>${tgI('mano')}</b> Per regolare un taglio già fatto trascina i suoi bordi rossi sulla forma d'onda, oppure correggi i minuti nella lista "Tagli fatti".</div>
         </div>
         <div class="tg-body" id="tgBody"></div>
         <div class="tg-foot" id="tgFoot"></div>`;
@@ -435,14 +464,14 @@ window.tgApri = async function (songId, opt) {
     document.getElementById('tgBody').innerHTML = `<div class="tg-scelta">
         <div class="tg-box-t" style="font-size:16px;margin-bottom:4px">Da dove vuoi partire?</div>
         <div class="tg-hint" style="margin-bottom:12px">Questo brano ha già ${n === 1 ? 'delle modifiche' : n + ' gruppi di modifiche'}. L'originale resta comunque sempre intatto.</div>
-        <button class="tg-sc" onclick="tgInizia('mod')"><b>▶ Dal brano modificato</b><span>Lavori sul brano già tagliato e pulito, come se fosse un nuovo brano, e aggiungi altre modifiche.</span></button>
-        <button class="tg-sc" onclick="tgInizia('corr')"><b>✏️ Correggi le modifiche fatte</b><span>Vedi l'originale con i tagli già fatti e puoi spostarli, toglierli o cambiare la pulizia.</span></button>
-        <button class="tg-sc" onclick="tgInizia('orig')"><b>↺ Dall'originale</b><span>Riparti da zero: al salvataggio le modifiche precedenti vengono sostituite.</span></button>
+        <button class="tg-sc" onclick="tgInizia('mod')"><b>${tgI('play')} Dal brano modificato</b><span>Lavori sul brano già tagliato e pulito, come se fosse un nuovo brano, e aggiungi altre modifiche.</span></button>
+        <button class="tg-sc" onclick="tgInizia('corr')"><b>${tgI('matita')} Correggi le modifiche fatte</b><span>Vedi l'originale con i tagli già fatti e puoi spostarli, toglierli o cambiare la pulizia.</span></button>
+        <button class="tg-sc" onclick="tgInizia('orig')"><b>${tgI('indietro')} Dall'originale</b><span>Riparti da zero: al salvataggio le modifiche precedenti vengono sostituite.</span></button>
     </div>`;
 };
 window.tgInizia = async function (modo) {
     const s = E.song;
-    document.getElementById('tgBody').innerHTML = `<div class="tg-load">⏳ Carico la forma d'onda…</div>`;
+    document.getElementById('tgBody').innerHTML = `<div class="tg-load">Carico la forma d'onda…</div>`;
     let layer = { tagli: [], pulizia: null };
     if (modo === 'mod') E.prev = E.catena.slice();
     else if (modo === 'corr') { E.prev = E.catena.slice(0, -1); layer = E.catena[E.catena.length - 1] || layer; }
@@ -454,7 +483,7 @@ window.tgInizia = async function (modo) {
     try {
         E.orig = await tgDecode(s.url);
         E.buf = E.prev.length ? tgAudioBuffer(await tgElaboraCatena(E.orig, E.prev, f => {
-            const el = document.querySelector('#tgBody .tg-load'); if (el) el.textContent = '⏳ Preparo il brano modificato… ' + Math.round(f * 100) + '%'; })) : E.orig;
+            const el = document.querySelector('#tgBody .tg-load'); if (el) el.textContent = 'Preparo il brano modificato… ' + Math.round(f * 100) + '%'; })) : E.orig;
     } catch (e) { document.getElementById('tgBody').innerHTML = `<div class="tg-load">Impossibile leggere l'audio: ${esc(e.message)}</div>`; return; }
     if (E.song !== s) return;
     E.cuts = tgNorm(E.cuts, E.buf.duration);
@@ -481,11 +510,11 @@ function layout() {
         <span><i style="background:rgba(52,120,246,.45)"></i>selezione</span>
         <span><i style="background:#111;width:3px"></i>cursore</span>
       </div>
-      <div class="tg-box">
-        <div class="tg-box-t">🎧 Ascolta e posizionati</div>
+      <div class="tg-box c-blu">
+        <div class="tg-box-t">${tgI('cuffie')}Ascolta e posizionati</div>
         <div class="tg-row" style="margin-top:4px">
-          <button class="tg-btn tg-sm" id="tgPlayCur" onclick="tgPlayOrig()">▶ Ascolta dal cursore</button>
-          <button class="tg-btn tg-sm" onclick="tgStop()">■ Stop</button>
+          <button class="tg-btn tg-sm" id="tgPlayCur" onclick="tgPlayOrig()">${tgI('play')}Ascolta dal cursore</button>
+          <button class="tg-btn tg-sm" onclick="tgStop()">${tgI('stop')}Stop</button>
           <span class="tg-lbl">Cursore <b id="tgCurT" style="color:#111">0:00.0</b></span>
           <span style="flex:1"></span>
           <span class="tg-lbl">Zoom</span>
@@ -495,16 +524,16 @@ function layout() {
         </div>
         <div class="tg-hint">Tocca la forma d'onda per spostare il cursore. Trascina i bordi rossi di un taglio per spostarlo.</div>
       </div>
-      <div class="tg-box" ${E.ro ? 'style="display:none"' : ''}>
-        <div class="tg-box-t">✂️ Cosa vuoi togliere?</div>
+      <div class="tg-box c-ros" ${E.ro ? 'style="display:none"' : ''}>
+        <div class="tg-box-t">${tgI('forbici')}Cosa vuoi togliere?</div>
         <div class="tg-row" style="margin-top:4px">
           <button class="tg-btn tg-sm" onclick="tgSegna('da')">⟦ Inizio qui</button>
           <button class="tg-btn tg-sm" onclick="tgSegna('a')">Fine qui ⟧</button>
           <span class="tg-lbl">segna inizio e fine della parte da togliere, anche mentre ascolti</span>
         </div>
         <div class="tg-row">
-          <button class="tg-btn tg-sm" onclick="tgRapido('inizio')">⏮ Togli dall'inizio al cursore</button>
-          <button class="tg-btn tg-sm" onclick="tgRapido('fine')">Togli dal cursore alla fine ⏭</button>
+          <button class="tg-btn tg-sm" onclick="tgRapido('inizio')">${tgI('inizio')}Togli dall'inizio al cursore</button>
+          <button class="tg-btn tg-sm" onclick="tgRapido('fine')">Togli dal cursore alla fine${tgI('fine')}</button>
         </div>
         <div class="tg-row">
           <span class="tg-lbl">Oppure scrivi i minuti: da</span>
@@ -515,18 +544,18 @@ function layout() {
         </div>
       </div>
       <div id="tgSelBox"></div>
-      <div class="tg-box">
-        <div class="tg-box-t">〰️ Sfumatura dei nuovi tagli</div>
+      <div class="tg-box c-ara">
+        <div class="tg-box-t">${tgI('onda')}Sfumatura dei nuovi tagli</div>
         <div class="tg-row" id="tgFadeRow" style="margin-top:4px"></div>
         <div class="tg-hint">In mezzo: le due parti si sovrappongono sfumando. All'inizio: il brano entra sfumando. Alla fine: esce sfumando. 0 = taglio netto.</div>
       </div>
-      <div class="tg-box" id="tgPulBox"></div>
-      <div class="tg-h3">Tagli fatti</div>
+      <div class="tg-box c-ver" id="tgPulBox"></div>
+      <div class="tg-h3">${tgI('lista')}Tagli fatti</div>
       <div id="tgCuts"></div>`;
     const foot = document.getElementById('tgFoot');
-    foot.innerHTML = `<button class="tg-btn" id="tgPlayRes" onclick="tgPlayRis(0)">▶ Ascolta risultato</button>` +
-        `<button class="tg-btn" onclick="tgEsportaEditor()">⬇️ Scarica MP3</button>` +
-        (E.ro ? '' : `<button class="tg-btn pri" id="tgSalva" onclick="tgSalva()">💾 Salva</button>`);
+    foot.innerHTML = `<button class="tg-btn" id="tgPlayRes" onclick="tgPlayRis(0)">${tgI('play')}Ascolta risultato</button>` +
+        `<button class="tg-btn" onclick="tgEsportaEditor()">${tgI('scarica')}Scarica MP3</button>` +
+        (E.ro ? '' : `<button class="tg-btn pri" id="tgSalva" onclick="tgSalva()">${tgI('salva')}Salva</button>`);
     wrap = document.getElementById('tgWrap'); cv = document.getElementById('tgCv');
     bindCanvas();
     window.addEventListener('resize', onResize);
@@ -710,8 +739,8 @@ function renderSel() {
         <span class="tg-nud">Inizio ${nud('da', -0.5, '«')}${nud('da', -0.1, '‹')}${nud('da', 0.1, '›')}${nud('da', 0.5, '»')}</span>
         <span class="tg-nud">Fine ${nud('a', -0.5, '«')}${nud('a', -0.1, '‹')}${nud('a', 0.1, '›')}${nud('a', 0.5, '»')}</span>
         <div class="tg-row">
-          <button class="tg-btn tg-sm" onclick="tgPlaySel()">▶ Ascolta selezione</button>
-          ${E.ro ? '' : `<button class="tg-btn red" onclick="tgTaglia()">✂️ Taglia questa parte</button>`}
+          <button class="tg-btn tg-sm" onclick="tgPlaySel()">${tgI('play')}Ascolta selezione</button>
+          ${E.ro ? '' : `<button class="tg-btn red" onclick="tgTaglia()">${tgI('forbici')}Taglia questa parte</button>`}
           <button class="tg-btn tg-sm" onclick="tgDesel()">Annulla</button>
         </div></div>`;
 }
@@ -781,7 +810,7 @@ window.tgTaglia = function () {
     E.sel_cut = E.cuts.findIndex(c => c.da <= E.sel.da + 0.01 && c.a >= E.sel.a - 0.01);
     E.sel = null; E.dirty = true; stop();
     renderSel(); renderCuts(); renderDurate(); draw();
-    toast('✂️ Taglio aggiunto — ascolta la giunzione');
+    toast('Taglio aggiunto — ascolta la giunzione');
 };
 
 function renderCuts() {
@@ -792,15 +821,15 @@ function renderCuts() {
         const dove = c.da <= 0.05 ? 'inizio' : (c.a >= dur - 0.05 ? 'fine' : 'in mezzo');
         const desc = c.f === 0 ? 'taglio netto' : dove === 'inizio' ? 'il brano parte sfumando' : dove === 'fine' ? 'il brano finisce sfumando' : 'dissolvenza incrociata';
         return `<div class="tg-cut${i === E.sel_cut ? ' on' : ''}" onclick="tgSelCut(${i})">
-          <div class="tg-cut-t" onclick="event.stopPropagation()">✂️ da ${E.ro ? fmt(c.da, 1) : `<input class="tg-time" value="${fmt(c.da, 1)}" onchange="tgTempo(${i},'da',this)">`} a ${E.ro ? fmt(c.a, 1) : `<input class="tg-time" value="${fmt(c.a, 1)}" onchange="tgTempo(${i},'a',this)">`} <span style="color:#888;font-weight:700">· ${(c.a - c.da).toFixed(1).replace('.', ',')} s tolti · ${dove}</span></div>
+          <div class="tg-cut-t" onclick="event.stopPropagation()">${tgI('forbici')} da ${E.ro ? fmt(c.da, 1) : `<input class="tg-time" value="${fmt(c.da, 1)}" onchange="tgTempo(${i},'da',this)">`} a ${E.ro ? fmt(c.a, 1) : `<input class="tg-time" value="${fmt(c.a, 1)}" onchange="tgTempo(${i},'a',this)">`} <span style="color:#888;font-weight:700">· ${(c.a - c.da).toFixed(1).replace('.', ',')} s tolti · ${dove}</span></div>
           <div class="tg-row" style="margin-top:6px" onclick="event.stopPropagation()">
             <span class="tg-lbl">Sfumatura</span>
             ${SFUMATURE.map(f => `<button class="tg-chip${Math.abs(c.f - f) < 0.01 ? ' on' : ''}" ${E.ro ? 'disabled' : ''} onclick="tgCutFade(${i},${f})">${f === 0 ? 'netto' : String(f).replace('.', ',')}</button>`).join('')}
             <span class="tg-lbl">s · ${desc}</span>
           </div>
           <div class="tg-row" style="margin-top:6px" onclick="event.stopPropagation()">
-            <button class="tg-btn tg-sm" onclick="tgPlayGiunz(${i})">🎧 Ascolta il punto di taglio</button>
-            ${E.ro ? '' : `<button class="tg-btn tg-sm" onclick="tgModCut(${i})">✏️ Modifica</button><button class="tg-btn tg-sm" onclick="tgDelCut(${i})">🗑 Togli</button>`}
+            <button class="tg-btn tg-sm" onclick="tgPlayGiunz(${i})">${tgI('cuffie')}Ascolta il punto di taglio</button>
+            ${E.ro ? '' : `<button class="tg-btn tg-sm" onclick="tgModCut(${i})">${tgI('matita')}Modifica</button><button class="tg-btn tg-sm" onclick="tgDelCut(${i})">${tgI('cestino')}Togli</button>`}
           </div></div>`;
     }).join('');
 }
@@ -825,8 +854,8 @@ function stop() {
     if (E.node) { try { E.node.onended = null; E.node.stop(); } catch (e) {} E.node = null; }
     if (E.playMode === 'orig') E.cur = playPosOrig();
     E.playMode = null; cancelAnimationFrame(E.raf);
-    const b = document.getElementById('tgPlayRes'); if (b) b.textContent = '▶ Ascolta risultato';
-    const c = document.getElementById('tgPlayCur'); if (c) c.textContent = '▶ Ascolta dal cursore';
+    const b = document.getElementById('tgPlayRes'); if (b) b.innerHTML = tgI('play') + 'Ascolta risultato';
+    const c = document.getElementById('tgPlayCur'); if (c) c.innerHTML = tgI('play') + 'Ascolta dal cursore';
     draw();
 }
 window.tgStop = stop;
@@ -850,14 +879,14 @@ function playPosOrig() {
 window.tgPlayOrig = function () {
     if (E.playMode === 'orig') { stop(); return; }
     playBuf(E.buf, E.cur, 0, 'orig');
-    const c = document.getElementById('tgPlayCur'); if (c) c.textContent = '⏸ Pausa';
+    const c = document.getElementById('tgPlayCur'); if (c) c.innerHTML = tgI('pausa') + 'Pausa';
 };
 window.tgPlaySel = function () { if (!E.sel) return; E.cur = E.sel.da; playBuf(E.buf, E.sel.da, E.sel.a - E.sel.da, 'orig'); };
 function renderPul() {
     const el = document.getElementById('tgPulBox'); if (!el) return;
     const p = E.pul, dis = E.ro ? 'disabled' : '';
     const ch = (on, txt, fn) => `<button class="tg-chip${on ? ' on' : ''}" ${dis} onclick="${fn}">${txt}</button>`;
-    el.innerHTML = `<div class="tg-box-t">🧽 Pulizia audio <span class="tg-lbl" style="font-weight:700">· vale per tutto il brano, l'originale resta intatto</span></div>
+    el.innerHTML = `<div class="tg-box-t">${tgI('pulisci')}Pulizia audio <span class="tg-lbl" style="font-weight:700">· vale per tutto il brano, l'originale resta intatto</span></div>
       <div class="tg-row" style="margin-top:6px"><span class="tg-lbl" style="min-width:120px">Fruscio / rumore</span>
         ${['Nessuna', 'Leggera', 'Media', 'Forte'].map((t, i) => ch(p.hiss === i, t, `tgSetPul('hiss',${i})`)).join('')}</div>
       <div class="tg-row"><span class="tg-lbl" style="min-width:120px">Rimbombo / ronzio</span>
@@ -865,11 +894,11 @@ function renderPul() {
       <div class="tg-row"><span class="tg-lbl" style="min-width:120px">Volume</span>
         ${ch(!p.norm, 'Originale', "tgSetPul('norm',false)")}${ch(p.norm, 'Uniforme e più alto', "tgSetPul('norm',true)")}</div>
       <div class="tg-row">
-        ${E.ro ? '' : `<button class="tg-btn tg-sm" onclick="tgTogliSilenzi()">✂️ Togli silenzi a inizio e fine</button>`}
+        ${E.ro ? '' : `<button class="tg-btn tg-sm" onclick="tgTogliSilenzi()">${tgI('forbici')}Togli silenzi a inizio e fine</button>`}
         <span style="flex:1"></span>
         <span class="tg-lbl">Confronta dal cursore:</span>
-        <button class="tg-btn tg-sm" onclick="tgConfronta(false)">▶ Prima</button>
-        <button class="tg-btn tg-sm pri" onclick="tgConfronta(true)">▶ Dopo</button>
+        <button class="tg-btn tg-sm" onclick="tgConfronta(false)">${tgI('play')}Prima</button>
+        <button class="tg-btn tg-sm pri" onclick="tgConfronta(true)">${tgI('play')}Dopo</button>
       </div>
       <div class="tg-hint" id="tgPulStato">Per il fruscio dei dischi vecchi di solito basta "Media"; "Forte" può rendere il suono un po' metallico.</div>`;
 }
@@ -881,12 +910,12 @@ window.tgTogliSilenzi = function () {
     if (!nuovi.length) { toast('Nessun silenzio da togliere'); return; }
     E.cuts = tgNorm([...E.cuts, ...nuovi], dur); E.dirty = true; stop();
     renderCuts(); renderDurate(); draw();
-    toast('✂️ Silenzi tolti: ' + nuovi.map(c => (c.a - c.da).toFixed(1).replace('.', ',') + ' s').join(' + '));
+    toast('Silenzi tolti: ' + nuovi.map(c => (c.a - c.da).toFixed(1).replace('.', ',') + ' s').join(' + '));
 };
 async function pulito() {
     const st = document.getElementById('tgPulStato');
-    const r = await tgPulisci(E.buf, E.pul, f => { if (st) st.textContent = '⏳ Pulisco il brano… ' + Math.round(f * 100) + '%'; });
-    if (st && tgPulNorm(E.pul)) st.textContent = '✓ Pulizia pronta';
+    const r = await tgPulisci(E.buf, E.pul, f => { if (st) st.textContent = 'Pulisco il brano… ' + Math.round(f * 100) + '%'; });
+    if (st && tgPulNorm(E.pul)) st.innerHTML = tgI('ok') + ' Pulizia pronta';
     return r;
 }
 window.tgConfronta = async function (dopo) {
@@ -907,7 +936,7 @@ window.tgPlayRis = async function (da) {
     ctx();
     const r = await risultato();
     playBuf(r.ab, da || 0, 0, 'ris');
-    const b = document.getElementById('tgPlayRes'); if (b) b.textContent = '⏸ Ferma';
+    const b = document.getElementById('tgPlayRes'); if (b) b.innerHTML = tgI('stop') + 'Ferma';
 };
 window.tgPlayGiunz = async function (i) {
     ctx();
@@ -963,6 +992,6 @@ window.tgSalva = async function () {
             tgChiudi(true);
         }
     } catch (e) { toast('Errore: ' + e.message); }
-    if (btn) { btn.disabled = false; btn.textContent = '💾 Salva'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = tgI('salva') + 'Salva'; }
 };
 })();
