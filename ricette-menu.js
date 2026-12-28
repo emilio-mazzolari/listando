@@ -34,7 +34,16 @@ body.rm-modo #rmLista{display:block}
 .rm-step button{width:34px;height:34px;border-radius:10px;border:none;background:var(--white);color:var(--accent);font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .rm-step b{font-size:20px;min-width:30px;text-align:center}
 .rm-osp{border:2px solid var(--grey-light);border-radius:14px;padding:10px;margin-bottom:8px}
-.rm-osp-r{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.rm-osp-r{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.rm-esig{width:100%;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:none;background:var(--grey-light);font-family:inherit;font-size:12.5px;font-weight:700;color:#999;cursor:pointer;text-align:left}
+.rm-esig span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm-esig em{font-style:normal;font-weight:900;color:#3384d4;flex-shrink:0}
+.rm-esig.ha{background:#eef5fd;color:#2b5d92}
+.rm-esig.open{border-radius:10px 10px 0 0}
+.rm-esig-p{background:#f7f9fc;border-radius:0 0 10px 10px;padding:10px 12px}
+.rm-cb{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
+.rm-cb label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#444;padding:5px 0;cursor:pointer}
+.rm-cb input{width:18px;height:18px;accent-color:#3384d4;flex-shrink:0}
 .rm-osp-r .form-input{padding:10px 12px}
 .rm-x{width:34px;height:34px;border-radius:50%;border:none;background:#fff0f0;color:#ff3b30;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .rm-add{width:100%;padding:11px;border-radius:12px;border:2px dashed var(--grey);background:none;font-family:inherit;font-weight:800;font-size:13px;color:#888;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
@@ -221,6 +230,7 @@ window.rmApri = function (id) {
     dirty = false; apriEditor();
 };
 function apriEditor() {
+    espanso = -1;
     const ed = document.getElementById('rmEd');
     ed.innerHTML = `<div class="rm-head">
         <button class="btn-back" onclick="rmChiudi()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
@@ -257,8 +267,7 @@ function renderEd() {
         ${M.ospiti.map((o, i) => `<div class="rm-osp">
             <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome del commensale" oninput="rmOsp(${i},'nome',this.value)">
             <button class="rm-x" title="Togli" onclick="rmOspDel(${i})">${I('x')}</button></div>
-            <div class="rm-chips">${INTOL.map(r => `<button class="rm-chip${(o.intol || []).includes(r.k) ? ' on' : ''}" onclick="rmIntol(${i},'${r.k}')">${r.n}</button>`).join('')}</div>
-            <input class="form-input" style="margin-top:8px;padding:9px 12px;font-size:13px" value="${esc(o.note || '')}" placeholder="Altre allergie o note (es. niente funghi)" oninput="rmOsp(${i},'note',this.value)">
+            ${esigenzeHtml(o, i)}
         </div>`).join('')}
         <button class="rm-add" onclick="rmOspAdd()">${I('piu')} Aggiungi commensale</button>
         ${riepilogoIntol()}
@@ -302,6 +311,20 @@ function piattoHtml(x, i, j) {
         <button class="rm-mini" title="Su" onclick="rmPiattoSposta(${i},${j},-1)" ${j ? '' : 'disabled style="opacity:.3"'}>${I('su')}</button>
         <button class="rm-x" title="Togli" onclick="rmPiattoDel(${i},${j})">${I('x')}</button></div>`;
 }
+// Esigenze alimentari: una riga riassuntiva; si apre un elenco di caselle solo quando serve
+function esigenzeHtml(o, i) {
+    const sel = INTOL.filter(r => (o.intol || []).includes(r.k)).map(r => r.n);
+    const riass = [...sel, o.note ? esc(o.note) : ''].filter(Boolean).join(' · ');
+    const aperto = espanso === i;
+    return `<button class="rm-esig${riass ? ' ha' : ''}${aperto ? ' open' : ''}" onclick="rmEsig(${i})">
+            <span>${riass ? riass : 'Nessuna esigenza alimentare'}</span><em>${aperto ? 'Chiudi' : riass ? 'Modifica' : 'Aggiungi'}</em></button>
+        ${aperto ? `<div class="rm-esig-p">
+            <div class="rm-cb">${INTOL.map(r => `<label><input type="checkbox" ${(o.intol || []).includes(r.k) ? 'checked' : ''} onchange="rmIntol(${i},'${r.k}')">${r.n}</label>`).join('')}</div>
+            <input class="form-input" style="margin-top:8px;padding:9px 12px;font-size:13px" value="${esc(o.note || '')}" placeholder="Altre allergie o note (es. niente funghi)" oninput="rmOsp(${i},'note',this.value)" onchange="renderEd()">
+        </div>` : ''}`;
+}
+let espanso = -1;
+window.rmEsig = i => { espanso = espanso === i ? -1 : i; renderEd(); };
 function riepilogoIntol() {
     const righe = INTOL.map(r => ({ r, chi: M.ospiti.filter(o => (o.intol || []).includes(r.k)) })).filter(x => x.chi.length)
         .map(x => `<b>${x.r.n}</b>: ${x.chi.map(o => esc(o.nome || 'commensale')).join(', ')}`);
@@ -345,8 +368,8 @@ function spesaHtml() {
 window.rmSet = (k, v) => { M[k] = v; segna(); };
 window.rmPersone = d => { M.persone = Math.max(1, Math.min(99, M.persone + d)); segna(); renderEd(); };
 window.rmOsp = (i, k, v) => { M.ospiti[i][k] = v; segna(); if (k !== 'nome') return; const a = document.querySelector('#rmBody .rm-avv'); if (a) a.outerHTML = riepilogoIntol() || '<span></span>'; };
-window.rmOspAdd = () => { M.ospiti.push({ nome: '', intol: [], note: '' }); if (M.ospiti.length > M.persone) M.persone = M.ospiti.length; segna(); renderEd(); const ins = document.querySelectorAll('#rmBody .rm-osp .rm-osp-r input'); if (ins.length) ins[ins.length - 1].focus(); };
-window.rmOspDel = i => { M.ospiti.splice(i, 1); segna(); renderEd(); };
+window.rmOspAdd = () => { espanso = -1; M.ospiti.push({ nome: '', intol: [], note: '' }); if (M.ospiti.length > M.persone) M.persone = M.ospiti.length; segna(); renderEd(); const ins = document.querySelectorAll('#rmBody .rm-osp .rm-osp-r input'); if (ins.length) ins[ins.length - 1].focus(); };
+window.rmOspDel = i => { espanso = -1; M.ospiti.splice(i, 1); segna(); renderEd(); };
 window.rmIntol = (i, k) => {
     const o = M.ospiti[i]; o.intol = o.intol || [];
     o.intol = o.intol.includes(k) ? o.intol.filter(x => x !== k) : [...o.intol, k];
