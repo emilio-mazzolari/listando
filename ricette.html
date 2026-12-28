@@ -258,6 +258,10 @@
         /* Ingredients builder */
         .ing-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
         .ing-row-edit { display: flex; gap: 6px; align-items: center; }
+        .ing-ord { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        .ing-ord button, .ing-ord-sel { border: 1.5px solid var(--grey); background: var(--white); color: #555; font: inherit; font-size: 12px; font-weight: 800; padding: 6px 11px; border-radius: 10px; cursor: pointer; }
+        .ing-ord button:hover { border-color: var(--accent); color: var(--accent); }
+        .ing-ord-sel { padding: 5px 8px; margin-left: auto; text-transform: none; letter-spacing: 0; }
         .ing-input-nome {
             flex: 1; padding: 10px 12px; border-radius: 12px;
             border: 2px solid var(--grey); font-size: 14px; font-family: inherit; outline: none;
@@ -444,6 +448,11 @@
 
         <div class="form-group">
             <label class="form-label">Ingredienti</label>
+            <div class="ing-ord">
+                <button type="button" onclick="ordinaRigheIng('az')">A → Z</button>
+                <button type="button" onclick="ordinaRigheIng('qta')">Più presenti prima</button>
+                <button type="button" onclick="ordinaRigheIng('doppi')">Togli doppioni</button>
+            </div>
             <div class="ing-list" id="ingList"></div>
             <button class="btn-add-ing" type="button" onclick="aggiungiRigaIng()">+ Aggiungi ingrediente</button>
         </div>
@@ -978,6 +987,42 @@ function scalaQta(qtaStr, fattore) {
     return r % 1 === 0 ? String(r) : r.toFixed(1);
 }
 
+// quanto "pesa" un ingrediente nella ricetta, per metterli dal più presente al meno; q.b. in fondo
+const PESO_UNITA = { g: 1, kg: 1000, ml: 1, l: 1000, cucchiai: 15, cucchiaini: 5, tazze: 240, fette: 30, spicchi: 5, rametti: 2, foglie: 1, 'n.': 60, '': 60 };
+function pesoIng(i) {
+    const q = parseFloat(String(i.quantita ?? '').replace(',', '.'));
+    if (isNaN(q) || i.unita === 'q.b.') return -1;
+    return q * (PESO_UNITA[i.unita] ?? 60);
+}
+const cmpIng = {
+    az: (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'it', { sensitivity: 'base' }),
+    qta: (a, b) => pesoIng(b) - pesoIng(a) || String(a.nome || '').localeCompare(String(b.nome || ''), 'it', { sensitivity: 'base' }),
+};
+// nel dettaglio l'ordine si sceglie solo per guardare: si tiene l'indice originale per la modifica al volo
+function righeOrdinate(ings) {
+    const o = localStorage.getItem('ric_ord_ing') || '';
+    const righe = ings.map((i, j) => ({ i, j }));
+    return cmpIng[o] ? righe.sort((a, b) => cmpIng[o](a.i, b.i)) : righe;
+}
+function cambiaOrdIng(v) {
+    localStorage.setItem('ric_ord_ing', v);
+    const r = ricette.find(x => x.id === dettaglioRicId);
+    aggiornaIngList(Array.isArray(r?.ingredienti) ? r.ingredienti : [], porzioniCorrente / porzioniBase);
+}
+function ordinaRigheIng(modo) {
+    const list = document.getElementById('ingList');
+    const righe = [...list.querySelectorAll('.ing-row-edit')];
+    const dati = el => ({ el, nome: el.querySelector('.ing-input-nome').value.trim(), quantita: el.querySelector('.ing-input-qty').value.trim(), unita: el.querySelector('.ing-select-unit').value });
+    let v = righe.map(dati);
+    if (modo === 'doppi') {
+        const visti = new Set(); let tolti = 0;
+        v.forEach(x => { const k = x.nome.toLowerCase(); if (!k) return; if (visti.has(k)) { x.el.remove(); tolti++; } else visti.add(k); });
+        toast(tolti ? `Tolti ${tolti} doppioni` : 'Nessun doppione'); return;
+    }
+    v.sort(cmpIng[modo]).forEach(x => list.appendChild(x.el));
+    toast(modo === 'az' ? 'In ordine alfabetico' : 'Dal più presente al meno');
+}
+
 function ingRigaHtml(i, j, fattore) {
     const qtaScalata = scalaQta(i.quantita, fattore);
     const hasQta = i.quantita !== '' && i.quantita != null && !isNaN(parseFloat(String(i.quantita).replace(',', '.')));
@@ -991,7 +1036,7 @@ function ingRigaHtml(i, j, fattore) {
 function aggiornaIngList(ings, fattore) {
     const porzioniDisplay = scalaQta(String(porzioniBase), fattore) || String(Math.round(porzioniCorrente * 10) / 10);
     document.getElementById('porzioniNum').textContent = porzioniDisplay;
-    document.getElementById('detIngList').innerHTML = ings.map((i, j) => ingRigaHtml(i, j, fattore)).join('');
+    document.getElementById('detIngList').innerHTML = righeOrdinate(ings).map(({ i, j }) => ingRigaHtml(i, j, fattore)).join('');
 }
 
 function renderIngHtml(ings, fattore) {
@@ -1006,8 +1051,10 @@ function renderIngHtml(ings, fattore) {
                 <button class="porzioni-btn" onclick="cambiaPortions(+1)">+</button>
             </div>
         </div>`;
-    const rows = ings.map((i, j) => ingRigaHtml(i, j, fattore)).join('');
-    return `<div class="section-label det-lab">Ingredienti<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">✏️ Modifica ingredienti</button></div>${scalerHtml}<div id="detIngList">${rows}</div>`;
+    const rows = righeOrdinate(ings).map(({ i, j }) => ingRigaHtml(i, j, fattore)).join('');
+    const o = localStorage.getItem('ric_ord_ing') || '';
+    const sel = `<select class="ing-ord-sel" onchange="cambiaOrdIng(this.value)" title="Ordina gli ingredienti">${[['', 'Ordine ricetta'], ['az', 'A → Z'], ['qta', 'Più presenti prima']].map(([v, t]) => `<option value="${v}"${v === o ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    return `<div class="section-label det-lab">Ingredienti<span style="display:flex;gap:6px;align-items:center">${sel}<button class="det-mod" onclick="apriModifica(dettaglioRicId, true)">✏️ Modifica ingredienti</button></span></div>${scalerHtml}<div id="detIngList">${rows}</div>`;
 }
 
 function cambiaPortions(delta) {
