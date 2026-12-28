@@ -391,7 +391,7 @@ function piattoHtml(x, i, j) {
 // Esigenze alimentari: una riga riassuntiva; si apre un elenco di caselle solo quando serve
 function esigenzeHtml(o, i) {
     const sel = INTOL.filter(r => (o.intol || []).includes(r.k)).map(r => r.n);
-    const riass = [...sel, o.note ? esc(o.note) : '', (o.piace || []).length ? 'Piace: ' + o.piace.map(esc).join(', ') : '', (o.nonPiace || []).length ? 'Non piace: ' + o.nonPiace.map(esc).join(', ') : '', o.email ? (o.invito === 'modifica' ? 'invitato, può modificare' : o.invito === 'vede' ? 'invitato a vedere' : 'profilo collegato') : ''].filter(Boolean).join(' · ');
+    const riass = [...sel, o.note ? esc(o.note) : '', (o.piace || []).length ? 'Piace: ' + ordinaGusti(o.piace).map(esc).join(', ') : '', (o.nonPiace || []).length ? 'Non piace: ' + ordinaGusti(o.nonPiace).map(esc).join(', ') : '', o.email ? (o.invito === 'modifica' ? 'invitato, può modificare' : o.invito === 'vede' ? 'invitato a vedere' : 'profilo collegato') : ''].filter(Boolean).join(' · ');
     const aperto = espanso === i;
     return `<button class="rm-esig${riass ? ' ha' : ''}${aperto ? ' open' : ''}" onclick="rmEsig(${i})">
             <span>${riass ? riass : 'Nessuna esigenza alimentare'}</span><em>${aperto ? 'Chiudi' : riass ? 'Modifica' : 'Aggiungi'}</em></button>
@@ -414,15 +414,21 @@ function esigenzeHtml(o, i) {
             <div class="rm-hint">${o.profilo ? `${I('ok')} Collegato al profilo Listando di <b>${esc(o.profilo)}</b>.` : o.email ? 'Questa email non ha ancora un profilo Listando: riceverà l\'invito e vedrà il menu quando si registra.' : 'Con l\'email colleghi il commensale al suo profilo Listando e puoi invitarlo a vedere o modificare il menu.'}${o.invito ? ' L\'invito parte quando salvi.' : ''}</div>
         </div>` : ''}`;
 }
+// gusti sempre con l'iniziale maiuscola, senza doppioni e in ordine alfabetico
+function ordinaGusti(a) {
+    const visti = new Set();
+    return (a || []).map(x => cap(String(x).trim())).filter(x => x && !visti.has(x.toLowerCase()) && visti.add(x.toLowerCase()))
+        .sort((x, y) => x.localeCompare(y, 'it', { sensitivity: 'base' }));
+}
 function tagHtml(o, i, k, tit, ph) {
-    const v = o[k] || [];
+    const v = o[k] = ordinaGusti(o[k]);
     return `<div class="rm-pl">${tit}</div><div class="rm-tags ${k === 'piace' ? 'si' : 'no'}">${v.map((g, j) => `<span>${esc(g)}<button onclick="rmTagDel(${i},'${k}',${j})" aria-label="Togli">×</button></span>`).join('')}
         <input placeholder="${v.length ? 'aggiungi…' : ph}" onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();rmTagAdd(${i},'${k}',this)}" onblur="rmTagAdd(${i},'${k}',this)"></div>`;
 }
 let espanso = -1;
 window.rmTagAdd = (i, k, el) => {
     const v = el.value.split(',').map(x => x.trim()).filter(Boolean); if (!v.length) return;
-    const o = M.ospiti[i]; o[k] = [...new Set([...(o[k] || []), ...v.map(x => x.toLowerCase())])];
+    const o = M.ospiti[i]; o[k] = ordinaGusti([...(o[k] || []), ...v]);
     el.value = ''; segna(); renderEd();
     const ni = document.querySelector(`#rmBody .rm-tags.${k === 'piace' ? 'si' : 'no'} input`); if (ni) ni.focus();
 };
@@ -446,7 +452,7 @@ function riepilogoIntol() {
     const righe = INTOL.map(r => ({ r, chi: M.ospiti.filter(o => (o.intol || []).includes(r.k)) })).filter(x => x.chi.length)
         .map(x => `<b>${x.r.n}</b>: ${x.chi.map(o => esc(nomeOsp(o))).join(', ')}`);
     const note = M.ospiti.filter(o => o.note).map(o => `<b>${esc(nomeOsp(o))}</b>: ${esc(o.note)}`);
-    const np = M.ospiti.filter(o => (o.nonPiace || []).length).map(o => `<b>${esc(nomeOsp(o))}</b> non ama: ${o.nonPiace.map(esc).join(', ')}`);
+    const np = M.ospiti.filter(o => (o.nonPiace || []).length).map(o => `<b>${esc(nomeOsp(o))}</b> non ama: ${ordinaGusti(o.nonPiace).map(esc).join(', ')}`);
     const tutte = [...righe, ...note, ...np];
     if (!tutte.length) return '';
     const nW = M.portate.reduce((a, p) => a + p.piatti.filter(x => conflitti(x).length || gusti(x).nonPiace.length).length, 0);
@@ -552,7 +558,7 @@ window.rmSalva = async function () {
     const row = {
         email_utente: userEmail, nome: (M.nome || '').trim() || 'Menu', data: M.data || null, persone: M.persone,
         ospiti: M.ospiti.filter(o => (o.nome || '').trim() || (o.cognome || '').trim() || (o.intol || []).length || o.note || o.email || (o.piace || []).length || (o.nonPiace || []).length)
-            .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: o.piace || [], nonPiace: o.nonPiace || [], email: o.email || '', tel: o.tel || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
+            .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: ordinaGusti(o.piace), nonPiace: ordinaGusti(o.nonPiace), email: o.email || '', tel: o.tel || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
         // il titolo resta salvato col piatto: serve a chi vede il menu senza avere la ricetta
         portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti.map(x => x.ricetta_id ? { ricetta_id: x.ricetta_id, titolo: nomePiatto(x) } : x) })),
         note: M.note || '', updated_at: new Date().toISOString()
