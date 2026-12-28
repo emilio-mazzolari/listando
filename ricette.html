@@ -1010,6 +1010,18 @@ function scalaQta(qtaStr, fattore) {
     return r % 1 === 0 ? String(r) : r.toFixed(1);
 }
 
+// "1 cucchiaio", "2 cucchiai": l'unità al singolare quando la quantità è 1 o meno
+const UNITA_SING = { cucchiai: 'cucchiaio', cucchiaini: 'cucchiaino', tazze: 'tazza', fette: 'fetta', spicchi: 'spicchio', rametti: 'rametto', foglie: 'foglia' };
+function unitaPer(u, q) {
+    const n = parseFloat(String(q ?? '').replace(',', '.'));
+    return u && UNITA_SING[u] && !isNaN(n) && n <= 1 ? UNITA_SING[u] : (u || '');
+}
+window.unitaPer = unitaPer;
+// iniziale maiuscola mentre si scrive, senza spostare il cursore
+function capInput(el) {
+    const v = el.value, c = v.charAt(0);
+    if (c && c !== c.toUpperCase()) { const a = el.selectionStart, b = el.selectionEnd; el.value = c.toUpperCase() + v.slice(1); el.setSelectionRange(a, b); }
+}
 // quanto "pesa" un ingrediente nella ricetta, per metterli dal più presente al meno; q.b. in fondo
 const PESO_UNITA = { g: 1, kg: 1000, ml: 1, l: 1000, cucchiai: 15, cucchiaini: 5, tazze: 240, fette: 30, spicchi: 5, rametti: 2, foglie: 1, 'n.': 60, '': 60 };
 function pesoIng(i) {
@@ -1049,7 +1061,7 @@ function ordinaRigheIng(modo) {
 function ingRigaHtml(i, j, fattore) {
     const qtaScalata = scalaQta(i.quantita, fattore);
     const hasQta = i.quantita !== '' && i.quantita != null && !isNaN(parseFloat(String(i.quantita).replace(',', '.')));
-    const qtaHtml = [qtaScalata, i.unita].filter(Boolean).join(' ');
+    const qtaHtml = [qtaScalata, unitaPer(i.unita, qtaScalata)].filter(Boolean).join(' ');
     return `<div class="ingredient-row">
         <div class="ing-qty${hasQta ? ' ing-qty-editable' : ''}" ${hasQta ? `onclick="editIngQty(${j},this)"` : ''}>${qtaHtml}</div>
         <div class="ing-nome">${esc(cap(i.nome))}${Array.isArray(i.alternative) && i.alternative.length ? `<div class="ing-alt-v">⇄ oppure ${i.alternative.map(a => esc(a)).join(', ')}</div>` : ''}</div>
@@ -1102,7 +1114,7 @@ function editIngQty(idx, el) {
     input.type = 'number'; input.step = 'any'; input.min = '0.01';
     input.value = qtaAttuale; input.className = 'ing-qty-input';
     el.innerHTML = ''; el.appendChild(input);
-    if (ing.unita) el.insertAdjacentText('beforeend', ' ' + ing.unita);
+    if (ing.unita) el.insertAdjacentText('beforeend', ' ' + unitaPer(ing.unita, qtaAttuale));
     input.focus(); input.select();
 
     let applied = false;
@@ -1245,7 +1257,7 @@ function aggiungiAllaSpesa(id) {
 function apriSpesaConIngredienti(ings) {
     // Render ingredient checkboxes (all pre-checked)
     document.getElementById('ingSelList').innerHTML = ings.map((ing, idx) => {
-        const qtaStr = [ing.quantita, ing.unita].filter(Boolean).join(' ');
+        const qtaStr = [ing.quantita, unitaPer(ing.unita, ing.quantita)].filter(Boolean).join(' ');
         return `<label class="ing-sel-row">
             <input type="checkbox" class="ing-sel-cb" data-idx="${idx}" checked>
             <span class="ing-sel-nome">${cap(ing.nome)}</span>
@@ -1301,7 +1313,7 @@ async function confermaAggiungiSpesa() {
     const rows = selected.map(i => ({
         email_utente: emailUtente,
         nome: cap(i.nome),
-        quantita: [i.quantita, i.unita].filter(Boolean).join(' ') || null,
+        quantita: [i.quantita, unitaPer(i.unita, i.quantita)].filter(Boolean).join(' ') || null,
         completato: false,
     }));
 
@@ -1498,7 +1510,7 @@ function renderAlt(row) {
     const sugg = suggerisciAlt(row.querySelector('.ing-input-nome').value).filter(a => !alt.some(x => x.toLowerCase() === a.toLowerCase()));
     box.innerHTML = `<div class="ing-alt-t">Al posto di questo puoi usare</div>
         <div class="ing-alt-tags">${alt.map((a, k) => `<span class="ing-alt-tag">${esc(a)}<button type="button" onclick="altTogli(this,${k})">×</button></span>`).join('')}
-        <input class="ing-alt-in" type="text" placeholder="${alt.length ? 'altra alternativa…' : 'scrivi un ingrediente alternativo…'}" onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();altAggiungi(this,this.value)}" onblur="if(this.value.trim())altAggiungi(this,this.value)"></div>
+        <input class="ing-alt-in" type="text" oninput="capInput(this)" placeholder="${alt.length ? 'altra alternativa…' : 'scrivi un ingrediente alternativo…'}" onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();altAggiungi(this,this.value)}" onblur="if(this.value.trim())altAggiungi(this,this.value)"></div>
         ${sugg.length ? `<div class="ing-alt-sugg"><span>Suggeriti:</span>${sugg.map(a => `<button type="button" onclick="altAggiungi(this,'${a.replace(/'/g, "\\'")}')">+ ${esc(a)}</button>`).join('')}</div>` : ''}`;
 }
 function altApri(btn) {
@@ -1526,7 +1538,7 @@ function aggiungiRigaIng(ing = {}) {
     div.dataset.alt = JSON.stringify(Array.isArray(ing.alternative) ? ing.alternative : []);
     const opts = UNITA.map(u => `<option value="${u}"${u===(ing.unita||'')?'  selected':''}>${u||'—'}</option>`).join('');
     div.innerHTML = `
-        <input class="ing-input-nome" type="text" placeholder="Ingrediente" value="${esc(ing.nome||'')}" oninput="renderAlt(this.parentElement)">
+        <input class="ing-input-nome" type="text" placeholder="Ingrediente" value="${esc(cap(ing.nome||''))}" oninput="capInput(this);renderAlt(this.parentElement)">
         <input class="ing-input-qty" type="text" placeholder="Qty" value="${esc(ing.quantita||'')}">
         <select class="ing-select-unit">${opts}</select>
         <button class="btn-alt-ing" type="button" onclick="altApri(this)" title="Ingredienti alternativi">⇄<b></b></button>
@@ -1675,6 +1687,6 @@ carica().then(() => {
     </div>
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
-<script src="/ricette-menu.js?v=13"></script>
+<script src="/ricette-menu.js?v=14"></script>
 <script src="/sidebar.js?v=2"></script></body>
 </html>

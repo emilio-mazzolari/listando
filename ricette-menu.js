@@ -526,7 +526,7 @@ function spesaLista() {
 function spesaHtml() {
     const l = spesaLista();
     if (!l.length) return `<div class="tg-hint" style="font-size:13px;color:#999;font-weight:600">Aggiungi piatti dalle tue ricette: qui compaiono gli ingredienti già calcolati per ${M.persone} persone.</div>`;
-    return l.map(i => `<div class="rm-ing"><span>${esc(i.nome)}</span><span>${esc([i.quantita, i.unita].filter(Boolean).join(' '))}</span></div>`).join('') +
+    return l.map(i => `<div class="rm-ing"><span>${esc(i.nome)}</span><span>${esc([i.quantita, window.unitaPer ? unitaPer(i.unita, i.quantita) : i.unita].filter(Boolean).join(' '))}</span></div>`).join('') +
         `<button class="rm-big" onclick="rmSpesa()">${I('spesa')} Aggiungi alla lista spesa</button>`;
 }
 
