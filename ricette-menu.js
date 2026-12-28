@@ -30,8 +30,11 @@ body.rm-modo #rmLista{display:block}
 .rm-chips{display:flex;gap:6px;flex-wrap:wrap}
 .rm-chip{padding:6px 11px;border-radius:16px;border:2px solid var(--grey);background:var(--white);font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;color:#666}
 .rm-chip.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
-.rm-step{display:inline-flex;align-items:center;gap:12px;background:var(--grey-light);border-radius:14px;padding:6px 10px}
-.rm-step button{width:34px;height:34px;border-radius:10px;border:none;background:var(--white);color:var(--accent);font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.rm-dett{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+.rm-dett .form-input{min-width:0;padding-left:10px;padding-right:8px}
+.rm-step{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--grey-light);border-radius:14px;padding:6px;height:52px;box-sizing:border-box}
+.rm-step b{flex:1}
+.rm-step button{width:40px;height:40px;border-radius:10px;border:none;background:var(--white);color:var(--accent);font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .rm-step b{font-size:20px;min-width:30px;text-align:center}
 .rm-osp{border:2px solid var(--grey-light);border-radius:14px;padding:10px;margin-bottom:8px}
 .rm-osp-r{display:flex;gap:8px;align-items:center;margin-bottom:6px}
@@ -332,15 +335,14 @@ function renderEd() {
         <div class="rm-sez-t">${I('info')}Dettagli</div>
         <div class="form-group"><label class="form-label">Nome del menu</label>
             <input class="form-input" value="${esc(M.nome)}" placeholder="Scrivi il nome del menu" oninput="rmSet('nome',this.value)"></div>
-        <div class="form-row">
+        <div class="rm-dett">
             <div class="form-group"><label class="form-label">Data</label><input class="form-input" type="date" value="${esc(M.data || '')}" onchange="rmSet('data',this.value)"></div>
-            <div class="form-group"><label class="form-label">Persone</label>
-                <div class="rm-step"><button onclick="rmPersone(-1)">−</button><b id="rmPers">${M.persone}</b><button onclick="rmPersone(1)">+</button></div></div>
+            <div class="form-group"><label class="form-label">Orario</label><input class="form-input" type="time" value="${esc(M.orario || '')}" onchange="rmSet('orario',this.value);renderEd()"></div>
         </div>
-        <div class="form-group" style="margin-bottom:10px"><label class="form-label">Pasto</label>
+        <div class="form-group"><label class="form-label">Persone</label>
+            <div class="rm-step"><button onclick="rmPersone(-1)" aria-label="Meno">−</button><b id="rmPers">${M.persone}</b><button onclick="rmPersone(1)" aria-label="Più">+</button></div></div>
+        <div class="form-group" style="margin-bottom:0"><label class="form-label">Pasto</label>
             <div class="rm-chips">${PASTI.map(p => `<button class="rm-chip${M.pasto === p ? ' on' : ''}" onclick="rmPasto('${p}')">${p}</button>`).join('')}</div></div>
-        <div class="form-group" style="margin-bottom:0"><label class="form-label">Orario</label>
-            <input class="form-input" type="time" style="max-width:160px" value="${esc(M.orario || '')}" onchange="rmSet('orario',this.value);renderEd()"></div>
     </div>
     <div class="rm-sez rm-o4" style="--c:#8e5cd9;--cb:#f3edfc">
         <div class="rm-sez-t">${I('spesa')}Spesa per ${M.persone} persone</div>
