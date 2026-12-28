@@ -353,7 +353,18 @@
         <button class="btn-add-hdr" onclick="apriModale()">+</button>
     </div>
     <div class="search-bar">
-        <input class="search-input" id="searchInput" type="search" placeholder="Cerca ricetta…" oninput="render()">
+        <div style="display:flex;gap:8px">
+            <input class="search-input" id="searchInput" type="search" placeholder="Cerca ricetta…" oninput="render()">
+            <select class="search-input" id="ordineSel" style="width:auto;flex-shrink:0;padding-right:10px;font-weight:700;color:#555;cursor:pointer" onchange="localStorage.setItem('ric_ordine',this.value);render()" title="Ordina le ricette">
+                <option value="recenti">Più recenti</option>
+                <option value="vecchie">Meno recenti</option>
+                <option value="az">Nome A → Z</option>
+                <option value="za">Nome Z → A</option>
+                <option value="veloci">Più veloci</option>
+                <option value="lente">Più lunghe</option>
+                <option value="categoria">Per categoria</option>
+            </select>
+        </div>
     </div>
     <div class="chips-scroll" id="chipsRow"></div>
 </div>
@@ -863,6 +874,7 @@ function popolaForm(dati) {
 }
 
 // ── Carica ────────────────────────────────────────────────────────────
+{ const o = localStorage.getItem('ric_ordine'); const sel = document.getElementById('ordineSel'); if (o && sel && [...sel.options].some(x => x.value === o)) sel.value = o; }
 async function carica() {
     const { data } = await sb.from('ricette').select('*').eq('email_utente', userEmail).order('created_at', { ascending: false });
     ricette = data || [];
@@ -885,6 +897,22 @@ function render() {
         if (q && !r.titolo.toLowerCase().includes(q) && !(Array.isArray(r.ingredienti) && r.ingredienti.some(i => (i.nome || '').toLowerCase().includes(q)))) return false;
         return true;
     });
+    // ordine scelto (si ricorda); a parità vale il nome
+    const ord = document.getElementById('ordineSel')?.value || 'recenti';
+    const nome = (a, b) => (a.titolo || '').localeCompare(b.titolo || '', 'it', { sensitivity: 'base' });
+    const data = r => Date.parse(r.created_at) || 0;
+    const tempo = r => parseFloat(r.tempo_prep) || null;
+    const CAT_ORD = CATEGORIE.filter(c => c !== 'Tutte');
+    const cmp = {
+        recenti: (a, b) => data(b) - data(a) || nome(a, b),
+        vecchie: (a, b) => data(a) - data(b) || nome(a, b),
+        az: nome,
+        za: (a, b) => nome(b, a),
+        veloci: (a, b) => (tempo(a) ?? 1e9) - (tempo(b) ?? 1e9) || nome(a, b),
+        lente: (a, b) => (tempo(b) ?? -1) - (tempo(a) ?? -1) || nome(a, b),
+        categoria: (a, b) => CAT_ORD.indexOf(a.categoria || 'Altro') - CAT_ORD.indexOf(b.categoria || 'Altro') || nome(a, b),
+    }[ord] || ((a, b) => data(b) - data(a));
+    list.sort(cmp);
     const grid = document.getElementById('recipeGrid');
     if (!list.length) { grid.innerHTML = `<div class="empty-msg">Nessuna ricetta${q?' trovata':''} 🍳</div>`; return; }
     grid.innerHTML = list.map(r => {
