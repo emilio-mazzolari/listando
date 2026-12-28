@@ -119,7 +119,6 @@ const INTOL = [
 const PORTATE_BASE = ['Antipasto', 'Primo', 'Secondo', 'Contorno', 'Dolce'];
 const PORTATE_EXTRA = ['Aperitivo', 'Antipasto', 'Primo', 'Secondo', 'Contorno', 'Formaggi', 'Frutta', 'Dolce', 'Vini e bevande', 'Caffè e digestivi'];
 const PORT_CAT = { aperitivo: ['Antipasti', 'Bevande'], antipast: ['Antipasti'], primo: ['Primi'], primi: ['Primi'], secondo: ['Secondi'], secondi: ['Secondi'], contorn: ['Contorni'], dolc: ['Dolci'], dessert: ['Dolci'], frutta: ['Dolci'], vin: ['Bevande'], bevand: ['Bevande'], caff: ['Bevande', 'Dolci'], digestiv: ['Bevande'] };
-const OCCASIONI = { 'Natale': 'Menu di Natale', 'Vigilia di Natale': 'Menu della Vigilia', 'Capodanno': 'Menu di Capodanno', 'Pasqua': 'Menu di Pasqua', 'Compleanno': 'Menu del compleanno', 'Cena con amici': 'Cena con amici', 'Pranzo della domenica': 'Pranzo della domenica' };
 
 let menu = [], M = null, dirty = false, caricato = false;
 
@@ -246,8 +245,7 @@ function renderEd() {
     <div class="rm-sez" style="--c:#ff6b35;--cb:#fff3ec">
         <div class="rm-sez-t">${I('info')}Dettagli</div>
         <div class="form-group"><label class="form-label">Nome del menu</label>
-            <input class="form-input" value="${esc(M.nome)}" placeholder="Es. Menu di Natale" oninput="rmSet('nome',this.value)"></div>
-        <div class="rm-chips" style="margin:-4px 0 14px">${Object.keys(OCCASIONI).map(o => `<button class="rm-chip${M.nome === OCCASIONI[o] ? ' on' : ''}" onclick="rmOccasione('${o}')">${o}</button>`).join('')}</div>
+            <input class="form-input" value="${esc(M.nome)}" placeholder="Scrivi il nome del menu" oninput="rmSet('nome',this.value)"></div>
         <div class="form-row">
             <div class="form-group"><label class="form-label">Data</label><input class="form-input" type="date" value="${esc(M.data || '')}" onchange="rmSet('data',this.value)"></div>
             <div class="form-group"><label class="form-label">Persone</label>
@@ -345,7 +343,6 @@ function spesaHtml() {
 }
 
 window.rmSet = (k, v) => { M[k] = v; segna(); };
-window.rmOccasione = o => { M.nome = OCCASIONI[o]; segna(); renderEd(); };
 window.rmPersone = d => { M.persone = Math.max(1, Math.min(99, M.persone + d)); segna(); renderEd(); };
 window.rmOsp = (i, k, v) => { M.ospiti[i][k] = v; segna(); if (k !== 'nome') return; const a = document.querySelector('#rmBody .rm-avv'); if (a) a.outerHTML = riepilogoIntol() || '<span></span>'; };
 window.rmOspAdd = () => { M.ospiti.push({ nome: '', intol: [], note: '' }); if (M.ospiti.length > M.persone) M.persone = M.ospiti.length; segna(); renderEd(); const ins = document.querySelectorAll('#rmBody .rm-osp .rm-osp-r input'); if (ins.length) ins[ins.length - 1].focus(); };
