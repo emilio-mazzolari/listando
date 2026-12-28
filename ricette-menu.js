@@ -16,7 +16,7 @@ body.rm-modo #rmLista{display:block}
 .rm-card-p{font-size:12.5px;color:#666;font-weight:600;line-height:1.5}
 .rm-vuoto{text-align:center;padding:40px 20px;color:#aaa;font-weight:700;font-size:15px;line-height:1.5}
 .rm-nuovo{width:100%;padding:15px;border-radius:18px;border:2.5px dashed var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:900;font-size:15px;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:14px}
-#rmEd{display:none;position:fixed;inset:0;z-index:350;background:var(--bg);flex-direction:column}
+#rmEd{display:none;position:fixed;inset:0;z-index:290;background:var(--bg);flex-direction:column}
 #rmEd.open{display:flex}
 .rm-head{display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top,12px));background:var(--white);border-bottom:2px solid var(--grey-light)}
 .rm-head .header-title{font-size:17px}
@@ -474,6 +474,76 @@ window.rmStampa = function () {
         ${port.map(p => `<h2>${esc(p.nome)}</h2>${p.piatti.map(x => `<p>${esc(nomePiatto(x))}</p>`).join('')}`).join('')}
         <div class="orn">• • •</div>`;
     window.print();
+};
+
+// ── Dal dettaglio di una ricetta: aggiungila a un menu (esistente o nuovo) ──
+const PORT_DA_CAT = { Antipasti: 'Antipasto', Primi: 'Primo', Secondi: 'Secondo', Contorni: 'Contorno', Dolci: 'Dolce', Bevande: 'Vini e bevande' };
+let daRic = null;
+function sheetDaRic(titolo, corpo) {
+    let el = document.getElementById('rmDaRic');
+    if (!el) {
+        el = document.createElement('div'); el.className = 'modal-overlay'; el.id = 'rmDaRic';
+        el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+        document.body.appendChild(el);
+    }
+    el.innerHTML = `<div class="modal-box"><div class="modal-handle"></div><div class="modal-title">${titolo}</div>${corpo}
+        <button class="btn-save-modal" style="background:var(--white);color:#aaa;border:2px solid var(--grey)" onclick="document.getElementById('rmDaRic').classList.remove('open')">Annulla</button></div>`;
+    el.classList.add('open');
+}
+window.rmDaRicetta = async function (id) {
+    const ric = ricette.find(x => x.id === id); if (!ric) return;
+    daRic = ric;
+    if (!caricato) { sheetDaRic('Aggiungi a un menu', '<div class="rm-vuoto" style="padding:20px">Carico i menu…</div>'); await carica(); }
+    const voci = menu.map(m => {
+        const c = (M && M.id === m.id) ? M : m;
+        const gia = (c.portate || []).some(p => (p.piatti || []).some(x => x.ricetta_id === id));
+        return `<div class="rm-pick" onclick="rmDaRicMenu(${m.id})"><div class="rm-ph" style="width:40px;height:40px">${I('menu')}</div>
+            <div class="rm-pick-t">${esc(c.nome || 'Menu')}<small>${c.data ? esc(fmtData(c.data)) + ' · ' : ''}${c.persone || 0} persone${gia ? ' · già presente' : ''}</small></div></div>`;
+    }).join('');
+    sheetDaRic('Aggiungi «' + esc(ric.titolo) + '» a un menu',
+        `<div class="rm-pick" onclick="rmDaRicNuovo()"><div class="rm-ph" style="width:40px;height:40px">${I('piu')}</div><div class="rm-pick-t">Nuovo menu<small>crea un menu che parte da questa ricetta</small></div></div>
+        ${voci ? `<div class="rm-pick-h">I tuoi menu</div>${voci}` : ''}`);
+};
+window.rmDaRicMenu = function (mid) {
+    const m = (M && M.id === mid) ? M : menu.find(x => x.id === mid); if (!m || !daRic) return;
+    const cat = daRic.categoria;
+    const port = m.portate || [];
+    const giusta = port.findIndex(p => catPerPortata(p.nome).includes(cat));
+    const nuova = PORT_DA_CAT[cat] || 'Altro';
+    const righe = port.map((p, i) => `<div class="rm-pick" onclick="rmDaRicPort(${mid},${i})"><div class="rm-ph" style="width:40px;height:40px">${I('portate')}</div>
+        <div class="rm-pick-t">${esc(p.nome)}${i === giusta ? ' <span style="color:var(--accent);font-size:11px">· consigliata</span>' : ''}<small>${(p.piatti || []).length ? (p.piatti || []).map(x => esc(nomePiatto(x))).join(', ') : 'ancora vuota'}</small></div></div>`);
+    if (giusta > 0) righe.unshift(righe.splice(giusta, 1)[0]);
+    sheetDaRic('In quale portata?', righe.join('') +
+        (giusta < 0 ? `<div class="rm-pick" onclick="rmDaRicPort(${mid},-1,'${nuova}')"><div class="rm-ph" style="width:40px;height:40px">${I('piu')}</div><div class="rm-pick-t">Nuova portata «${nuova}»</div></div>` : ''));
+};
+window.rmDaRicPort = async function (mid, i, nuova) {
+    const aperto = M && M.id === mid;
+    const m = aperto ? M : JSON.parse(JSON.stringify(menu.find(x => x.id === mid)));
+    m.portate = m.portate || [];
+    if (i < 0) { m.portate.push({ nome: nuova, piatti: [] }); i = m.portate.length - 1; }
+    const p = m.portate[i]; p.piatti = p.piatti || [];
+    if (p.piatti.some(x => x.ricetta_id === daRic.id)) { toast('È già in ' + p.nome); return; }
+    p.piatti.push({ ricetta_id: daRic.id });
+    document.getElementById('rmDaRic').classList.remove('open');
+    if (aperto) { segna(); renderEd(); toast('✓ Aggiunta a ' + p.nome + ': ricordati di salvare il menu'); return; }
+    const { data, error } = await sb.from('ricette_menu').update({ portate: m.portate, updated_at: new Date().toISOString() }).eq('id', mid).select().single();
+    if (error) { toast('Errore: ' + error.message); return; }
+    const k = menu.findIndex(x => x.id === mid); if (k >= 0) menu[k] = data;
+    renderLista();
+    toast('✓ Aggiunta a ' + (data.nome || 'Menu') + ' · ' + p.nome);
+};
+window.rmDaRicNuovo = function () {
+    document.getElementById('rmDaRic').classList.remove('open');
+    if (M && dirty && !confirm('C\'è un menu aperto con modifiche non salvate. Lasciarlo e crearne uno nuovo?')) return;
+    rmNuovo();
+    const nome = PORT_DA_CAT[daRic.categoria];
+    let i = M.portate.findIndex(p => p.nome === nome);
+    if (i < 0) { M.portate.push({ nome: nome || 'Altro', piatti: [] }); i = M.portate.length - 1; }
+    M.portate[i].piatti.push({ ricetta_id: daRic.id });
+    dirty = true;
+    if (typeof chiudiDettaglio === 'function') chiudiDettaglio();
+    rmModo(true);
+    renderEd();
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montaUi); else montaUi();
