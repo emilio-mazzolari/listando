@@ -132,6 +132,18 @@ const STATEMENTS = [
     `ALTER TABLE IF EXISTS libri DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS luoghi DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS ricette DISABLE ROW LEVEL SECURITY`,
+    `CREATE TABLE IF NOT EXISTS ricette_menu (
+        id bigint generated always as identity primary key,
+        email_utente text not null,
+        nome text,
+        data date,
+        persone int default 4,
+        ospiti jsonb default '[]'::jsonb,
+        portate jsonb default '[]'::jsonb,
+        note text,
+        created_at timestamptz default now(),
+        updated_at timestamptz default now()
+    ); ALTER TABLE ricette_menu DISABLE ROW LEVEL SECURITY -- ricette_menu`,
     `ALTER TABLE IF EXISTS canzoni DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS canzoni_playlist DISABLE ROW LEVEL SECURITY`,
     `CREATE TABLE IF NOT EXISTS canzoni_condivisioni (

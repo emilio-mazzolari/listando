@@ -1087,7 +1087,11 @@ function aggiungiAllaSpesa(id) {
     const ings = Array.isArray(r?.ingredienti) ? r.ingredienti : [];
     if (!ings.length) { toast('Nessun ingrediente'); return; }
     _spesaRicId = id;
-
+    window._spesaIngsMenu = null;
+    apriSpesaConIngredienti(ings);
+}
+// Finestra "Aggiungi alla lista spesa" con un elenco qualsiasi di ingredienti (una ricetta o un menu)
+function apriSpesaConIngredienti(ings) {
     // Render ingredient checkboxes (all pre-checked)
     document.getElementById('ingSelList').innerHTML = ings.map((ing, idx) => {
         const qtaStr = [ing.quantita, ing.unita].filter(Boolean).join(' ');
@@ -1124,7 +1128,7 @@ function ingSelTutto() {
 
 async function confermaAggiungiSpesa() {
     const r = ricette.find(x => x.id === _spesaRicId);
-    const ings = Array.isArray(r?.ingredienti) ? r.ingredienti : [];
+    const ings = window._spesaIngsMenu || (Array.isArray(r?.ingredienti) ? r.ingredienti : []);
     const selected = Array.from(document.querySelectorAll('#ingSelList .ing-sel-cb:checked'))
         .map(cb => ings[parseInt(cb.dataset.idx)])
         .filter(Boolean);
@@ -1408,5 +1412,6 @@ carica().then(() => {
     </div>
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
+<script src="/ricette-menu.js?v=1"></script>
 <script src="/sidebar.js?v=2"></script></body>
 </html>
