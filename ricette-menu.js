@@ -50,6 +50,7 @@ body.rm-modo #rmLista{display:block}
 .rm-hint .rm-i{width:14px;height:14px;color:#1a8f4e}
 .rm-piatto-t .rm-si{color:#1a8f4e}
 .rm-card-m span.cond{background:#eaf3fc;color:#2b5d92}
+.rm-wa{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:12px;border:none;background:#25d366;color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
 .rm-esig-p{background:#f7f9fc;border-radius:0 0 10px 10px;padding:10px 12px}
 .rm-cb{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
 .rm-cb label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#444;padding:5px 0;cursor:pointer}
@@ -79,7 +80,30 @@ body.rm-modo #rmLista{display:block}
 .rm-pick-t{flex:1;font-size:14px;font-weight:800}
 .rm-pick-t small{display:block;font-size:11.5px;color:#999;font-weight:700}
 .rm-pick-h{font-size:11px;font-weight:900;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin:14px 0 4px}
-@media (min-width:900px){.rm-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.rm-grid2>.rm-sez{margin-bottom:0}}
+/* telefono: una colonna (dettagli, commensali, portate, spesa, note) */
+.rm-lay{display:flex;flex-direction:column}
+.rm-col{display:contents}
+.rm-o0{order:0}.rm-o1{order:1}.rm-o2{order:2}.rm-o3{order:3}.rm-o4{order:4}.rm-o5{order:5}.rm-o6{order:6}
+.rm-testata{display:none}
+/* PC: tre colonne che scorrono da sole — a sinistra dettagli e spesa, al centro le portate, a destra i commensali */
+@media (min-width:1100px){
+  #rmEd{background:#eef0f3}
+  .rm-body{max-width:none;padding:18px 22px 0;overflow:hidden}
+  .rm-lay{display:grid;grid-template-columns:minmax(290px,340px) minmax(0,1fr) minmax(330px,400px);gap:20px;height:100%}
+  .rm-col{display:block;overflow-y:auto;padding:0 4px 40px;scrollbar-width:thin;grid-row:1}
+  .rm-col1{grid-column:1}.rm-col2{grid-column:2}.rm-col3{grid-column:3}
+  .rm-testata{display:block;background:linear-gradient(135deg,#ff6b35,#ff2d55);color:#fff;border-radius:20px;padding:22px 26px;margin-bottom:16px;box-shadow:0 6px 20px rgba(255,80,60,.25)}
+  .rm-testata h2{font-size:26px;font-weight:900;margin:0 0 4px;letter-spacing:-.01em}
+  .rm-testata div{font-size:14px;font-weight:700;opacity:.92}
+  .rm-sez{box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .rm-port{border-radius:14px;background:#fff}
+  .rm-piatto{padding:12px 14px}
+  .rm-piatto img,.rm-ph{width:56px;height:56px;border-radius:12px}
+  .rm-piatto-t{font-size:15px}
+  .rm-col3 .rm-osp{padding:10px;margin-bottom:8px;background:#fff}
+  .rm-col3 .rm-osp-r .form-input{padding:8px 10px;font-size:14px}
+  .rm-col3 .rm-x{width:30px;height:30px}
+}
 #rmStampa{display:none}
 @media print{
   body>*:not(#rmStampa){display:none!important}
@@ -111,6 +135,7 @@ const IC = {
   cuore: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.6 1-1.1a5.5 5.5 0 0 0 0-7.7z"/>',
   ok: '<path d="M20 6 9 17l-5-5"/>',
   condividi: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  wa: '<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 1a4 4 0 0 1-2.3-2.3l1-1-1-2L9 9.5z" fill="currentColor" stroke="none"/>',
   matita: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
 };
 const I = n => `<svg class="rm-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -290,10 +315,12 @@ const segna = () => { dirty = true; };
 
 function renderEd() {
     const b = document.getElementById('rmBody'); if (!b || !M) return;
-    const scroll = b.scrollTop;
-    b.innerHTML = (M._ro ? '<fieldset disabled style="border:none;margin:0;padding:0;min-width:0">' : '') + `
-    <div class="rm-grid2">
-    <div class="rm-sez" style="--c:#ff6b35;--cb:#fff3ec">
+    // su PC ogni colonna scorre da sola: si conserva lo scorrimento di ciascuna
+    const scroll = [b.scrollTop, ...[...b.querySelectorAll('.rm-col')].map(c => c.scrollTop)];
+    b.innerHTML = (M._ro ? '<fieldset disabled style="border:none;margin:0;padding:0;min-width:0;height:100%">' : '') + `
+    <div class="rm-lay">
+    <div class="rm-col rm-col1">
+    <div class="rm-sez rm-o1" style="--c:#ff6b35;--cb:#fff3ec">
         <div class="rm-sez-t">${I('info')}Dettagli</div>
         <div class="form-group"><label class="form-label">Nome del menu</label>
             <input class="form-input" value="${esc(M.nome)}" placeholder="Scrivi il nome del menu" oninput="rmSet('nome',this.value)"></div>
@@ -303,7 +330,18 @@ function renderEd() {
                 <div class="rm-step"><button onclick="rmPersone(-1)">−</button><b id="rmPers">${M.persone}</b><button onclick="rmPersone(1)">+</button></div></div>
         </div>
     </div>
-    <div class="rm-sez" style="--c:#3384d4;--cb:#eaf3fc">
+    <div class="rm-sez rm-o4" style="--c:#8e5cd9;--cb:#f3edfc">
+        <div class="rm-sez-t">${I('spesa')}Spesa per ${M.persone} persone</div>
+        ${spesaHtml()}
+    </div>
+    <div class="rm-sez rm-o5" style="--c:#999;--cb:#f2f2f4">
+        <div class="rm-sez-t">${I('note')}Note</div>
+        <textarea class="form-textarea" style="min-height:90px" placeholder="Orari, chi porta cosa, mise en place…" oninput="rmSet('note',this.value)">${esc(M.note || '')}</textarea>
+    </div>
+    ${M.id && !M._altrui ? `<button class="rm-del rm-o6" onclick="rmElimina()">Elimina menu</button>` : ''}
+    </div>
+    <div class="rm-col rm-col3">
+    <div class="rm-sez rm-o2" style="--c:#3384d4;--cb:#eaf3fc">
         <div class="rm-sez-t">${I('ospiti')}Commensali<small>${M.ospiti.length ? M.ospiti.length + ' su ' + M.persone : 'facoltativo'}</small></div>
         ${M.ospiti.map((o, i) => `<div class="rm-osp">
             <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome" oninput="rmOsp(${i},'nome',this.value)" ${M._ro ? 'disabled' : ''}>
@@ -315,7 +353,9 @@ function renderEd() {
         ${riepilogoIntol()}
     </div>
     </div>
-    <div class="rm-sez" style="--c:#0fba8d;--cb:#e7f8f2">
+    <div class="rm-col rm-col2">
+    <div class="rm-testata rm-o0"><h2>${esc(M.nome || 'Nuovo menu')}</h2><div>${[M.data ? cap(fmtData(M.data)) : '', M.persone + ' persone', M.ospiti.length ? M.ospiti.length + ' commensali' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <div class="rm-sez rm-o3" style="--c:#0fba8d;--cb:#e7f8f2">
         <div class="rm-sez-t">${I('portate')}Portate</div>
         ${M.portate.map((p, i) => `<div class="rm-port">
             <div class="rm-port-h"><input value="${esc(p.nome)}" oninput="rmPortNome(${i},this.value)" aria-label="Nome portata">
@@ -328,18 +368,10 @@ function renderEd() {
         <div class="form-label" style="margin-top:12px">Aggiungi portata</div>
         <div class="rm-chips">${PORTATE_EXTRA.map(n => `<button class="rm-chip" onclick="rmPortAdd('${n}')">+ ${n}</button>`).join('')}</div>
     </div>
-    <div class="rm-grid2">
-    <div class="rm-sez" style="--c:#8e5cd9;--cb:#f3edfc">
-        <div class="rm-sez-t">${I('spesa')}Spesa per ${M.persone} persone</div>
-        ${spesaHtml()}
     </div>
-    <div class="rm-sez" style="--c:#999;--cb:#f2f2f4">
-        <div class="rm-sez-t">${I('note')}Note</div>
-        <textarea class="form-textarea" style="min-height:90px" placeholder="Orari, chi porta cosa, mise en place…" oninput="rmSet('note',this.value)">${esc(M.note || '')}</textarea>
-    </div>
-    </div>
-    ${M.id && !M._altrui ? `<button class="rm-del" onclick="rmElimina()">Elimina menu</button>` : ''}` + (M._ro ? '</fieldset>' : '');
-    b.scrollTop = scroll;
+    </div>` + (M._ro ? '</fieldset>' : '');
+    b.scrollTop = scroll[0];
+    b.querySelectorAll('.rm-col').forEach((c, k) => { c.scrollTop = scroll[k + 1] || 0; });
 }
 function piattoHtml(x, i, j) {
     const r = x.ricetta_id ? ricDi(x.ricetta_id) : null;
@@ -376,6 +408,9 @@ function esigenzeHtml(o, i) {
                     <option value="vede" ${o.invito === 'vede' ? 'selected' : ''}>Può vedere</option>
                     <option value="modifica" ${o.invito === 'modifica' ? 'selected' : ''}>Può modificare</option>
                 </select></div>
+            ${o.email && o.invito ? `<div class="rm-osp-r" style="margin:8px 0 0">
+                <input class="form-input" style="padding:9px 12px;font-size:13px" type="tel" value="${esc(o.tel || '')}" placeholder="Cellulare per WhatsApp (facoltativo)" oninput="rmOsp(${i},'tel',this.value)" ${M._altrui ? 'disabled' : ''}>
+                <button class="rm-wa" onclick="rmWhatsApp(${i})" ${M._altrui ? 'disabled' : ''}>${I('wa')}Invita su WhatsApp</button></div>` : ''}
             <div class="rm-hint">${o.profilo ? `${I('ok')} Collegato al profilo Listando di <b>${esc(o.profilo)}</b>.` : o.email ? 'Questa email non ha ancora un profilo Listando: riceverà l\'invito e vedrà il menu quando si registra.' : 'Con l\'email colleghi il commensale al suo profilo Listando e puoi invitarlo a vedere o modificare il menu.'}${o.invito ? ' L\'invito parte quando salvi.' : ''}</div>
         </div>` : ''}`;
 }
@@ -448,7 +483,7 @@ function spesaHtml() {
         `<button class="rm-big" onclick="rmSpesa()">${I('spesa')} Aggiungi alla lista spesa</button>`;
 }
 
-window.rmSet = (k, v) => { M[k] = v; segna(); };
+window.rmSet = (k, v) => { M[k] = v; segna(); if (k === 'nome') { const h = document.querySelector('#rmBody .rm-testata h2'); if (h) h.textContent = v || 'Nuovo menu'; } };
 window.rmPersone = d => { M.persone = Math.max(1, Math.min(99, M.persone + d)); segna(); renderEd(); };
 window.rmOsp = (i, k, v) => { M.ospiti[i][k] = v; segna(); if (k !== 'nome') return; const a = document.querySelector('#rmBody .rm-avv'); if (a) a.outerHTML = riepilogoIntol() || '<span></span>'; };
 window.rmOspAdd = () => { espanso = -1; M.ospiti.push({ nome: '', intol: [], note: '' }); if (M.ospiti.length > M.persone) M.persone = M.ospiti.length; segna(); renderEd(); const ins = document.querySelectorAll('#rmBody .rm-osp .rm-osp-r input'); if (ins.length) ins[ins.length - 1].focus(); };
@@ -517,7 +552,7 @@ window.rmSalva = async function () {
     const row = {
         email_utente: userEmail, nome: (M.nome || '').trim() || 'Menu', data: M.data || null, persone: M.persone,
         ospiti: M.ospiti.filter(o => (o.nome || '').trim() || (o.cognome || '').trim() || (o.intol || []).length || o.note || o.email || (o.piace || []).length || (o.nonPiace || []).length)
-            .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: o.piace || [], nonPiace: o.nonPiace || [], email: o.email || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
+            .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: o.piace || [], nonPiace: o.nonPiace || [], email: o.email || '', tel: o.tel || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
         // il titolo resta salvato col piatto: serve a chi vede il menu senza avere la ricetta
         portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti.map(x => x.ricetta_id ? { ricetta_id: x.ricetta_id, titolo: nomePiatto(x) } : x) })),
         note: M.note || '', updated_at: new Date().toISOString()
@@ -555,12 +590,28 @@ async function sincronizzaInviti(m) {
         body: JSON.stringify({ email_dest: e, email_mitt: userEmail, titolo: m.nome || 'Menu', id: m.id, modifica: voluti.get(e) }) }).catch(() => {}));
     return nuovi.length ? `✓ Menu salvato · invit${nuovi.length === 1 ? 'o inviato' : 'i inviati'} a ${nuovi.join(', ')}` : '';
 }
+// Invito su WhatsApp: messaggio pronto col link; per vedere il menu basta entrare in Listando con l'email invitata
+window.rmWhatsApp = async function (i) {
+    const o = M.ospiti[i];
+    if (!o.email || !o.invito) { toast('Metti l\'email e scegli se può vedere o modificare'); return; }
+    // la finestra si apre subito (al tocco), altrimenti dopo il salvataggio il browser la bloccherebbe
+    const w = window.open('', '_blank');
+    if (!M.id || dirty) { await rmSalva(); if (!M || !M.id || dirty) { if (w) w.close(); return; } }
+    const url = location.origin + '/ricette.html?menu=' + M.id;
+    const testo = `Ciao ${o.nome || ''}! Ti ho invitato al menu «${M.nome || 'Menu'}»${M.data ? ' di ' + fmtData(M.data) : ''} su Listando.\n` +
+        `Puoi ${o.invito === 'modifica' ? 'vederlo e modificarlo' : 'vederlo'} e controllare le tue intolleranze e cosa ti piace.\n\n` +
+        `Apri il menu: ${url}\n(entra in Listando con ${o.email})`;
+    let num = String(o.tel || '').replace(/[^\d+]/g, '');
+    if (num.startsWith('+')) num = num.slice(1); else if (num.startsWith('00')) num = num.slice(2); else if (/^3\d{8,9}$/.test(num)) num = '39' + num;
+    const wa = `https://wa.me/${num}?text=${encodeURIComponent(testo)}`;
+    if (w) w.location.href = wa; else location.href = wa;
+};
 window.rmCondividi = async function () {
     if (!M.id) { toast('Salva prima il menu'); return; }
     const url = location.origin + '/ricette.html?menu=' + M.id;
     const testo = `${M.nome || 'Menu'}${M.data ? ' · ' + fmtData(M.data) : ''}`;
     if (navigator.share) { try { await navigator.share({ title: testo, text: testo, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); toast('✓ Link copiato: lo vede chi hai invitato'); } catch (e) { prompt('Link del menu', url); }
+    window.open(`https://wa.me/?text=${encodeURIComponent(testo + '\n' + url)}`, '_blank');
 };
 window.rmElimina = async function () {
     if (!M.id || !confirm('Eliminare questo menu?')) return;
