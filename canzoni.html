@@ -3022,6 +3022,8 @@ const COL_COLORS = [
 function getColColor(col, ci) {
     return COL_COLORS[(col.colorIdx ?? ci) % COL_COLORS.length];
 }
+// Testo delle figure: prima lettera sempre maiuscola
+function coreoMaiusc(v) { return typeof v === 'string' ? v.replace(/^(\s*)(\p{Ll})/u, (m, sp, c) => sp + c.toLocaleUpperCase('it')) : v; }
 function escH(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function ensureCols(sheet) {
     if (!sheet.cols || !Array.isArray(sheet.cols) || !sheet.cols.length)
@@ -3091,7 +3093,7 @@ function renderCoreoContent() {
             const align = (col.type === 'number' || col.type === 'time') ? 'text-align:center;' : '';
             const bg = (isSec || isFree) ? '' : `background:${c.td};`;
             const ctxEvt = coreoReadOnly ? '' : `oncontextmenu="showCoreoCellCtx(event,${i},'${col.key}')"`;
-            return `<td contenteditable="${coreoReadOnly ? 'false' : 'true'}" ${coreoReadOnly ? '' : `onblur="coreoCell(${i},'${col.key}',this)" onkeydown="coreoCellKeydown(event,${i},${ci})"`} ${ctxEvt} data-k="${col.key}" class="${col.type === 'time' ? 'col-time' : ''}" style="${align}${bg}${coreoReadOnly ? 'cursor:default;' : ''}"${rowspanAttr}>${escH(row[col.key] ?? '')}</td>`;
+            return `<td contenteditable="${coreoReadOnly ? 'false' : 'true'}" ${coreoReadOnly ? '' : `onblur="coreoCell(${i},'${col.key}',this)" onkeydown="coreoCellKeydown(event,${i},${ci})"`} ${ctxEvt} data-k="${col.key}" class="${col.type === 'time' ? 'col-time' : ''}" style="${align}${bg}${coreoReadOnly ? 'cursor:default;' : ''}"${rowspanAttr}>${escH(col.type === 'text' ? coreoMaiusc(row[col.key] ?? '') : (row[col.key] ?? ''))}</td>`;
         }).join('');
         const dragAttrs = coreoReadOnly ? '' : `draggable="true" ondragstart="coreoDragStart(event,${i})" ondragover="coreoDragOver(event,${i})" ondrop="coreoDrop(event,${i})" ondragend="coreoDragEnd(event)"`;
         const rowNum = `<span class="coreo-row-num">${i + 1}</span>`;
@@ -3226,7 +3228,9 @@ function coreoCell(rowIdx, col, el) {
     if (colDef?.type === 'number') {
         sheet.rows[rowIdx][col] = val ? parseFloat(val) : null;
     } else {
-        sheet.rows[rowIdx][col] = val || null;
+        const v = colDef?.type === 'text' ? coreoMaiusc(val) : val;
+        sheet.rows[rowIdx][col] = v || null;
+        if (v !== val) el.innerText = v;
     }
     // Ricalcola ⏱ quando cambia qualsiasi colonna numerica (count, rip, o rinominate)
     if (colDef?.type === 'number') {
