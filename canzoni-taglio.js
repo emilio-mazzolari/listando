@@ -324,6 +324,14 @@ function tgDecode(url) {
     while (_dec.size > 2) _dec.delete(_dec.keys().next().value);
     return p;
 }
+// Audio per trovare i battiti: solo i tagli contano per i tempi (la pulizia non sposta nulla)
+window.tgAudioPerBattiti = async function (url, catena) {
+    const soloTagli = (catena || []).map(l => ({ tagli: l.tagli || [], pulizia: null })).filter(l => l.tagli.length);
+    const r = await tgElaboraCatena(await tgDecode(url), soloTagli);
+    const ch = r.channels, n = r.length, mono = new Float32Array(n);
+    for (const c of ch) for (let i = 0; i < n; i++) mono[i] += c[i] / ch.length;
+    return { mono, sr: r.sampleRate };
+};
 const _urls = new Map(); // chiave id|tagli -> objectURL
 function tgChiave(s) { return s.id + '|' + JSON.stringify(tgCatena(s)); }
 async function tgUrlTagliato(s) {

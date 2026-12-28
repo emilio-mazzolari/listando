@@ -3124,8 +3124,63 @@ function coreoSecondi(txt) {
     const m = [...String(txt || '').matchAll(/(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)|(\d+):(\d{1,2}(?:[.,]\d+)?)/g)];
     return m.map(x => x[4] != null ? (+x[4]) * 60 + parseFloat(x[5].replace(',', '.')) : (+(x[1] || 0)) * 3600 + (+x[2]) * 60 + parseFloat(x[3].replace(',', '.')));
 }
-// Istanti esatti di ogni riga: stessi conti × ripetizioni ÷ BPM con cui la tabella scrive ⏱,
-// ma senza l'arrotondamento al secondo. Righe senza conti: si usa il tempo scritto a mano.
+// ── Battiti reali del brano (versione che si ascolta): i conti seguono la musica anche se il tempo
+// cambia lungo il brano (registrazioni dal vivo). Calcolati una volta e tenuti in memoria sul dispositivo.
+const coreoBatt = { chiave: null, beats: null, inCorso: null, fallito: null };
+function coreoChiaveBatt() {
+    const tagli = coreoCatenaAttiva().map(l => l.tagli || []).filter(t => t.length);
+    return coreoSongId + '|' + JSON.stringify(tagli);
+}
+function coreoBattiti() {
+    if (!coreoSongId || !window.coreoTrovaBattiti) return null;
+    const k = coreoChiaveBatt();
+    if (coreoBatt.chiave === k) return coreoBatt.beats;
+    const ls = localStorage.getItem('coreo_batt_v1_' + k);
+    if (ls) {
+        let t = 0; const b = ls.split(',').map(d => (t += +d) / 1000);
+        coreoBatt.chiave = k; coreoBatt.beats = b; return b;
+    }
+    coreoPreparaBattiti(k);
+    return null;
+}
+async function coreoPreparaBattiti(k) {
+    if (coreoBatt.inCorso === k || coreoBatt.fallito === k || !window.tgAudioPerBattiti) return;
+    const song = findSong(coreoSongId);
+    if (!song?.url) return;
+    coreoBatt.inCorso = k;
+    try {
+        const sheet = coreoData?.sheets?.[coreoSheetIdx];
+        const { mono, sr } = await tgAudioPerBattiti(song.url, coreoCatenaAttiva());
+        await new Promise(r => setTimeout(r, 0));
+        const b = coreoTrovaBattiti(mono, sr, sheet?.bpm || song.bpm);
+        if (!b || b.length < 16) throw new Error('battiti non trovati');
+        let prev = 0;
+        try { localStorage.setItem('coreo_batt_v1_' + k, b.map(x => { const ms = Math.round(x * 1000), d = ms - prev; prev = ms; return d; }).join(',')); } catch (e) {}
+        coreoBatt.chiave = k; coreoBatt.beats = b;
+        if (k === coreoChiaveBatt() && coreoData?.sheets) {
+            const sh = coreoData.sheets[coreoSheetIdx];
+            if (sh) { ricalcolaTempi(sh); renderCoreoContent(); }
+        }
+    } catch (e) { console.warn('battiti:', e); coreoBatt.fallito = k; }
+    finally { if (coreoBatt.inCorso === k) coreoBatt.inCorso = null; }
+}
+// posizione (anche frazionaria) ↔ tempo sulla sequenza dei battiti, prolungata oltre gli estremi
+function coreoBattTempo(B, x) {
+    const n = B.length;
+    if (x <= 0) return B[0] + x * (B[Math.min(8, n - 1)] - B[0]) / Math.min(8, n - 1);
+    if (x >= n - 1) { const m = Math.min(8, n - 1); return B[n - 1] + (x - n + 1) * (B[n - 1] - B[n - 1 - m]) / m; }
+    const i = Math.floor(x); return B[i] + (x - i) * (B[i + 1] - B[i]);
+}
+function coreoBattPos(B, t) {
+    const n = B.length;
+    if (t <= B[0]) { const m = Math.min(8, n - 1); return (t - B[0]) / ((B[m] - B[0]) / m); }
+    if (t >= B[n - 1]) { const m = Math.min(8, n - 1); return n - 1 + (t - B[n - 1]) / ((B[n - 1] - B[n - 1 - m]) / m); }
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (B[mid] <= t) lo = mid; else hi = mid; }
+    return lo + (t - B[lo]) / (B[hi] - B[lo]);
+}
+// Istanti esatti di ogni riga: conti × ripetizioni contati sui battiti reali del brano
+// (se non ancora pronti: ÷ BPM, senza arrotondare al secondo). Righe senza conti: tempo scritto a mano.
 function coreoTempiPrecisi(sheet) {
     const tk = sheet.cols.find(c => c.type === 'time')?.key;
     const ck = sheet.cols.find(c => c.key === 'count')?.key;
@@ -3139,6 +3194,27 @@ function coreoTempiPrecisi(sheet) {
     }
     let cur = sheet.startSec ?? 0;
     const sec = 60 / bpm;
+    const B = sheet === coreoData?.sheets?.[coreoSheetIdx] ? coreoBattiti() : null;
+    if (B) {
+        let k = null; // posizione sui battiti; si riaggancia al battito più vicino dopo ogni riga libera
+        sheet.rows.forEach((r, i) => {
+            const beats = parseFloat(r[ck]);
+            if (!beats || beats <= 0) {
+                const v = coreoSecondi(r[tk]);
+                if (v.length >= 2 && v[1] > v[0]) {
+                    const da = k == null ? cur : coreoBattTempo(B, k);
+                    out[i] = { da, a: da + (v[1] - v[0]), beat: null }; cur = da + (v[1] - v[0]); k = null;
+                }
+                return;
+            }
+            if (k == null) k = Math.round(coreoBattPos(B, cur));
+            const rip = rk ? (parseFloat(r[rk]) || 1) : 1, n = beats * rip;
+            out[i] = { da: coreoBattTempo(B, k), a: coreoBattTempo(B, k + n), k0: k, conti: beats, rip, battiti: B };
+            out[i].beat = (out[i].a - out[i].da) / n;
+            k += n;
+        });
+        return out;
+    }
     sheet.rows.forEach((r, i) => {
         const beats = parseFloat(r[ck]);
         if (!beats || beats <= 0) {
@@ -3200,7 +3276,7 @@ function coreoMostraConto(table, idx, info) {
     if (idx < 0 || !info || !info.beat) return;
     const td = table.querySelector(`tr[data-i="${idx}"] td[data-k="count"]`);
     if (!td) return;
-    const n = Math.floor((audio.currentTime - info.da) / info.beat);
+    const n = info.battiti ? Math.floor(coreoBattPos(info.battiti, audio.currentTime) - info.k0 + 1e-6) : Math.floor((audio.currentTime - info.da) / info.beat);
     const per = Math.round(info.conti);
     const conto = (n % per) + 1, giro = Math.floor(n / per) + 1;
     const testo = conto + '/' + per + (info.rip > 1 ? ' · ' + Math.min(giro, info.rip) + 'ª' : '');
@@ -3998,6 +4074,11 @@ function ricalcolaTempi(sheet) {
     const countCol = sheet.cols.find(c => c.key === 'count');
     if (!minCol || !countCol) return;
     const ripCol = sheet.cols.find(c => c.key === 'rip') || sheet.cols.find(c => /rip/i.test(c.label));
+    if (sheet === coreoData?.sheets?.[coreoSheetIdx] && coreoBattiti()) {
+        const T = coreoTempiPrecisi(sheet);
+        sheet.rows.forEach((row, i) => { if (T[i] && T[i].a != null) row[minCol.key] = fmtMMSS(T[i].da) + ' - ' + fmtMMSS(T[i].a); });
+        return;
+    }
     let cur = sheet.startSec ?? 0;
     for (const row of sheet.rows) {
         const beats = parseFloat(row[countCol.key]);
@@ -4275,7 +4356,8 @@ function condividiCoreoWA() {
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
 <script src="/sidebar.js?v=2"></script>
-<script src="/canzoni-taglio.js?v=9"></script>
+<script src="/canzoni-taglio.js?v=10"></script>
+<script src="/coreo-battiti.js?v=1"></script>
 <style>
 #_ttbox{position:fixed;background:rgba(22,22,22,0.92);color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:99999;max-width:220px;white-space:normal;text-align:center;line-height:1.4;font-family:inherit;letter-spacing:.2px;box-shadow:0 2px 14px rgba(0,0,0,.35);transition:opacity .1s;display:none;opacity:0}
 </style>
