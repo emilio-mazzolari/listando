@@ -145,6 +145,12 @@ const STATEMENTS = [
         updated_at timestamptz default now()
     ); ALTER TABLE ricette_menu DISABLE ROW LEVEL SECURITY -- ricette_menu`,
     `ALTER TABLE ricette_menu ADD COLUMN IF NOT EXISTS pasto text; ALTER TABLE ricette_menu ADD COLUMN IF NOT EXISTS orario text -- ricette_menu_pasto`,
+    `CREATE TABLE IF NOT EXISTS spesa_liste_utente (
+        email_utente text PRIMARY KEY,
+        liste jsonb NOT NULL DEFAULT '[]'::jsonb,
+        eliminate jsonb NOT NULL DEFAULT '[]'::jsonb,
+        updated_at timestamptz DEFAULT now()
+    ); ALTER TABLE spesa_liste_utente DISABLE ROW LEVEL SECURITY -- spesa_liste_utente`,
     `CREATE TABLE IF NOT EXISTS ricette_menu_condivisioni (
         id bigint generated always as identity primary key,
         menu_id bigint not null references ricette_menu(id) on delete cascade,

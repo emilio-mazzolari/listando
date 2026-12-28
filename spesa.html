@@ -695,7 +695,8 @@
     let _eliminaListaId = null;
 
     function salvaListe() {
-        localStorage.setItem('spesa_liste', JSON.stringify(liste));
+        if (window.ListeSpesa) ListeSpesa.salva(supabaseClient, userEmail, liste);
+        else localStorage.setItem('spesa_liste', JSON.stringify(liste));
     }
 
     function listEmailFor(id) {
@@ -727,6 +728,7 @@
     async function caricaListe() {
         const div = document.getElementById('contenitoreListe');
         try {
+            if (window.ListeSpesa) liste = await ListeSpesa.sync(supabaseClient, userEmail);
             const allEmails = liste.map(l => listEmailFor(l.id));
             let counts = {};
             if (allEmails.length > 0) {
@@ -1058,6 +1060,7 @@
         const email = listEmailFor(idToDelete);
         await supabaseClient.from('spesa_lista').delete().eq('email_utente', email);
         liste = liste.filter(l => l.id !== idToDelete);
+        if (window.ListeSpesa) ListeSpesa.segnaEliminata(idToDelete);
         salvaListe();
         if (listaAttivaId === idToDelete) {
             tornaAlleListe();
@@ -1188,5 +1191,6 @@
     </div>
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
+<script src="/spesa-liste.js?v=1"></script>
 <script src="/sidebar.js?v=2"></script></body>
 </html>

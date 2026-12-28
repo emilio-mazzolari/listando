@@ -1295,9 +1295,18 @@ function apriSpesaConIngredienti(ings) {
     // Populate lista selector from localStorage
     const liste = JSON.parse(localStorage.getItem('spesa_liste') || '[]');
     const sel = document.getElementById('listaDestinazioneSelect');
+    // aggiorna l'elenco con le liste degli altri dispositivi
+    if (window.ListeSpesa && !apriSpesaConIngredienti._sync) {
+        apriSpesaConIngredienti._sync = true;
+        ListeSpesa.sync(sb, userEmail).then(l => {
+            const v = sel.value;
+            sel.innerHTML = [`<option value="default">📋 Lista principale</option>`, ...l.filter(x => x.id !== 'default').map(x => `<option value="${x.id}">${esc(x.nome)}</option>`), `<option value="__nuova__">+ Crea nuova lista…</option>`].join('');
+            sel.value = v;
+        }).finally(() => { apriSpesaConIngredienti._sync = false; });
+    }
     sel.innerHTML = [
         `<option value="default">📋 Lista principale</option>`,
-        ...liste.map(l => `<option value="${l.id}">${l.nome}</option>`),
+        ...liste.filter(l => l.id !== "default").map(l => `<option value="${l.id}">${esc(l.nome)}</option>`),
         `<option value="__nuova__">+ Crea nuova lista…</option>`,
     ].join('');
     document.getElementById('nuovaListaNome').style.display = 'none';
@@ -1332,7 +1341,7 @@ async function confermaAggiungiSpesa() {
         if (!nomeNuova) { toast('Inserisci il nome della nuova lista'); return; }
         const newId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         liste.push({ id: newId, nome: nomeNuova });
-        localStorage.setItem('spesa_liste', JSON.stringify(liste));
+        if (window.ListeSpesa) ListeSpesa.salva(sb, userEmail, liste); else localStorage.setItem('spesa_liste', JSON.stringify(liste));
         listaId = newId;
     }
     const emailUtente = listaId === 'default' ? userEmail : userEmail + '||' + listaId;
@@ -1714,6 +1723,7 @@ carica().then(() => {
     </div>
 </div>
 <script>if("serviceWorker"in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());navigator.serviceWorker.ready.then(r=>r.update());}</script>
+<script src="/spesa-liste.js?v=1"></script>
 <script src="/ricette-menu.js?v=14"></script>
 <script src="/sidebar.js?v=2"></script></body>
 </html>
