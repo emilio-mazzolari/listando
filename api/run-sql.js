@@ -144,6 +144,14 @@ const STATEMENTS = [
         created_at timestamptz default now(),
         updated_at timestamptz default now()
     ); ALTER TABLE ricette_menu DISABLE ROW LEVEL SECURITY -- ricette_menu`,
+    `CREATE TABLE IF NOT EXISTS ricette_menu_condivisioni (
+        id bigint generated always as identity primary key,
+        menu_id bigint not null references ricette_menu(id) on delete cascade,
+        email_condiviso text not null,
+        puo_modificare boolean default false,
+        created_at timestamptz default now(),
+        unique(menu_id, email_condiviso)
+    ); ALTER TABLE ricette_menu_condivisioni DISABLE ROW LEVEL SECURITY -- ricette_menu_condivisioni`,
     `ALTER TABLE IF EXISTS canzoni DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS canzoni_playlist DISABLE ROW LEVEL SECURITY`,
     `CREATE TABLE IF NOT EXISTS canzoni_condivisioni (
@@ -1099,6 +1107,35 @@ module.exports = async function handler(req, res) {
                 _includiCoreo: !!c.includi_coreo, _coreoMod: !!c.coreo_modificabile };
         }).filter(Boolean);
         return res.json({ songs });
+    }
+
+    if (req.query?.action === 'notifica-menu') {
+        const { email_dest, email_mitt, titolo, id, modifica } = req.body || {};
+        if (!email_dest || !email_mitt || !titolo || !id) return res.status(400).json({ error: 'parametri mancanti' });
+        const RESEND_KEY = process.env.RESEND_API_KEY;
+        if (!RESEND_KEY) return res.status(500).json({ error: 'RESEND_API_KEY non configurata' });
+        const h = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const mitt = h(String(email_mitt).split('@')[0]);
+        const link = `https://listando.it/ricette.html?menu=${parseInt(id)}`;
+        const r = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                from: 'Listando <onboarding@resend.dev>',
+                to: email_dest,
+                subject: `${mitt} ti ha invitato al menu «${String(titolo).slice(0, 80)}»`,
+                html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+                    <h2 style="margin:0 0 16px;color:#ff6b35">Sei tra i commensali</h2>
+                    <p style="font-size:15px;line-height:1.6;margin:0 0 12px"><strong>${mitt}</strong> ti ha invitato a ${modifica ? 'vedere e modificare' : 'vedere'} il menu:</p>
+                    <div style="background:#fff5f0;border-radius:12px;padding:16px;font-size:16px;font-weight:700;color:#111">${h(titolo)}</div>
+                    <p style="margin-top:20px;font-size:14px;color:#555">Controlla le tue intolleranze e cosa ti piace: chi organizza le vede accanto ai piatti.</p>
+                    <p style="margin-top:16px"><a href="${link}" style="background:#ff6b35;color:white;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px">Apri il menu</a></p>
+                    <p style="margin-top:24px;font-size:12px;color:#aaa">Listando · listando.it</p>
+                </div>`
+            })
+        });
+        if (!r.ok) { const e = await r.text(); return res.status(500).json({ error: e }); }
+        return res.json({ ok: true });
     }
 
     if (req.query?.action === 'notifica-condivisione') {

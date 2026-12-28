@@ -40,6 +40,16 @@ body.rm-modo #rmLista{display:block}
 .rm-esig em{font-style:normal;font-weight:900;color:#3384d4;flex-shrink:0}
 .rm-esig.ha{background:#eef5fd;color:#2b5d92}
 .rm-esig.open{border-radius:10px 10px 0 0}
+.rm-pl{font-size:11px;font-weight:900;color:#888;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+.rm-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:2px solid var(--grey);border-radius:12px;padding:6px 8px}
+.rm-tags span{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:12px;font-size:12.5px;font-weight:800}
+.rm-tags.si span{background:#e6f6ed;color:#1a8f4e}.rm-tags.no span{background:#fdeeee;color:#c0392b}
+.rm-tags span button{border:none;background:none;color:inherit;font-size:15px;line-height:1;cursor:pointer;padding:0 4px;opacity:.7}
+.rm-tags input{flex:1;min-width:120px;border:none;outline:none;font-family:inherit;font-size:13px;padding:4px 2px;background:none}
+.rm-hint{font-size:12px;color:#888;font-weight:600;line-height:1.45;margin-top:6px}
+.rm-hint .rm-i{width:14px;height:14px;color:#1a8f4e}
+.rm-piatto-t .rm-si{color:#1a8f4e}
+.rm-card-m span.cond{background:#eaf3fc;color:#2b5d92}
 .rm-esig-p{background:#f7f9fc;border-radius:0 0 10px 10px;padding:10px 12px}
 .rm-cb{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
 .rm-cb label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#444;padding:5px 0;cursor:pointer}
@@ -97,6 +107,10 @@ const IC = {
   giu: '<path d="m6 9 6 6 6-6"/>',
   avviso: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   piatto: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
+  no: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+  cuore: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.6 1-1.1a5.5 5.5 0 0 0 0-7.7z"/>',
+  ok: '<path d="M20 6 9 17l-5-5"/>',
+  condividi: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
   matita: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
 };
 const I = n => `<svg class="rm-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -130,6 +144,26 @@ const PORTATE_EXTRA = ['Aperitivo', 'Antipasto', 'Primo', 'Secondo', 'Contorno',
 const PORT_CAT = { aperitivo: ['Antipasti', 'Bevande'], antipast: ['Antipasti'], primo: ['Primi'], primi: ['Primi'], secondo: ['Secondi'], secondi: ['Secondi'], contorn: ['Contorni'], dolc: ['Dolci'], dessert: ['Dolci'], frutta: ['Dolci'], vin: ['Bevande'], bevand: ['Bevande'], caff: ['Bevande', 'Dolci'], digestiv: ['Bevande'] };
 
 let menu = [], M = null, dirty = false, caricato = false;
+// ricette usate in menu condivisi da altri: caricate a parte
+const ricAltrui = new Map();
+const ricDi = id => ricette.find(x => x.id === id) || ricAltrui.get(id) || null;
+async function caricaRicAltrui(lista) {
+    const ids = [...new Set(lista.flatMap(m => (m.portate || []).flatMap(p => (p.piatti || []).map(x => x.ricetta_id))).filter(id => id && !ricDi(id)))];
+    if (!ids.length) return;
+    const { data } = await sb.from('ricette').select('*').in('id', ids);
+    (data || []).forEach(x => ricAltrui.set(x.id, x));
+}
+// parola "a radice": funghi → fung, cipolla → cipoll, così trova anche singolare/plurale
+function radice(w) { w = norm(w).trim(); const parti = w.split(' '); let u = parti.pop(); if (u.length > 4) u = u.replace(/(hi|he|i|e|o|a)$/, ''); return [...parti, u].join(' '); }
+function gusti(p) {
+    const t = norm(nomePiatto(p) + ' , ' + testoPiatto(p));
+    const out = { piace: [], nonPiace: [] };
+    M.ospiti.forEach(o => {
+        ['piace', 'nonPiace'].forEach(k => (o[k] || []).forEach(g => { const rr = radice(g); if (rr.length >= 3 && t.includes(' ' + rr)) out[k].push({ o, g }); }));
+    });
+    return out;
+}
+const nomeOsp = o => [o.nome, o.cognome].filter(Boolean).join(' ') || 'commensale';
 
 // testo in minuscolo con solo lettere e spazi: le parole si cercano sempre a inizio parola
 const norm = s => ' ' + String(s || '').toLowerCase().replace(/[’']/g, ' ').replace(/[^a-zàáèéìíòóùúüç\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
@@ -140,7 +174,7 @@ function contiene(testo, regola) {
 }
 // si controllano gli ingredienti; il nome del piatto solo se non ci sono ingredienti (piatto scritto a mano)
 function testoPiatto(p) {
-    const r = p.ricetta_id ? ricette.find(x => x.id === p.ricetta_id) : null;
+    const r = p.ricetta_id ? ricDi(p.ricetta_id) : null;
     const ings = r && Array.isArray(r.ingredienti) ? r.ingredienti.map(i => i.nome).filter(Boolean) : [];
     return ings.length ? ings.join(' , ') : (r ? r.titolo : p.titolo) || '';
 }
@@ -158,10 +192,15 @@ function conflitti(p) {
 }
 
 async function carica() {
-    const { data, error } = await sb.from('ricette_menu').select('*').eq('email_utente', userEmail).order('data', { ascending: false, nullsFirst: false });
-    if (error) { console.warn('menu:', error.message); menu = []; }
-    else menu = data || [];
+    const [miei, cond] = await Promise.all([
+        sb.from('ricette_menu').select('*').eq('email_utente', userEmail).order('data', { ascending: false, nullsFirst: false }),
+        sb.from('ricette_menu_condivisioni').select('puo_modificare, ricette_menu(*)').eq('email_condiviso', userEmail.toLowerCase())
+    ]);
+    if (miei.error) console.warn('menu:', miei.error.message);
+    menu = miei.data || [];
+    (cond.data || []).forEach(c => { const m = c.ricette_menu; if (m && !menu.some(x => x.id === m.id)) { m._altrui = true; m._altruiDa = m.email_utente; m._ro = !c.puo_modificare; menu.push(m); } });
     caricato = true;
+    await caricaRicAltrui(menu);
     renderLista();
 }
 
@@ -209,15 +248,15 @@ function renderLista() {
         const port = (m.portate || []).filter(p => (p.piatti || []).length);
         const nP = port.reduce((a, p) => a + p.piatti.length, 0);
         const prev = M; M = m; const nW = (m.portate || []).reduce((a, p) => a + (p.piatti || []).filter(x => conflitti(x).length).length, 0); M = prev;
-        return `<div class="rm-card" onclick="rmApri(${m.id})">
+        return `<div class="rm-card" onclick="rmApri(${m.id})"${m._altrui ? ' style="border-left-color:#3384d4"' : ''}>
             <div class="rm-card-t">${esc(m.nome || 'Menu')}</div>
             ${m.data ? `<div class="rm-card-p" style="text-transform:capitalize">${esc(fmtData(m.data))}</div>` : ''}
             ${port.length ? `<div class="rm-card-p">${port.map(p => `<b>${esc(p.nome)}</b>: ${p.piatti.map(x => esc(nomePiatto(x))).join(', ')}`).join(' · ')}</div>` : ''}
-            <div class="rm-card-m"><span>${m.persone || 0} persone</span>${(m.ospiti || []).length ? `<span>${m.ospiti.length} commensal${m.ospiti.length === 1 ? 'e' : 'i'}</span>` : ''}<span>${nP} piatti</span>${nW ? `<span class="warn">${nW} da controllare</span>` : ''}</div>
+            <div class="rm-card-m"><span>${m.persone || 0} persone</span>${(m.ospiti || []).length ? `<span>${m.ospiti.length} commensal${m.ospiti.length === 1 ? 'e' : 'i'}</span>` : ''}<span>${nP} piatti</span>${nW ? `<span class="warn">${nW} da controllare</span>` : ''}${m._altrui ? `<span class="cond">condiviso da ${esc(String(m._altruiDa || '').split('@')[0])}${m._ro ? ' · sola lettura' : ''}</span>` : ''}</div>
         </div>`;
     }).join('');
 }
-function nomePiatto(p) { const r = p.ricetta_id ? ricette.find(x => x.id === p.ricetta_id) : null; return r ? r.titolo : (p.titolo || ''); }
+function nomePiatto(p) { const r = p.ricetta_id ? ricDi(p.ricetta_id) : null; return r ? r.titolo : (p.titolo || ''); }
 
 window.rmNuovo = function () {
     M = { id: null, nome: '', data: '', persone: 4, ospiti: [], portate: PORTATE_BASE.map(n => ({ nome: n, piatti: [] })), note: '' };
@@ -227,6 +266,7 @@ window.rmApri = function (id) {
     const m = menu.find(x => x.id === id); if (!m) return;
     M = JSON.parse(JSON.stringify(m));
     M.ospiti = M.ospiti || []; M.portate = M.portate || []; M.persone = M.persone || 1;
+    M._altrui = m._altrui; M._altruiDa = m._altruiDa; M._ro = m._ro;
     dirty = false; apriEditor();
 };
 function apriEditor() {
@@ -234,9 +274,10 @@ function apriEditor() {
     const ed = document.getElementById('rmEd');
     ed.innerHTML = `<div class="rm-head">
         <button class="btn-back" onclick="rmChiudi()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-        <div class="header-title">${M.id ? 'Menu' : 'Nuovo menu'}</div>
+        <div class="header-title">${M.id ? 'Menu' : 'Nuovo menu'}${M._altrui ? `<small style="display:block;font-size:11px;color:#3384d4;font-weight:800">di ${esc(String(M._altruiDa || '').split('@')[0])}${M._ro ? ' · sola lettura' : ''}</small>` : ''}</div>
+        ${M.id && !M._altrui ? `<button class="rm-hbtn" onclick="rmCondividi()" title="Condividi il link">${I('condividi')}</button>` : ''}
         <button class="rm-hbtn" onclick="rmStampa()">${I('stampa')}<span>Stampa</span></button>
-        <button class="rm-hbtn pri" id="rmSalvaBtn" onclick="rmSalva()">Salva</button></div>
+        ${M._ro ? '' : `<button class="rm-hbtn pri" id="rmSalvaBtn" onclick="rmSalva()">Salva</button>`}</div>
         <div class="rm-body" id="rmBody"></div>`;
     ed.classList.add('open');
     renderEd();
@@ -250,7 +291,7 @@ const segna = () => { dirty = true; };
 function renderEd() {
     const b = document.getElementById('rmBody'); if (!b || !M) return;
     const scroll = b.scrollTop;
-    b.innerHTML = `
+    b.innerHTML = (M._ro ? '<fieldset disabled style="border:none;margin:0;padding:0;min-width:0">' : '') + `
     <div class="rm-grid2">
     <div class="rm-sez" style="--c:#ff6b35;--cb:#fff3ec">
         <div class="rm-sez-t">${I('info')}Dettagli</div>
@@ -265,7 +306,8 @@ function renderEd() {
     <div class="rm-sez" style="--c:#3384d4;--cb:#eaf3fc">
         <div class="rm-sez-t">${I('ospiti')}Commensali<small>${M.ospiti.length ? M.ospiti.length + ' su ' + M.persone : 'facoltativo'}</small></div>
         ${M.ospiti.map((o, i) => `<div class="rm-osp">
-            <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome del commensale" oninput="rmOsp(${i},'nome',this.value)">
+            <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome" oninput="rmOsp(${i},'nome',this.value)" ${M._ro ? 'disabled' : ''}>
+            <input class="form-input" value="${esc(o.cognome || '')}" placeholder="Cognome" oninput="rmOsp(${i},'cognome',this.value)" ${M._ro ? 'disabled' : ''}>
             <button class="rm-x" title="Togli" onclick="rmOspDel(${i})">${I('x')}</button></div>
             ${esigenzeHtml(o, i)}
         </div>`).join('')}
@@ -296,17 +338,20 @@ function renderEd() {
         <textarea class="form-textarea" style="min-height:90px" placeholder="Orari, chi porta cosa, mise en place…" oninput="rmSet('note',this.value)">${esc(M.note || '')}</textarea>
     </div>
     </div>
-    ${M.id ? `<button class="rm-del" onclick="rmElimina()">Elimina menu</button>` : ''}`;
+    ${M.id && !M._altrui ? `<button class="rm-del" onclick="rmElimina()">Elimina menu</button>` : ''}` + (M._ro ? '</fieldset>' : '');
     b.scrollTop = scroll;
 }
 function piattoHtml(x, i, j) {
-    const r = x.ricetta_id ? ricette.find(z => z.id === x.ricetta_id) : null;
+    const r = x.ricetta_id ? ricDi(x.ricetta_id) : null;
     const img = r && r.media_url && r.media_tipo !== 'video' ? `<img src="${esc(r.media_url)}" loading="lazy" alt="">` : `<div class="rm-ph">${I('piatto')}</div>`;
     const c = conflitti(x);
     const sub = [r ? 'dalle tue ricette' + (r.porzioni ? ' · per ' + r.porzioni : '') : 'piatto scritto a mano'];
-    const w = c.map(k => `<span class="rm-w">${I('avviso')} contiene ${k.reg.cosa}: ${k.chi.map(o => esc(o.nome || 'commensale')).join(', ')}</span>`).join('<br>');
+    const gu = gusti(x);
+    const w = [...c.map(k => `<span class="rm-w">${I('avviso')} contiene ${k.reg.cosa}: ${k.chi.map(o => esc(nomeOsp(o))).join(', ')}</span>`),
+        ...gu.nonPiace.map(z => `<span class="rm-w">${I('no')} non piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</span>`),
+        ...gu.piace.map(z => `<span class="rm-si">${I('cuore')} piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</span>`)].join('<br>');
     return `<div class="rm-piatto">${img}
-        <div class="rm-piatto-t">${r ? `<span class="rm-link" onclick="apriDettaglio(${r.id})">${esc(r.titolo)}</span>` : esc(x.titolo)}
+        <div class="rm-piatto-t">${r && ricette.some(z => z.id === r.id) ? `<span class="rm-link" onclick="apriDettaglio(${r.id})">${esc(r.titolo)}</span>` : esc(nomePiatto(x))}
             <small>${sub.join('')}</small>${w ? `<small>${w}</small>` : ''}</div>
         <button class="rm-mini" title="Su" onclick="rmPiattoSposta(${i},${j},-1)" ${j ? '' : 'disabled style="opacity:.3"'}>${I('su')}</button>
         <button class="rm-x" title="Togli" onclick="rmPiattoDel(${i},${j})">${I('x')}</button></div>`;
@@ -314,31 +359,69 @@ function piattoHtml(x, i, j) {
 // Esigenze alimentari: una riga riassuntiva; si apre un elenco di caselle solo quando serve
 function esigenzeHtml(o, i) {
     const sel = INTOL.filter(r => (o.intol || []).includes(r.k)).map(r => r.n);
-    const riass = [...sel, o.note ? esc(o.note) : ''].filter(Boolean).join(' · ');
+    const riass = [...sel, o.note ? esc(o.note) : '', (o.piace || []).length ? 'Piace: ' + o.piace.map(esc).join(', ') : '', (o.nonPiace || []).length ? 'Non piace: ' + o.nonPiace.map(esc).join(', ') : '', o.email ? (o.invito === 'modifica' ? 'invitato, può modificare' : o.invito === 'vede' ? 'invitato a vedere' : 'profilo collegato') : ''].filter(Boolean).join(' · ');
     const aperto = espanso === i;
     return `<button class="rm-esig${riass ? ' ha' : ''}${aperto ? ' open' : ''}" onclick="rmEsig(${i})">
             <span>${riass ? riass : 'Nessuna esigenza alimentare'}</span><em>${aperto ? 'Chiudi' : riass ? 'Modifica' : 'Aggiungi'}</em></button>
         ${aperto ? `<div class="rm-esig-p">
             <div class="rm-cb">${INTOL.map(r => `<label><input type="checkbox" ${(o.intol || []).includes(r.k) ? 'checked' : ''} onchange="rmIntol(${i},'${r.k}')">${r.n}</label>`).join('')}</div>
-            <input class="form-input" style="margin-top:8px;padding:9px 12px;font-size:13px" value="${esc(o.note || '')}" placeholder="Altre allergie o note (es. niente funghi)" oninput="rmOsp(${i},'note',this.value)" onchange="renderEd()">
+            <input class="form-input" style="margin-top:8px;padding:9px 12px;font-size:13px" value="${esc(o.note || '')}" placeholder="Altre allergie o note" oninput="rmOsp(${i},'note',this.value)" onchange="renderEd()">
+            ${tagHtml(o, i, 'piace', 'Piace', 'es. tartufo, salmone')}
+            ${tagHtml(o, i, 'nonPiace', 'Non piace', 'es. funghi, cipolla')}
+            <div class="rm-pl">Profilo Listando e invito</div>
+            <div class="rm-osp-r" style="margin:0">
+                <input class="form-input" style="padding:9px 12px;font-size:13px" type="email" value="${esc(o.email || '')}" placeholder="Email (facoltativa)" onchange="rmOspEmail(${i},this.value)" ${M._altrui ? 'disabled' : ''}>
+                <select class="form-select" style="padding:9px 8px;font-size:13px;width:auto" onchange="rmOsp(${i},'invito',this.value);renderEd()" ${!o.email || M._altrui ? 'disabled' : ''}>
+                    <option value="" ${!o.invito ? 'selected' : ''}>Non invitato</option>
+                    <option value="vede" ${o.invito === 'vede' ? 'selected' : ''}>Può vedere</option>
+                    <option value="modifica" ${o.invito === 'modifica' ? 'selected' : ''}>Può modificare</option>
+                </select></div>
+            <div class="rm-hint">${o.profilo ? `${I('ok')} Collegato al profilo Listando di <b>${esc(o.profilo)}</b>.` : o.email ? 'Questa email non ha ancora un profilo Listando: riceverà l\'invito e vedrà il menu quando si registra.' : 'Con l\'email colleghi il commensale al suo profilo Listando e puoi invitarlo a vedere o modificare il menu.'}${o.invito ? ' L\'invito parte quando salvi.' : ''}</div>
         </div>` : ''}`;
 }
+function tagHtml(o, i, k, tit, ph) {
+    const v = o[k] || [];
+    return `<div class="rm-pl">${tit}</div><div class="rm-tags ${k === 'piace' ? 'si' : 'no'}">${v.map((g, j) => `<span>${esc(g)}<button onclick="rmTagDel(${i},'${k}',${j})" aria-label="Togli">×</button></span>`).join('')}
+        <input placeholder="${v.length ? 'aggiungi…' : ph}" onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();rmTagAdd(${i},'${k}',this)}" onblur="rmTagAdd(${i},'${k}',this)"></div>`;
+}
 let espanso = -1;
+window.rmTagAdd = (i, k, el) => {
+    const v = el.value.split(',').map(x => x.trim()).filter(Boolean); if (!v.length) return;
+    const o = M.ospiti[i]; o[k] = [...new Set([...(o[k] || []), ...v.map(x => x.toLowerCase())])];
+    el.value = ''; segna(); renderEd();
+    const ni = document.querySelector(`#rmBody .rm-tags.${k === 'piace' ? 'si' : 'no'} input`); if (ni) ni.focus();
+};
+window.rmTagDel = (i, k, j) => { M.ospiti[i][k].splice(j, 1); segna(); renderEd(); };
+window.rmOspEmail = async (i, v) => {
+    const o = M.ospiti[i]; v = v.trim().toLowerCase();
+    o.email = v; o.profilo = ''; if (!v) o.invito = '';
+    segna();
+    if (v && v.includes('@')) {
+        const { data } = await sb.from('profili').select('nome,cognome').eq('email_utente', v).maybeSingle();
+        if (data) {
+            o.profilo = [data.nome, data.cognome].filter(Boolean).join(' ') || v;
+            if (!o.nome && data.nome) o.nome = data.nome;
+            if (!o.cognome && data.cognome) o.cognome = data.cognome;
+        }
+    }
+    renderEd();
+};
 window.rmEsig = i => { espanso = espanso === i ? -1 : i; renderEd(); };
 function riepilogoIntol() {
     const righe = INTOL.map(r => ({ r, chi: M.ospiti.filter(o => (o.intol || []).includes(r.k)) })).filter(x => x.chi.length)
-        .map(x => `<b>${x.r.n}</b>: ${x.chi.map(o => esc(o.nome || 'commensale')).join(', ')}`);
-    const note = M.ospiti.filter(o => o.note).map(o => `<b>${esc(o.nome || 'commensale')}</b>: ${esc(o.note)}`);
-    const tutte = [...righe, ...note];
+        .map(x => `<b>${x.r.n}</b>: ${x.chi.map(o => esc(nomeOsp(o))).join(', ')}`);
+    const note = M.ospiti.filter(o => o.note).map(o => `<b>${esc(nomeOsp(o))}</b>: ${esc(o.note)}`);
+    const np = M.ospiti.filter(o => (o.nonPiace || []).length).map(o => `<b>${esc(nomeOsp(o))}</b> non ama: ${o.nonPiace.map(esc).join(', ')}`);
+    const tutte = [...righe, ...note, ...np];
     if (!tutte.length) return '';
-    const nW = M.portate.reduce((a, p) => a + p.piatti.filter(x => conflitti(x).length).length, 0);
+    const nW = M.portate.reduce((a, p) => a + p.piatti.filter(x => conflitti(x).length || gusti(x).nonPiace.length).length, 0);
     return `<div class="rm-avv">${I('avviso')} <b>Da tenere a mente</b><br>${tutte.join('<br>')}${nW ? `<br><b>${nW} piatt${nW === 1 ? 'o' : 'i'} da controllare</b> nelle portate.` : ''}</div>`;
 }
 // ingredienti di tutte le ricette scelte, riscalati sul numero di persone e sommati
 function spesaLista() {
     const tot = new Map();
     M.portate.forEach(p => p.piatti.forEach(x => {
-        const r = x.ricetta_id ? ricette.find(z => z.id === x.ricetta_id) : null;
+        const r = x.ricetta_id ? ricDi(x.ricetta_id) : null;
         if (!r || !Array.isArray(r.ingredienti)) return;
         const f = M.persone / (parseFloat(r.porzioni) || M.persone);
         r.ingredienti.forEach(ing => {
@@ -412,7 +495,8 @@ window.rmPickRender = function () {
         const img = r.media_url && r.media_tipo !== 'video' ? `<img src="${esc(r.media_url)}" loading="lazy" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">` : `<div class="rm-ph" style="width:40px;height:40px">${I('piatto')}</div>`;
         return `<div class="rm-pick" onclick="rmPickScegli(${r.id})">${img}<div class="rm-pick-t">${esc(r.titolo)}
             <small>${esc(r.categoria || 'Altro')}${r.porzioni ? ' · per ' + r.porzioni : ''}${gia.has(r.id) ? ' · già nel menu' : ''}</small>
-            ${c.length ? `<small style="color:#c25e00">${I('avviso')} contiene ${c.map(k => k.reg.cosa).join(', ')} (${[...new Set(c.flatMap(k => k.chi.map(o => o.nome || 'commensale')))].map(esc).join(', ')})</small>` : ''}</div></div>`;
+            ${(g => [...g.nonPiace.map(z => `<small style="color:#c25e00">${I('no')} non piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</small>`), ...g.piace.map(z => `<small style="color:#1a8f4e">${I('cuore')} piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</small>`)].join(''))(gusti(prova))}
+            ${c.length ? `<small style="color:#c25e00">${I('avviso')} contiene ${c.map(k => k.reg.cosa).join(', ')} (${[...new Set(c.flatMap(k => k.chi.map(o => nomeOsp(o))))].map(esc).join(', ')})</small>` : ''}</div></div>`;
     };
     const libero = q ? `<div class="rm-pick" onclick="rmPickLibero()"><div class="rm-ph" style="width:40px;height:40px">${I('matita')}</div><div class="rm-pick-t">Aggiungi «${esc(document.getElementById('rmPickQ').value.trim())}»<small>piatto scritto a mano, senza ricetta</small></div></div>` : '';
     let h = libero;
@@ -432,22 +516,51 @@ window.rmSalva = async function () {
     btn.disabled = true; btn.textContent = 'Salvo…';
     const row = {
         email_utente: userEmail, nome: (M.nome || '').trim() || 'Menu', data: M.data || null, persone: M.persone,
-        ospiti: M.ospiti.filter(o => (o.nome || '').trim() || (o.intol || []).length || o.note).map(o => ({ nome: (o.nome || '').trim(), intol: o.intol || [], note: o.note || '' })),
-        portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti })),
+        ospiti: M.ospiti.filter(o => (o.nome || '').trim() || (o.cognome || '').trim() || (o.intol || []).length || o.note || o.email || (o.piace || []).length || (o.nonPiace || []).length)
+            .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: o.piace || [], nonPiace: o.nonPiace || [], email: o.email || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
+        // il titolo resta salvato col piatto: serve a chi vede il menu senza avere la ricetta
+        portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti.map(x => x.ricetta_id ? { ricetta_id: x.ricetta_id, titolo: nomePiatto(x) } : x) })),
         note: M.note || '', updated_at: new Date().toISOString()
     };
+    const altrui = M._altrui, ro = M._altruiDa;
+    if (altrui) delete row.email_utente;
     try {
         const r = M.id ? await sb.from('ricette_menu').update(row).eq('id', M.id).select().single()
                        : await sb.from('ricette_menu').insert(row).select().single();
         if (r.error) throw r.error;
+        const msg = altrui ? '' : await sincronizzaInviti(r.data);
         M = JSON.parse(JSON.stringify(r.data)); M.ospiti = M.ospiti || []; M.portate = M.portate || [];
+        if (altrui) { M._altrui = true; M._altruiDa = ro; r.data._altrui = true; r.data._altruiDa = ro; }
         const i = menu.findIndex(x => x.id === r.data.id);
         if (i >= 0) menu[i] = r.data; else menu.unshift(r.data);
         dirty = false; renderLista(); renderEd();
         document.querySelector('#rmEd .header-title').textContent = 'Menu';
-        toast('✓ Menu salvato');
+        toast(msg || '✓ Menu salvato');
     } catch (e) { toast('Errore nel salvataggio: ' + (e.message || e)); }
     finally { btn.disabled = false; btn.textContent = 'Salva'; }
+};
+// inviti: chi ha email e "può vedere / modificare" riceve il menu tra i suoi; gli altri vengono tolti
+async function sincronizzaInviti(m) {
+    const voluti = new Map();
+    (m.ospiti || []).forEach(o => { if (o.email && o.invito && o.email !== userEmail.toLowerCase()) voluti.set(o.email, o.invito === 'modifica'); });
+    const { data: ora, error } = await sb.from('ricette_menu_condivisioni').select('email_condiviso,puo_modificare').eq('menu_id', m.id);
+    if (error) return 'Menu salvato, ma inviti non salvati: ' + error.message;
+    const esist = new Map((ora || []).map(x => [x.email_condiviso, x.puo_modificare]));
+    const via = [...esist.keys()].filter(e => !voluti.has(e));
+    if (via.length) await sb.from('ricette_menu_condivisioni').delete().eq('menu_id', m.id).in('email_condiviso', via);
+    const su = [...voluti].filter(([e, mod]) => esist.get(e) !== mod).map(([e, mod]) => ({ menu_id: m.id, email_condiviso: e, puo_modificare: mod }));
+    if (su.length) await sb.from('ricette_menu_condivisioni').upsert(su, { onConflict: 'menu_id,email_condiviso' });
+    const nuovi = [...voluti.keys()].filter(e => !esist.has(e));
+    nuovi.forEach(e => fetch('/api/run-sql?action=notifica-menu', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email_dest: e, email_mitt: userEmail, titolo: m.nome || 'Menu', id: m.id, modifica: voluti.get(e) }) }).catch(() => {}));
+    return nuovi.length ? `✓ Menu salvato · invit${nuovi.length === 1 ? 'o inviato' : 'i inviati'} a ${nuovi.join(', ')}` : '';
+}
+window.rmCondividi = async function () {
+    if (!M.id) { toast('Salva prima il menu'); return; }
+    const url = location.origin + '/ricette.html?menu=' + M.id;
+    const testo = `${M.nome || 'Menu'}${M.data ? ' · ' + fmtData(M.data) : ''}`;
+    if (navigator.share) { try { await navigator.share({ title: testo, text: testo, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('✓ Link copiato: lo vede chi hai invitato'); } catch (e) { prompt('Link del menu', url); }
 };
 window.rmElimina = async function () {
     if (!M.id || !confirm('Eliminare questo menu?')) return;
@@ -547,6 +660,11 @@ window.rmDaRicNuovo = function () {
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montaUi); else montaUi();
-if (sessionStorage.getItem('rm_modo') === '1') carica();
+const menuDaLink = parseInt(new URLSearchParams(location.search).get('menu'));
+if (menuDaLink) {
+    history.replaceState(null, '', location.pathname);
+    sessionStorage.setItem('rm_modo', '1');
+    carica().then(() => { rmModo(true); if (menu.some(m => m.id === menuDaLink)) rmApri(menuDaLink); else toast('Questo menu non è condiviso con te'); });
+} else if (sessionStorage.getItem('rm_modo') === '1') carica();
 window.addEventListener('beforeunload', e => { if (dirty && M) { e.preventDefault(); e.returnValue = ''; } });
 })();
