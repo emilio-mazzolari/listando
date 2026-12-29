@@ -929,8 +929,8 @@
         <div style="flex:1"></div>
         <button class="btn-save-coreo" id="btnSalvaCoreo" onclick="salvaCoreo()" title="Salva coreografia nel database"><svg class="ico-l" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h11l3.5 3.5v11A2.5 2.5 0 0 1 17 20.5H7A2.5 2.5 0 0 1 4.5 18V6A2.5 2.5 0 0 1 7 3.5"/><path d="M8 3.5v5h7v-5"/><rect x="8" y="13" width="8" height="5" rx="1"/></svg>SALVA</button>
         <button class="btn-export-coreo" onclick="apriCoreoLinkModal()" title="Genera link pubblico condivisibile (senza Listando)"><svg class="ico-l" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg></button>
-        <button class="btn-export-coreo" id="coreoSheetYtEdit" onclick="editCoreoSheetYt()" title="Video YouTube del foglio: aggiungi, rinomina, togli"><svg class="ico-l" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg></button>
-        <button class="btn-export-coreo" id="coreoSheetYtView" onclick="viewCoreoSheetYt()" title="Apri video YouTube del foglio" style="display:none"><svg class="ico-l" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4.5"/><path d="M10.2 9.3v5.4l4.6-2.7z" fill="currentColor"/></svg></button>
+        <button class="btn-export-coreo" id="coreoSheetYtEdit" onclick="editCoreoSheetYt()" title="Video YouTube del foglio: aggiungi, rinomina, togli"><svg class="ico-l" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 14.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M13 11a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1-1"/><path d="M19.5 15.5v6"/><path d="M16.5 18.5h6"/></svg></button>
+        <button class="btn-export-coreo" id="coreoSheetYtView" onclick="viewCoreoSheetYt(event)" title="Guarda il video YouTube del foglio" style="display:none"><svg class="ico-l" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4.5"/><path d="M10.2 9.3v5.4l4.6-2.7z" fill="currentColor"/></svg></button>
     </div>
 </div>
 
@@ -4262,9 +4262,8 @@ function updateCoreoSheetYt() {
     const editBtn = document.getElementById('coreoSheetYtEdit');
     const viewBtn = document.getElementById('coreoSheetYtView');
     if (editBtn) {
-        editBtn.style.color = n ? 'var(--music)' : '';
-        editBtn.style.borderColor = n ? 'var(--music)' : '';
-        editBtn.title = n ? 'Video YouTube del foglio (' + n + ')' : 'Aggiungi video YouTube per questo foglio';
+        editBtn.style.color = ''; editBtn.style.borderColor = '';
+        editBtn.title = 'Aggiungi o modifica i link dei video YouTube';
     }
     if (viewBtn) { viewBtn.style.display = n ? '' : 'none'; viewBtn.style.color = 'var(--music)'; viewBtn.style.borderColor = 'var(--music)'; viewBtn.title = n > 1 ? 'Scegli quale video aprire' : 'Apri il video YouTube del foglio'; }
 }
@@ -4298,7 +4297,7 @@ function editCoreoSheetYt() {
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
     ov.onclick = e => { if (e.target === ov) coreoYtChiudi(); };
     ov.innerHTML = `<div style="background:#fff;border-radius:18px;padding:18px;width:100%;max-width:520px;max-height:85vh;overflow:auto">
-        <div style="font-size:17px;font-weight:900;margin-bottom:4px">Video YouTube</div>
+        <div style="font-size:17px;font-weight:900;margin-bottom:4px">Link dei video YouTube</div>
         <div style="font-size:12px;color:#999;font-weight:600;margin-bottom:12px">${escHtml(cleanSheetName(sheet.name || ''))} · dai un nome a ogni video, es. "con i conti" o "con la musica"</div>
         <div id="coreoYtLista"></div>
         ${coreoReadOnly ? '' : `<div style="border-top:1.5px solid #f0f0f0;margin-top:8px;padding-top:12px">
@@ -4350,10 +4349,25 @@ function coreoYtSposta(i) {
     const [l] = links.splice(i, 1); links.unshift(l);
     coreoYtAggiorna(links);
 }
-function viewCoreoSheetYt() {
+// pulsante "guarda": solo scegliere e aprire un video (la gestione dei link sta nel pulsante link)
+function viewCoreoSheetYt(ev) {
+    ev?.stopPropagation();
     const links = coreoYtLinks(coreoData.sheets?.[coreoSheetIdx]);
-    if (links.length === 1) window.open(links[0].url, '_blank', 'noopener');
-    else if (links.length > 1) editCoreoSheetYt();
+    if (links.length === 1) { window.open(links[0].url, '_blank', 'noopener'); return; }
+    if (!links.length) return;
+    if (document.getElementById('coreoYtGuarda')) { document.getElementById('coreoYtGuarda').remove(); return; }
+    const pop = document.createElement('div');
+    pop.id = 'coreoYtGuarda'; pop.className = 'coreo-tratto-pop';
+    pop.style.width = '300px';
+    pop.onclick = e => e.stopPropagation();
+    const play = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--music)"><rect x="2.5" y="5" width="19" height="14" rx="4.5"/><path d="M10.2 9.3v5.4l4.6-2.7z" fill="currentColor"/></svg>';
+    pop.innerHTML = '<div class="ct-tit">Guarda il video</div>' + links.map((l, i) =>
+        `<button class="ct-opt" onclick="coreoYtApri(${i});document.getElementById('coreoYtGuarda')?.remove()" style="padding:10px 12px">${play}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(l.nome || 'Video ' + (i + 1))}</span></button>`).join('');
+    document.body.appendChild(pop);
+    const rc = document.getElementById('coreoSheetYtView').getBoundingClientRect();
+    pop.style.top = Math.max(8, rc.top - pop.offsetHeight - 10) + 'px';
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - 310, rc.right - 300)) + 'px';
+    setTimeout(() => document.addEventListener('click', () => document.getElementById('coreoYtGuarda')?.remove(), { once: true }), 0);
 }
 
 function persistCoreoBpm(bpm) {
