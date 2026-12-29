@@ -4174,8 +4174,7 @@ function coreoTrattoApri(ev) {
         <button class="ct-opt ${st.modo === 'tutto' || !st.modo ? 'on' : ''}" onclick="coreoTrattoImposta('tutto')">Tutto il brano</button>
         <button class="ct-opt ${st.modo === 'fine' ? 'on' : ''}" onclick="coreoTrattoImposta('fine')" ${fine ? '' : 'disabled style="opacity:.5"'}>Stop a fine coreografia <small>${fine ? fmtTime(fine) : '—'}</small></button>
         <button class="ct-opt ${st.modo === 'tratto' ? 'on' : ''}" onclick="coreoTrattoImposta('tratto')">Solo un tratto</button>
-        <div class="ct-range">da <input id="ctDa" placeholder="1:19" value="${daV}" inputmode="numeric"> a <input id="ctA" placeholder="1:46" value="${aV}" inputmode="numeric"></div>
-        <div class="ct-hint">Arrivata alla fine la musica si ferma e torna all'inizio del tratto: premi play per ripartire. Ricordati di salvare la coreografia.</div>`;
+        <div class="ct-range">da <input id="ctDa" placeholder="1:19" value="${daV}" inputmode="numeric"> a <input id="ctA" placeholder="1:46" value="${aV}" inputmode="numeric"></div>`;
     document.body.appendChild(pop);
     const rc = document.getElementById('coreoTrattoChip').getBoundingClientRect();
     pop.style.top = (rc.bottom + 8) + 'px';
