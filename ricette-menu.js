@@ -78,6 +78,8 @@ body.rm-modo .rm-solo-ric{display:none}
 .rm-cb label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#444;padding:5px 0;cursor:pointer}
 .rm-cb input{width:18px;height:18px;accent-color:#3384d4;flex-shrink:0}
 .rm-osp-r .form-input{padding:10px 12px}
+.rm-xwa{width:34px;height:34px;border-radius:50%;border:none;background:#e6f9ee;color:#1faa53;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.rm-xwa:hover{background:#25d366;color:#fff}
 .rm-x{width:34px;height:34px;border-radius:50%;border:none;background:#fff0f0;color:#ff3b30;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .rm-add{width:100%;padding:11px;border-radius:12px;border:2px dashed var(--grey);background:none;font-family:inherit;font-weight:800;font-size:13px;color:#888;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .rm-add:hover{border-color:var(--accent);color:var(--accent)}
@@ -124,7 +126,7 @@ body.rm-modo .rm-solo-ric{display:none}
   .rm-piatto-t{font-size:15px}
   .rm-col3 .rm-osp{padding:10px;margin-bottom:8px;background:#fff}
   .rm-col3 .rm-osp-r .form-input{padding:8px 10px;font-size:14px}
-  .rm-col3 .rm-x{width:30px;height:30px}
+  .rm-col3 .rm-x,.rm-col3 .rm-xwa{width:30px;height:30px}
 }
 #rmStampa{display:none}
 @media print{
@@ -385,7 +387,7 @@ function apriEditor() {
     ed.innerHTML = `<div class="rm-head">
         <button class="btn-back" onclick="rmChiudi()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
         <div class="header-title">${M.id ? 'Menu' : 'Nuovo menu'}${M._altrui ? `<small style="display:block;font-size:11px;color:#3384d4;font-weight:800">di ${esc(String(M._altruiDa || '').split('@')[0])}${M._ro ? ' · sola lettura' : ''}</small>` : ''}</div>
-        ${M.id && !M._altrui ? `<button class="rm-hbtn" onclick="rmCondividi()" title="Condividi il link">${I('condividi')}</button>` : ''}
+        ${!M._altrui ? `<button class="rm-hbtn" onclick="rmCondividi()" title="Manda il menu (WhatsApp o altro)">${I('condividi')}</button>` : ''}
         <button class="rm-hbtn" onclick="rmStampa()">${I('stampa')}<span>Stampa</span></button>
         ${M._ro ? '' : `<button class="rm-hbtn pri" id="rmSalvaBtn" onclick="rmSalva()">Salva</button>`}</div>
         <div class="rm-body" id="rmBody"></div>`;
@@ -434,6 +436,7 @@ function renderEd() {
         ${M.ospiti.map((o, i) => `<div class="rm-osp">
             <div class="rm-osp-r"><input class="form-input" value="${esc(o.nome)}" placeholder="Nome" list="rmRubNomi" autocomplete="off" oninput="rmOsp(${i},'nome',this.value)" onchange="rmOspCompleta(${i})" ${M._ro ? 'disabled' : ''}>
             <input class="form-input" value="${esc(o.cognome || '')}" placeholder="Cognome" oninput="rmOsp(${i},'cognome',this.value)" onchange="rmOspCompleta(${i})" ${M._ro ? 'disabled' : ''}>
+            ${M._ro || M._altrui || chiaveOsp(o) === chiaveOsp(io || {}) && (io || {}).nome ? '' : `<button class="rm-xwa" title="Invia il menu a ${esc(o.nome || 'questo commensale')} su WhatsApp" onclick="rmWhatsApp(${i})">${I('wa')}</button>`}
             <button class="rm-x" title="Togli" onclick="rmOspDel(${i})">${I('x')}</button></div>
             ${esigenzeHtml(o, i)}
         </div>`).join('')}
@@ -497,7 +500,7 @@ function esigenzeHtml(o, i) {
                     <option value="vede" ${o.invito === 'vede' ? 'selected' : ''}>Può vedere</option>
                     <option value="modifica" ${o.invito === 'modifica' ? 'selected' : ''}>Può modificare</option>
                 </select></div>
-            ${o.email && o.invito ? `<div class="rm-osp-r" style="margin:8px 0 0">
+            ${!M._altrui ? `<div class="rm-osp-r" style="margin:8px 0 0">
                 <input class="form-input" style="padding:9px 12px;font-size:13px" type="tel" value="${esc(o.tel || '')}" placeholder="Cellulare per WhatsApp (facoltativo)" oninput="rmOsp(${i},'tel',this.value)" ${M._altrui ? 'disabled' : ''}>
                 <button class="rm-wa" onclick="rmWhatsApp(${i})" ${M._altrui ? 'disabled' : ''}>${I('wa')}Invita su WhatsApp</button></div>` : ''}
             <div class="rm-hint">${o.profilo ? `${I('ok')} Collegato al profilo Listando di <b>${esc(o.profilo)}</b>.` : o.email ? 'Questa email non ha ancora un profilo Listando: riceverà l\'invito e vedrà il menu quando si registra.' : 'Con l\'email colleghi il commensale al suo profilo Listando e puoi invitarlo a vedere o modificare il menu.'}${o.invito ? ' L\'invito parte quando salvi.' : ''}</div>
@@ -663,7 +666,7 @@ window.rmSalva = async function () {
             .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: ordinaGusti(o.piace), nonPiace: ordinaGusti(o.nonPiace), email: o.email || '', tel: o.tel || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
         // il titolo resta salvato col piatto: serve a chi vede il menu senza avere la ricetta
         portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti.map(x => x.ricetta_id ? { ricetta_id: x.ricetta_id, titolo: nomePiatto(x) } : x) })),
-        note: M.note || '', updated_at: new Date().toISOString()
+        note: M.note || '', link_token: M.link_token || null, updated_at: new Date().toISOString()
     };
     const altrui = M._altrui, ro = M._altruiDa;
     if (altrui) delete row.email_utente;
@@ -698,25 +701,29 @@ async function sincronizzaInviti(m) {
         body: JSON.stringify({ email_dest: e, email_mitt: userEmail, titolo: m.nome || 'Menu', id: m.id, modifica: voluti.get(e) }) }).catch(() => {}));
     return nuovi.length ? `✓ Menu salvato · invit${nuovi.length === 1 ? 'o inviato' : 'i inviati'} a ${nuovi.join(', ')}` : '';
 }
-// Invito su WhatsApp: messaggio pronto col link; per vedere il menu basta entrare in Listando con l'email invitata
+// link pubblico in sola lettura: chi lo riceve vede il menu senza account (la chiave casuale evita che si indovini)
+async function linkPubblico() {
+    if (!M.link_token) { M.link_token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); dirty = true; }
+    if (!M.id || dirty) { await rmSalva(); if (!M || !M.id || dirty) return null; }
+    return location.origin + '/menu-vedi.html?menu=' + M.id + '&k=' + M.link_token;
+}
+// Invito su WhatsApp: messaggio pronto col link del menu; se ha email e permesso, può anche aprirlo in Listando
 window.rmWhatsApp = async function (i) {
     const o = M.ospiti[i];
-    if (!o.email || !o.invito) { toast('Metti l\'email e scegli se può vedere o modificare'); return; }
     // la finestra si apre subito (al tocco), altrimenti dopo il salvataggio il browser la bloccherebbe
     const w = window.open('', '_blank');
-    if (!M.id || dirty) { await rmSalva(); if (!M || !M.id || dirty) { if (w) w.close(); return; } }
-    const url = location.origin + '/ricette.html?menu=' + M.id;
-    const testo = `Ciao ${o.nome || ''}! Ti ho invitato al menu «${M.nome || 'Menu'}»${quando(M) ? ' (' + quando(M) + ')' : ''} su Listando.\n` +
-        `Puoi ${o.invito === 'modifica' ? 'vederlo e modificarlo' : 'vederlo'} e controllare le tue intolleranze e cosa ti piace.\n\n` +
-        `Apri il menu: ${url}\n(entra in Listando con ${o.email})`;
+    const url = await linkPubblico();
+    if (!url) { if (w) w.close(); return; }
+    const testo = `Ciao ${o.nome || ''}! Ti invito ${M.pasto ? 'a ' + M.pasto.toLowerCase() : ''}${quando(M) ? ' (' + quando(M) + ')' : ''}: ecco il menu «${M.nome || 'Menu'}».\n\n` +
+        `${url}` +
+        (o.email && o.invito ? `\n\nPuoi anche ${o.invito === 'modifica' ? 'modificarlo' : 'aprirlo'} in Listando entrando con ${o.email}: ${location.origin}/ricette.html?menu=${M.id}` : '');
     let num = String(o.tel || '').replace(/[^\d+]/g, '');
     if (num.startsWith('+')) num = num.slice(1); else if (num.startsWith('00')) num = num.slice(2); else if (/^3\d{8,9}$/.test(num)) num = '39' + num;
     const wa = `https://wa.me/${num}?text=${encodeURIComponent(testo)}`;
     if (w) w.location.href = wa; else location.href = wa;
 };
 window.rmCondividi = async function () {
-    if (!M.id) { toast('Salva prima il menu'); return; }
-    const url = location.origin + '/ricette.html?menu=' + M.id;
+    const url = await linkPubblico(); if (!url) return;
     const testo = `${M.nome || 'Menu'}${quando(M) ? ' · ' + quando(M) : ''}`;
     if (navigator.share) { try { await navigator.share({ title: testo, text: testo, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     window.open(`https://wa.me/?text=${encodeURIComponent(testo + '\n' + url)}`, '_blank');

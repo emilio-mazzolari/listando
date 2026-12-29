@@ -151,6 +151,7 @@ const STATEMENTS = [
         eliminate jsonb NOT NULL DEFAULT '[]'::jsonb,
         updated_at timestamptz DEFAULT now()
     ); ALTER TABLE spesa_liste_utente DISABLE ROW LEVEL SECURITY -- spesa_liste_utente`,
+    `ALTER TABLE ricette_menu ADD COLUMN IF NOT EXISTS link_token text -- ricette_menu_link`,
     `CREATE TABLE IF NOT EXISTS ricette_menu_condivisioni (
         id bigint generated always as identity primary key,
         menu_id bigint not null references ricette_menu(id) on delete cascade,

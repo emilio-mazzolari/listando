@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu - Listando</title>
+<link rel="apple-touch-icon" href="/icon-pwa-512.png">
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f4f1ec;color:#2a2a2a;min-height:100vh;padding:28px 16px 60px}
+  .card{max-width:560px;margin:0 auto;background:#fff;border-radius:26px;box-shadow:0 10px 40px rgba(0,0,0,.08);overflow:hidden}
+  .top{background:linear-gradient(135deg,#ff7a45,#ff3d5a);color:#fff;padding:30px 26px 26px;text-align:center}
+  .top small{display:block;font-size:11px;font-weight:900;letter-spacing:.3em;text-transform:uppercase;opacity:.85;margin-bottom:8px}
+  .top h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:32px;line-height:1.15}
+  .top .q{margin-top:10px;font-weight:700;font-size:14px;opacity:.95}
+  .body{padding:8px 26px 30px;text-align:center}
+  h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#c0895a;font-weight:800;margin:26px 0 10px}
+  .p{font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.45;margin:4px 0}
+  .orn{color:#d9b48a;letter-spacing:.6em;margin-top:24px}
+  .note{margin-top:22px;background:#fbf7f1;border-radius:16px;padding:14px 16px;font-size:14px;color:#6b5a48;line-height:1.5;text-align:left;white-space:pre-wrap}
+  .foot{max-width:560px;margin:18px auto 0;text-align:center;font-size:12px;color:#9a8f84;font-weight:600}
+  .foot a{color:#ff6b35;font-weight:800;text-decoration:none}
+  .msg{max-width:560px;margin:60px auto;text-align:center;color:#888;font-weight:700}
+</style>
+</head>
+<body>
+<div id="c"><div class="msg">Caricamento del menu…</div></div>
+<div class="foot">Menu creato con <a href="/">Listando</a></div>
+<script>
+// Pagina pubblica, sola lettura: chi ha il link (con la chiave) vede il menu anche senza account
+const U = 'https://eejdpophfxsrqdvsucye.supabase.co', K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlamRwb3BoZnhzcnFkdnN1Y3llIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTMzMDQsImV4cCI6MjA5MzIyOTMwNH0.mpxbwlJyIdZgqKIdutHbLd85JR1P11yiglbYeApi17k';
+const q = new URLSearchParams(location.search), id = parseInt(q.get('menu')), k = q.get('k') || '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+(async () => {
+  const c = document.getElementById('c');
+  if (!id || !k) { c.innerHTML = '<div class="msg">Link del menu non valido.</div>'; return; }
+  try {
+    const r = await fetch(U + '/rest/v1/ricette_menu?select=nome,data,pasto,orario,persone,portate,note&id=eq.' + id + '&link_token=eq.' + encodeURIComponent(k), { headers: { apikey: K, Authorization: 'Bearer ' + K } });
+    const m = (await r.json())[0];
+    if (!m) { c.innerHTML = '<div class="msg">Questo menu non è più disponibile.</div>'; return; }
+    document.title = (m.nome || 'Menu') + ' - Listando';
+    const d = m.data ? cap(new Date(m.data + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) : '';
+    const quando = [d, [m.pasto || '', m.orario ? 'alle ' + m.orario : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+    const port = (m.portate || []).filter(p => (p.piatti || []).length);
+    c.innerHTML = '<div class="card"><div class="top"><small>Menu</small><h1>' + esc(m.nome || 'Menu') + '</h1>' + (quando ? '<div class="q">' + esc(quando) + '</div>' : '') + '</div><div class="body">' +
+      (port.length ? port.map(p => '<h2>' + esc(p.nome) + '</h2>' + p.piatti.map(x => '<div class="p">' + esc(x.titolo || '') + '</div>').join('')).join('') : '<h2>Le portate</h2><div class="p" style="color:#aaa">ancora da decidere</div>') +
+      '<div class="orn">✦ ✦ ✦</div>' + (m.note ? '<div class="note">' + esc(m.note) + '</div>' : '') + '</div></div>';
+  } catch (e) { c.innerHTML = '<div class="msg">Non riesco a caricare il menu. Riprova tra poco.</div>'; }
+})();
+</script>
+</body>
+</html>
