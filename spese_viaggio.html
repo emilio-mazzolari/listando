@@ -3587,7 +3587,7 @@ async function aggiornaPreviewValuta() {
 // ── Scelta tipo spesa (budget vs nuova) ──────────────────────────
 function apriSceltaTipoSpesa() {
     if (!partecipantiAttuali.length) { toast('Aggiungi prima dei partecipanti'); mostraTab('persone'); return; }
-    const disponibili = budgetAttuale.filter(b => b.stato === 'prevista');
+    const disponibili = budgetDaCollegare();
     if (!disponibili.length) { _budgetItemDaCollegare = null; apriModalNuovaSpesa(null); return; }
     const n = disponibili.length;
     document.getElementById('sceltaBudgetSub').textContent = `${n} voc${n === 1 ? 'e' : 'i'} disponibil${n === 1 ? 'e' : 'i'}`;
@@ -3602,8 +3602,28 @@ function sceltaNuovaSpesa() {
     apriModalNuovaSpesa(null);
 }
 
+// voci di budget che possono diventare una spesa: previste o confermate (es. alloggio prenotato), non annullate e non già collegate
+function budgetDaCollegare() {
+    return budgetAttuale.filter(b => b.stato !== 'annullata' && !(b.spesa_effettiva_id && speseAttuali.some(s => s.id === b.spesa_effettiva_id)));
+}
+// alloggio ripartito: quanto tocca a ciascuno (sua quota + sua tassa di soggiorno), come in "Totale mio pernottamento"
+function quoteAlloggioPerSpesa(b) {
+    if (b.categoria !== 'alloggio') return null;
+    const rip = ripartizioniCache[b.id]; if (!rip) return null;
+    const ris = Array.isArray(rip.risultati) ? rip.risultati : (rip.risultati ? JSON.parse(rip.risultati) : []);
+    if (!ris.length) return null;
+    const tassaRaw = parseFloat(localStorage.getItem(`sv_tassa_${viaggioCorrenteId}_${b.id}`)) || 0;
+    const out = {};
+    partecipantiAttuali.forEach(p => {
+        const q = _ripTrovaQuota(ris, p.nome); if (!q) return;
+        const tot = Number(q.quota_alloggio ?? q.totale ?? 0) + (tassaRaw > 0 && q.notti ? tassaRaw * q.notti : 0);
+        if (tot > 0) out[p.id] = Math.round(tot * 100) / 100;
+    });
+    return Object.keys(out).length ? out : null;
+}
+
 function sceltaDaBudget() {
-    const disponibili = budgetAttuale.filter(b => b.stato === 'prevista');
+    const disponibili = budgetDaCollegare();
     const cur = symb(viaggioCorrenteValuta);
     document.getElementById('budgetSelList').innerHTML = disponibili.map(b => {
         const icon = BUDGET_CAT_ICONS[b.categoria] || '💡';
@@ -3658,6 +3678,14 @@ function apriModalNuovaSpesa(spesaId) {
     if (_budgetItemDaCollegare) {
         document.getElementById('descSpesa').value = _budgetItemDaCollegare.titolo || _budgetItemDaCollegare.descrizione || '';
         document.getElementById('importoSpesa').value = parseFloat(_budgetItemDaCollegare.importo_previsto).toFixed(2);
+        // alloggio ripartito: la spesa è il totale pagato, diviso con gli importi della ripartizione
+        const quote = quoteAlloggioPerSpesa(_budgetItemDaCollegare);
+        if (quote) {
+            const tot = Object.values(quote).reduce((a, x) => a + x, 0);
+            document.getElementById('importoSpesa').value = tot.toFixed(2);
+            setSplitType('importi');
+            Object.entries(quote).forEach(([pid, v]) => { const el = document.getElementById(`sq${pid}`); if (el) el.value = v.toFixed(2); });
+        }
         document.getElementById('budgetLinkNome').textContent = _budgetItemDaCollegare.titolo || _budgetItemDaCollegare.descrizione || '—';
         document.getElementById('budgetLinkBanner').style.display = 'flex';
     } else {
