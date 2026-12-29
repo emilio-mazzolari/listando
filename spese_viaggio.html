@@ -4914,6 +4914,11 @@ async function caricaBudget() {
     const rips = await apiGetArr(`/sv_ripartizione?viaggio_id=eq.${viaggioCorrenteId}`);
     ripartizioniCache = {};
     rips.forEach(r => { ripartizioniCache[r.budget_item_id] = r; });
+    // ripartizioni rimaste solo su questo dispositivo (il salvataggio online falliva): le riprendo e le mando online
+    budgetAttuale.filter(b => b.categoria === 'alloggio' && !ripartizioniCache[b.id]).forEach(b => {
+        let loc = null; try { loc = JSON.parse(localStorage.getItem(`sv_rip_${viaggioCorrenteId}_${b.id}`) || 'null'); } catch { }
+        if (loc && Array.isArray(loc.persone) && loc.persone.length) { ripartizioniCache[b.id] = loc; _inviaRipartizione(loc); }
+    });
     // Sync cloud dettagli → localStorage (cross-device recovery)
     budgetAttuale.filter(b => b.categoria === 'alloggio' && b.alloggio_dettagli)
         .forEach(b => _scriviAlloggioDettagliLocale(b.id, b.alloggio_dettagli));
@@ -6811,7 +6816,7 @@ async function apriRipartizione(preFillCosto, itemId) {
         if (saved.costo)     document.getElementById('ripCosto').value     = saved.costo;
         if (saved.check_in)  document.getElementById('ripDataInizio').value = saved.check_in;
         if (saved.check_out) document.getElementById('ripDataFine').value   = saved.check_out;
-        if (saved.modoManuale) _ripModoManuale = true;
+        if (saved.modoManuale || saved.modo_manuale) _ripModoManuale = true;
     } else if (partecipantiAttuali && partecipantiAttuali.length) {
         partecipantiAttuali.forEach(p => _ripPersone.push({ nome: p.nome || '', notti: totN, costo_manuale: null, tassa_manuale: null }));
     } else {
@@ -7034,22 +7039,31 @@ async function salvaRipartizione() {
 
     // Sync in background
     (async () => {
-        const hdr = { ...(await hdrR()), 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' };
-        const tryUpsert = () => fetch(`${URL_S}/sv_ripartizione?on_conflict=budget_item_id`, { method: 'POST', headers: hdr, body: JSON.stringify(saveData) });
-        let res = await tryUpsert();
-        if (!res.ok) {
-            const e = await res.json().catch(() => ({}));
-            if (e.code === '42P01' || e.message?.includes('sv_ripartizione')) {
-                await fetch('/api/run-sql?solo=sv_ripartizione').catch(() => {});
-                res = await tryUpsert();
-            }
-        }
+        await _inviaRipartizione(saveData, true);
         if (budgetAlloggioMode === 'ripartire' && risultati.length) {
             const meP = partecipantiAttuali.find(p => (p.email_collegata || '').toLowerCase() === _me());
             const quota = meP?.nome ? _ripTrovaQuota(risultati, meP.nome) : null;
             if (quota) apiPatch(`/sv_budget?id=eq.${_ripBudgetItemId}`, { importo_previsto: quota.totale }).catch(() => {});
         }
     })();
+}
+
+// salva la ripartizione online; se una colonna manca la aggiunge e riprova, e se non ci riesce lo dice
+async function _inviaRipartizione(saveData, avvisa) {
+    const hdr = { ...(await hdrR()), 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' };
+    const dati = { ...saveData, modo_manuale: !!saveData.modoManuale }; delete dati.modoManuale; delete dati.id; delete dati.created_at;
+    const tryUpsert = () => fetch(`${URL_S}/sv_ripartizione?on_conflict=budget_item_id`, { method: 'POST', headers: hdr, body: JSON.stringify(dati) });
+    let res = await tryUpsert();
+    if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        if (e.code === '42P01' || e.code === 'PGRST204' || e.message?.includes('sv_ripartizione')) {
+            await fetch('/api/run-sql?solo=sv_ripartizione').catch(() => {});
+            await new Promise(r => setTimeout(r, 2500));
+            res = await tryUpsert();
+        }
+    }
+    if (!res.ok && avvisa) toast('Ripartizione salvata solo su questo dispositivo: riprova più tardi');
+    return res.ok;
 }
 
 async function apriRipartizionePerId() {

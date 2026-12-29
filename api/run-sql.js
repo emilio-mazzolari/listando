@@ -499,6 +499,7 @@ const STATEMENTS = [
     `ALTER TABLE IF EXISTS sv_ripartizione DISABLE ROW LEVEL SECURITY`,
     `ALTER TABLE IF EXISTS sv_ripartizione ADD COLUMN IF NOT EXISTS check_in date`,
     `ALTER TABLE IF EXISTS sv_ripartizione ADD COLUMN IF NOT EXISTS check_out date`,
+    `ALTER TABLE IF EXISTS sv_ripartizione ADD COLUMN IF NOT EXISTS modo_manuale boolean DEFAULT false`,
     `ALTER TABLE IF EXISTS sv_budget ADD COLUMN IF NOT EXISTS indirizzo_alloggio text`,
     `ALTER TABLE IF EXISTS sv_budget ADD COLUMN IF NOT EXISTS alloggio_dettagli jsonb`,
     `ALTER TABLE IF EXISTS sv_viaggi ADD COLUMN IF NOT EXISTS poi_viaggio jsonb`,
