@@ -886,7 +886,7 @@
                 <span id="coreoTimeCur">0:00</span>
                 <span style="display:flex;gap:6px;align-items:center">
                     <span class="coreo-bpm-chip" id="coreoBpmChip" onclick="editCoreoBpm()" title="BPM per calcolo ⏱ automatico">— BPM</span>
-                    <span class="coreo-bpm-chip" id="coreoTrattoChip" onclick="coreoTrattoApri(event)" title="Scegli se suonare tutto il brano o solo una parte">♪ Suona: tutto il brano ▾</span>
+                    <span class="coreo-bpm-chip" id="coreoTrattoChip" onclick="coreoTrattoApri(event)" title="Scegli se suonare tutto il brano o solo una parte">♪ tutto il brano ▾</span>
                 </span>
                 <span id="coreoTimeTot">0:00</span>
             </div>
@@ -4163,7 +4163,7 @@ function coreoTrattoUI() {
     const t = coreoTratto(), modo = sheet?.suona?.modo || 'tutto';
     if (chip) {
         const st = sheet?.suona || {};
-        chip.textContent = '♪ Suona: ' + (!t ? 'tutto il brano' : modo === 'fine' ? 'fino a ' + fmtTime(Math.round(t.a - 0.3)) : 'da ' + fmtTime(st.da || 0) + ' a ' + fmtTime(st.a)) + ' ▾';
+        chip.textContent = '♪ ' + (!t ? 'tutto il brano' : modo === 'fine' ? 'fino a ' + fmtTime(Math.round(t.a - 0.3)) : 'da ' + fmtTime(st.da || 0) + ' a ' + fmtTime(st.a)) + ' ▾';
         chip.classList.toggle('active', !!t);
     }
     if (bar) {
