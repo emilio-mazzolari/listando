@@ -1131,7 +1131,7 @@ function vai(id) {
         : id[0] === 'g' && G.def ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:${G.def.colori[0]}">${ICO_PATHS[G.def.icona]}</svg>${esc(G.def.titolo)}`
         : id[0] === 'n' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#f97316">${ICO_PATHS.ncc}</svg>Nomi Cose Città`
         : `<svg class="hdr-logo" viewBox="0 0 24 24">${ICO_PATHS.cluesync}</svg>ClueSync`;
-    document.getElementById('hdrTitle').innerHTML = titolo;
+    document.getElementById('hdrTitle').innerHTML = titolo.replace(/<svg[\s\S]*?<\/svg>/, ''); // solo il nome, senza simboli
     if (id === 'dMode') dMostraRipresa();
     aggiornaPausa();
     window.scrollTo(0, 0);

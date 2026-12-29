@@ -211,7 +211,7 @@
         <button class="btn-back" onclick="history.back()">
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="header-title">🧳 LE MIE VALIGIE</div>
+        <div class="header-title">LE MIE VALIGIE</div>
         <button id="btnSortValigie" onclick="toggleSortValigie()" style="width:36px;height:36px;border-radius:10px;border:2px solid var(--grey);background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.5" stroke-linecap="round"><path d="M3 6h18M6 12h12M9 18h6"/></svg>
         </button>
@@ -243,7 +243,7 @@
         <button class="btn-back" onclick="tornaALista()">
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="header-title" id="titoloHub">🧳 Valigia</div>
+        <div class="header-title" id="titoloHub">Valigia</div>
     </div>
     <div class="body-content">
         <div class="hub-card" onclick="apriCose()">
@@ -282,7 +282,7 @@
         <button class="btn-back" onclick="tornaAlHub()">
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="header-title">🎒 Cose</div>
+        <div class="header-title">Cose</div>
         <button class="btn-add-hdr" onclick="vaiAlCatalogo()">+</button>
     </div>
     <div class="body-content">
@@ -308,7 +308,7 @@
         <button class="btn-back" onclick="tornaAlHub()">
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="header-title">📄 Documenti</div>
+        <div class="header-title">Documenti</div>
         <button class="btn-add-hdr" onclick="apriModalDocumento()">+</button>
     </div>
     <div class="body-content">
@@ -322,7 +322,7 @@
         <button class="btn-back" onclick="tornaAlHub()">
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="header-title">📝 Note</div>
+        <div class="header-title">Note</div>
         <button class="btn-add-hdr" onclick="apriNuovaNota()">+</button>
     </div>
     <div class="body-content" id="listaNote"></div>
@@ -593,7 +593,7 @@ async function caricaValigie() {
 async function apriValigia(id) {
     valigiaCorrenteId = id;
     const v = valigie.find(x => x.id === id);
-    document.getElementById('titoloHub').textContent = `${v.emoji || '🧳'} ${v.nome}`;
+    document.getElementById('titoloHub').textContent = v.nome;
     localStorage.setItem('valigiaAttivaId', id);
     sessionStorage.setItem('va_vid', id);
     sessionStorage.setItem('va_view', 'viewHub');
@@ -897,7 +897,7 @@ async function salvaEditValigia() {
     document.getElementById('modalEditValigia').classList.remove('open');
     toast('✓ Valigia aggiornata');
     if (valigiaCorrenteId === valigiaEditId) {
-        document.getElementById('titoloHub').textContent = `${emojiEditScelta} ${nome}`;
+        document.getElementById('titoloHub').textContent = nome;
     }
     caricaValigie();
 }

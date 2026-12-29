@@ -585,7 +585,7 @@
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div style="flex:1;min-width:0">
-            <div class="header-title" id="titoloViaggio">✈️ Viaggio</div>
+            <div class="header-title" id="titoloViaggio">Viaggio</div>
             <div id="subtitleViaggio" style="font-size:11px;color:#888;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px"></div>
         </div>
         <button class="btn-icon-hdr" onclick="apriConverter()" title="Converti valuta">💱</button>
@@ -2109,7 +2109,7 @@ async function apriViaggio(id) {
     viaggioCorrenteId = id;
     const v = viaggi.find(x => x.id === id);
     viaggioCorrenteValuta = v?.valuta || 'EUR';
-    document.getElementById('titoloViaggio').textContent = `${v.emoji || '✈️'} ${v.nome}`;
+    document.getElementById('titoloViaggio').textContent = v.nome;
     document.getElementById('subtitleViaggio').textContent = formatTripDates(v?.data_inizio, v?.data_fine) || '';
     filtroTesto = ''; filtroPagatore = '';
     partecipantiAttuali = []; _speseGrezze = []; speseAttuali = []; saldiServer = null; vediComeId = null;
@@ -4188,7 +4188,7 @@ async function salvaModificheViaggio() {
     }
     const v = viaggi.find(x => x.id === viaggioCorrenteId);
     if (v) { v.nome = nome; v.emoji = emojiEditScelta; v.data_inizio = dataInizio; v.data_fine = dataFine; }
-    document.getElementById('titoloViaggio').textContent = `${emojiEditScelta} ${nome}`;
+    document.getElementById('titoloViaggio').textContent = nome;
     document.getElementById('modalEditViaggio').classList.remove('open');
     toast('✓ Viaggio aggiornato');
 }

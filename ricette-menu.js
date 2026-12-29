@@ -9,24 +9,24 @@ body.rm-modo .search-bar,body.rm-modo #chipsRow,body.rm-modo #recipeGrid{display
 #rmLista{display:none;padding:14px 16px 100px}
 body.rm-modo #rmLista{display:block}
 body.rm-modo .rm-solo-ric{display:none}
-.rm-card{background:var(--white);border-radius:22px;margin-bottom:14px;box-shadow:0 3px 14px rgba(0,0,0,.08);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
-.rm-card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,.13)}
-.rm-card-top{display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(135deg,#ff7a45,#ff3d5a);color:#fff}
-.rm-card.altrui .rm-card-top{background:linear-gradient(135deg,#4a9be8,#2f6fd0)}
-.rm-card.passato .rm-card-top{background:linear-gradient(135deg,#a9adb6,#868b96)}
-.rm-cal{flex-shrink:0;width:54px;border-radius:14px;background:#fff;color:#ff3d5a;text-align:center;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-.rm-card.altrui .rm-cal{color:#2f6fd0}.rm-card.passato .rm-cal{color:#868b96}
-.rm-cal small{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;background:currentColor;padding:3px 0}
-.rm-cal small i{font-style:normal;color:#fff}
-.rm-cal b{display:block;font-size:22px;font-weight:900;line-height:1;padding:6px 0 7px;color:#222}
-.rm-cal.vuota b{font-size:18px;color:#bbb}
+.rm-card{background:var(--white);border:2.5px solid #ff6b35;border-radius:22px;margin-bottom:14px;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.rm-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.rm-card.altrui{border-color:#3384d4}
+.rm-card.passato{border-color:#c7c7cc}
+.rm-card-top{display:flex;align-items:center;gap:14px;padding:16px 18px 12px}
+.rm-cal{flex-shrink:0;width:54px;border-radius:14px;background:#ff6b35;color:#fff;text-align:center;overflow:hidden}
+.rm-card.altrui .rm-cal{background:#3384d4}.rm-card.passato .rm-cal{background:#aeaeb2}
+.rm-cal small{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;padding:4px 0 0}
+.rm-cal small i{font-style:normal}
+.rm-cal b{display:block;font-size:23px;font-weight:900;line-height:1;padding:2px 0 7px}
+.rm-cal.vuota b{font-size:18px;opacity:.8}
 .rm-card-top>div:last-child{min-width:0}
-.rm-card-t{font-size:17px;font-weight:900;line-height:1.2;margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.rm-card-q{font-size:12.5px;font-weight:700;opacity:.95}
-.rm-card-c{padding:12px 18px 4px;flex:1;min-height:0;overflow:hidden}
+.rm-card-t{font-size:17px;font-weight:900;line-height:1.2;margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--dark)}
+.rm-card-q{font-size:12.5px;font-weight:700;color:#888}
+.rm-card-c{padding:4px 18px 4px;flex:1;min-height:0;overflow:hidden;border-top:2px solid var(--grey-light);margin:0 18px;padding-left:0;padding-right:0}
 .rm-card-port{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--grey-light);font-size:13px;line-height:1.4}
 .rm-card-port:last-child{border-bottom:none}
-.rm-card-port b{flex-shrink:0;width:78px;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-top:2px}
+.rm-card-port b{flex-shrink:0;width:78px;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#ff6b35;padding-top:2px}
 .rm-card-port span{font-weight:700;color:#444;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rm-card-vuota{font-size:13px;font-weight:700;color:#aaa;padding:8px 0}
 .rm-card-m{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px 16px}
@@ -116,7 +116,7 @@ body.rm-modo .rm-solo-ric{display:none}
   .rm-lay{display:grid;grid-template-columns:minmax(290px,340px) minmax(0,1fr) minmax(330px,400px);gap:20px;height:100%}
   .rm-col{display:block;overflow-y:auto;padding:0 4px 40px;scrollbar-width:thin;grid-row:1}
   .rm-col1{grid-column:1}.rm-col2{grid-column:2}.rm-col3{grid-column:3}
-  .rm-testata{display:block;background:linear-gradient(135deg,#ff6b35,#ff2d55);color:#fff;border-radius:20px;padding:22px 26px;margin-bottom:16px;box-shadow:0 6px 20px rgba(255,80,60,.25)}
+  .rm-testata{display:block;background:#ff6b35;color:#fff;border-radius:20px;padding:22px 26px;margin-bottom:16px;}
   .rm-testata h2{font-size:26px;font-weight:900;margin:0 0 4px;letter-spacing:-.01em}
   .rm-testata div{font-size:14px;font-weight:700;opacity:.92}
   .rm-sez{box-shadow:0 2px 10px rgba(0,0,0,.06)}
@@ -281,7 +281,7 @@ const SEZ_MENU = new URLSearchParams(location.search).get('sezione') === 'menu';
 window.rmModo = function (on) {
     document.body.classList.toggle('rm-modo', on);
     const t = document.querySelector('.page-header .header-title');
-    if (t) t.innerHTML = on ? `<span style="display:inline-flex;align-items:center;gap:8px">${I('menu')}MENU</span>` : 'RICETTE';
+    if (t) t.textContent = on ? 'MENU' : 'RICETTE';
     document.title = 'Listando - ' + (on ? 'Menu' : 'Ricette');
     const u = new URL(location.href);
     if (on) u.searchParams.set('sezione', 'menu'); else u.searchParams.delete('sezione');
@@ -714,7 +714,8 @@ window.rmWhatsApp = async function (i) {
     const w = window.open('', '_blank');
     const url = await linkPubblico();
     if (!url) { if (w) w.close(); return; }
-    const testo = `Ciao ${o.nome || ''}! Ti invito ${M.pasto ? 'a ' + M.pasto.toLowerCase() : ''}${quando(M) ? ' (' + quando(M) + ')' : ''}: ecco il menu «${M.nome || 'Menu'}».\n\n` +
+    const invito = ['Ti invito', M.pasto ? 'a ' + M.pasto.toLowerCase() : '', quando(M) ? '(' + quando(M) + ')' : ''].filter(Boolean).join(' ');
+    const testo = `Ciao${o.nome ? ' ' + o.nome : ''}! ${invito}: ecco il menu «${M.nome || 'Menu'}».\n\n` +
         `${url}` +
         (o.email && o.invito ? `\n\nPuoi anche ${o.invito === 'modifica' ? 'modificarlo' : 'aprirlo'} in Listando entrando con ${o.email}: ${location.origin}/ricette.html?menu=${M.id}` : '');
     let num = String(o.tel || '').replace(/[^\d+]/g, '');
