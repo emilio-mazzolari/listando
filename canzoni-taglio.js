@@ -8,13 +8,13 @@ const css = `
 .tg-tit{flex:1;min-width:0}.tg-tit b{display:block;font-size:16px;font-weight:900}.tg-tit span{display:block;font-size:12px;color:#888;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tg-body{flex:1;overflow-y:auto;padding:12px 14px 20px}
 .tg-durate{font-size:12px;font-weight:800;color:#555;margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.tg-durate em{font-style:normal;color:#1db954}
+.tg-durate em{font-style:normal;color:#18a957}
 .tg-wrap{position:relative;overflow-x:auto;overflow-y:hidden;border:1.5px solid #e4e4e4;border-radius:12px;background:#fafafa;touch-action:pan-x;-webkit-overflow-scrolling:touch}
 .tg-wrap canvas{display:block;touch-action:none;cursor:crosshair}
 .tg-load{padding:50px 10px;text-align:center;color:#888;font-weight:800;font-size:13px}
 .tg-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .tg-btn{padding:9px 12px;border-radius:10px;border:2px solid #e0e0e0;background:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;color:#333}
-.tg-btn.pri{background:#1db954;border-color:#1db954;color:#fff}
+.tg-btn.pri{background:#18a957;border-color:#18a957;color:#fff}
 .tg-btn.red{background:#e74c3c;border-color:#e74c3c;color:#fff}
 .tg-btn:disabled{opacity:.4;cursor:default}
 .tg-sm{padding:5px 9px;font-size:12px;border-radius:8px}
@@ -22,7 +22,7 @@ const css = `
 .tg-sel{margin-top:10px;padding:10px;border-radius:12px;background:#eef5ff;border:1.5px solid #cfe0ff;font-size:13px;font-weight:700;color:#2b4d80}
 .tg-sel .tg-nud{display:inline-flex;align-items:center;gap:3px;margin:4px 8px 0 0}
 .tg-chip{padding:5px 9px;border-radius:14px;border:1.5px solid #ddd;background:#fff;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;color:#555}
-.tg-chip.on{background:#1db954;border-color:#1db954;color:#fff}
+.tg-chip.on{background:#18a957;border-color:#18a957;color:#fff}
 .tg-h3{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:900;margin:20px 0 8px;color:#222;text-transform:uppercase;letter-spacing:.06em}
 .tg-h3 .tg-i{width:26px;height:26px;padding:5px;border-radius:8px;background:#e74c3c;color:#fff;box-sizing:border-box}
 .tg-cut{border:1.5px solid #f3c9c4;background:#fff6f5;border-radius:12px;padding:9px 10px;margin-bottom:8px}
@@ -30,16 +30,16 @@ const css = `
 .tg-cut-t{font-size:13px;font-weight:800;color:#a33;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tg-foot{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1.5px solid #eee;background:#fff}
 .tg-foot .tg-btn{flex:1;padding:12px}
-.tg-info{width:32px;height:32px;border-radius:50%;border:2px solid #1db954;background:#fff;color:#1db954;font-weight:900;font-style:italic;font-family:Georgia,serif;font-size:16px;cursor:pointer;flex-shrink:0}
+.tg-info{width:32px;height:32px;border-radius:50%;border:2px solid #18a957;background:#fff;color:#18a957;font-weight:900;font-style:italic;font-family:Georgia,serif;font-size:16px;cursor:pointer;flex-shrink:0}
 .tg-guida{background:#f4fbf6;border-bottom:1.5px solid #cdebd6;padding:10px 14px;font-size:13px;font-weight:600;color:#335;line-height:1.5;margin-bottom:10px}
-.tg-guida b{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#1db954;color:#fff;align-items:center;justify-content:center;font-size:11px;margin-right:6px}
+.tg-guida b{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#18a957;color:#fff;align-items:center;justify-content:center;font-size:11px;margin-right:6px}
 .tg-legenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:11px;font-weight:800;color:#666}
 .tg-legenda span{display:inline-flex;align-items:center;gap:5px}
 .tg-legenda i{display:inline-block;width:14px;height:10px;border-radius:2px}
 .tg-i{width:1.15em;height:1.15em;vertical-align:-.2em;flex-shrink:0}
 .tg-btn,.tg-chip{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.tg-box{--c:#1db954;--cb:#eaf8ef;margin-top:14px;padding:0 14px 12px;border:1.5px solid #e6e6e6;border-left:4px solid var(--c);border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-.tg-box.c-blu{--c:#3384d4;--cb:#eaf3fc}.tg-box.c-ros{--c:#e74c3c;--cb:#fdeeec}.tg-box.c-ara{--c:#f39c12;--cb:#fef5e7}.tg-box.c-ver{--c:#1db954;--cb:#eaf8ef}
+.tg-box{--c:#18a957;--cb:#eaf8ef;margin-top:14px;padding:0 14px 12px;border:1.5px solid #e6e6e6;border-left:4px solid var(--c);border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.tg-box.c-blu{--c:#3384d4;--cb:#eaf3fc}.tg-box.c-ros{--c:#e74c3c;--cb:#fdeeec}.tg-box.c-ara{--c:#f39c12;--cb:#fef5e7}.tg-box.c-ver{--c:#18a957;--cb:#eaf8ef}
 .tg-box-t{display:flex;align-items:center;gap:8px;margin:0 -14px 8px;padding:9px 14px;background:var(--cb);border-bottom:1px solid #eee;border-radius:0 10px 0 0;font-size:12.5px;font-weight:900;color:#222;text-transform:uppercase;letter-spacing:.06em}
 .tg-box-t .tg-i{width:26px;height:26px;padding:5px;border-radius:8px;background:var(--c);color:#fff;box-sizing:border-box}
 .tg-box-t .tg-lbl{text-transform:none;letter-spacing:0}
@@ -48,7 +48,7 @@ const css = `
 .tg-time.err{border-color:#e74c3c}
 .tg-scelta{max-width:560px;margin:10px auto}
 .tg-sc{display:block;width:100%;text-align:left;margin-bottom:10px;padding:14px 16px;border-radius:14px;border:2px solid #e4e4e4;background:#fff;cursor:pointer;font-family:inherit}
-.tg-sc:hover{border-color:#1db954;background:#f4fbf6}
+.tg-sc:hover{border-color:#18a957;background:#f4fbf6}
 .tg-sc b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:#222;margin-bottom:3px}
 .tg-sc span{display:block;font-size:12.5px;font-weight:600;color:#777;line-height:1.4}
 .tg-hint{font-size:12px;color:#888;font-weight:600;margin-top:6px;line-height:1.4}
@@ -437,7 +437,7 @@ function build() {
         <div class="tg-guida" id="tgGuida" style="display:none">
           <div><b>1</b> Scegli la parte da <u>togliere</u>: trascina sulla forma d'onda, scrivi i minuti (es. 2:19 o 2:19.5), premi <i>Inizio qui</i> / <i>Fine qui</i> mentre ascolti, oppure usa i tagli rapidi.</div>
           <div><b>2</b> Scegli la sfumatura (0 = taglio netto).</div>
-          <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">Taglia</span>, ascolta il punto di taglio e poi <span style="color:#1db954;font-weight:900">Salva</span>. L'originale resta sempre intatto.</div>
+          <div><b>3</b> Premi <span style="color:#c0392b;font-weight:900">Taglia</span>, ascolta il punto di taglio e poi <span style="color:#18a957;font-weight:900">Salva</span>. L'originale resta sempre intatto.</div>
           <div><b>${tgI('pulisci')}</b> In "Pulizia audio" puoi ridurre il fruscio, togliere il rimbombo, rendere il volume uniforme e togliere i silenzi. Usa "Prima" / "Dopo" per confrontare.</div>
           <div><b>${tgI('mano')}</b> Per regolare un taglio già fatto trascina i suoi bordi rossi sulla forma d'onda, oppure correggi i minuti nella lista "Tagli fatti".</div>
         </div>
@@ -512,7 +512,7 @@ function layout() {
       <div class="tg-durate" id="tgDurate"></div>
       <div class="tg-wrap" id="tgWrap"><canvas id="tgCv"></canvas></div>
       <div class="tg-legenda">
-        <span><i style="background:#1db954"></i>rimane</span>
+        <span><i style="background:#18a957"></i>rimane</span>
         <span><i style="background:repeating-linear-gradient(45deg,#f6c3bd 0 3px,#e74c3c 3px 5px)"></i>tolto</span>
         <span><i style="background:#f39c12;height:3px"></i>sfumatura</span>
         <span><i style="background:rgba(52,120,246,.45)"></i>selezione</span>
@@ -614,7 +614,7 @@ function draw() {
     for (let i = 0; i < n; i++) {
         const t = i / n * dur;
         const tagliato = E.cuts.some(c => t >= c.da && t <= c.a);
-        g.fillStyle = tagliato ? '#e6b3ad' : '#1db954';
+        g.fillStyle = tagliato ? '#e6b3ad' : '#18a957';
         const y1 = mid - mx[i] * amp, y2 = mid - mn[i] * amp;
         g.fillRect(i, y1, 1, Math.max(1, y2 - y1));
     }

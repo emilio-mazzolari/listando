@@ -16,12 +16,12 @@
         :root {
             color-scheme: light dark;
             --green: #0fba8d; --blue: #3384d4; --grey: #d8dddc;
-            --dark: #1c1c1e; --bg: #fdfdfd;
+            --dark: #16181d; --bg: #fdfdfd;
         }
         @media (prefers-color-scheme: dark) {
-            :root { --dark: #e8e8ec; --bg: #1c1c1e; --grey: #48484a; }
+            :root { --dark: #e8e8ec; --bg: #16181d; --grey: #48484a; }
             .card { background: #2c2c2e; border-color: var(--grey); }
-            input { background: #1c1c1e; color: var(--dark); border-color: var(--grey); }
+            input { background: #16181d; color: var(--dark); border-color: var(--grey); }
         }
         html, body { overflow-x: hidden; max-width: 100%; margin: 0; }
         body {
@@ -40,7 +40,7 @@
         #screenBio { display: none; flex-direction: column; align-items: center; }
         .bio-icon-wrap {
             width: 88px; height: 88px; border-radius: 50%;
-            background: linear-gradient(135deg, #e8f8f3, #d0f0e7);
+            background: linear-gradient(#e8f8f3, #e8f8f3);
             border: 3px solid #b2e8d6;
             display: flex; align-items: center; justify-content: center;
             margin-bottom: 20px;
@@ -98,7 +98,7 @@
         }
         .btn-google:active { transform: scale(0.98); }
         #status { margin-top: 18px; font-size: 13px; font-weight: 700; min-height: 20px; }
-        .error   { color: #ff3b30; }
+        .error   { color: #e8483f; }
         .success { color: var(--green); }
         .btn-ricontrolla {
             width: 100%; padding: 14px; border-radius: 16px; border: 2px solid var(--green);
@@ -109,6 +109,7 @@
         @media (min-width: 768px)  { .card { max-width: 420px; } }
         @media (min-width: 1024px) { .card { max-width: 460px; } }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 <div class="card">

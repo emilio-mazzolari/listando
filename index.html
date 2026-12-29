@@ -19,7 +19,7 @@
             --blue: #3384d4;
             --yellow: #feb310;
             --grey: #d8dddc;
-            --dark: #1c1c1e;
+            --dark: #16181d;
             --bg: #fdfdfd;
         }
 
@@ -268,7 +268,7 @@
         }
 
         @media (prefers-color-scheme: dark) {
-            :root { --dark: #e8e8ec; --bg: #1c1c1e; --grey: #48484a; }
+            :root { --dark: #e8e8ec; --bg: #16181d; --grey: #48484a; }
             body { background: var(--bg); }
             .btn-big { background: #2c2c2e; color: var(--dark); }
             .btn-big:active { background: #3a3a3c; }
@@ -278,17 +278,18 @@
             .tab-active { color: var(--green); }
             #searchTrigger { background: #2c2c2e; border-color: var(--grey); color: #888; }
             #searchPanel { background: #2c2c2e; }
-            #searchInput { background: #1c1c1e; border-color: var(--grey); color: var(--dark); }
+            #searchInput { background: #16181d; border-color: var(--grey); color: var(--dark); }
             .search-result-item { background: #3a3a3c; color: var(--dark); }
         }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
     <div class="app">
         <div class="app-title" style="position:relative">LISTANDO
             <button onclick="apriTrovaTelefono()" title="Trova il mio telefono" aria-label="Trova il mio telefono" style="position:absolute;right:0;top:50%;transform:translateY(-60%);width:34px;height:34px;border-radius:11px;border:2px solid var(--grey);background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5856d6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/><path d="M3 8c-1 2.5-1 5.5 0 8"/><path d="M21 8c1 2.5 1 5.5 0 8"/></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6a5ae0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/><path d="M3 8c-1 2.5-1 5.5 0 8"/><path d="M21 8c1 2.5 1 5.5 0 8"/></svg>
             </button>
         </div>
 
@@ -325,18 +326,18 @@
                 <span>ALBUM</span>
             </a>
 
-            <a href="password.html" class="btn-big" style="border-color:#ff9500" data-id="password">
-                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#ff9500" stroke-width="2.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.778-7.778zm0 0L22 2m-2 2l-4-4"></path></svg>
+            <a href="password.html" class="btn-big" style="border-color:#f7931e" data-id="password">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#f7931e" stroke-width="2.5"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.778-7.778zm0 0L22 2m-2 2l-4-4"></path></svg>
                 <span>PASSWORD</span>
             </a>
 
-            <a href="debiti.html" class="btn-big" style="border-color:#ff3b30" data-id="debiti">
-                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 4-1 6-2 2 1 4 2 6 2h2"/></svg>
+            <a href="debiti.html" class="btn-big" style="border-color:#e8483f" data-id="debiti">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#e8483f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 4-1 6-2 2 1 4 2 6 2h2"/></svg>
                 <span>DEBITI &amp;<br>CREDITI</span>
             </a>
 
-            <a href="todo.html" class="btn-big" style="border-color:#30b0c7" data-id="todo">
-                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#30b0c7" stroke-width="2.5"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <a href="todo.html" class="btn-big" style="border-color:#2bb3c0" data-id="todo">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#2bb3c0" stroke-width="2.5"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
                 <span>DA FARE</span>
             </a>
 
@@ -365,8 +366,8 @@
                 <span>FILM</span>
             </a>
 
-            <a href="canzoni.html" class="btn-big" style="border-color:#1db954" data-id="canzoni">
-                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <a href="canzoni.html" class="btn-big" style="border-color:#18a957" data-id="canzoni">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="#18a957" stroke-width="2.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
                 <span>CANZONI</span>
             </a>
 
@@ -646,7 +647,7 @@
 
             <!-- Anteprima popup Sostieni (solo admin) -->
             <button onclick="chiudiImpostazioni();document.getElementById('sostieniPopup').style.display='flex'" style="width:100%;display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;border:none;background:#fff3e0;cursor:pointer;font-family:inherit;text-align:left;margin-top:10px">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff9500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f7931e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                 </svg>
                 <div style="flex:1">
@@ -682,7 +683,7 @@
             <div style="font-weight:900;font-size:18px;margin-bottom:4px">Colori sezioni</div>
             <div style="font-size:13px;color:#888;font-weight:600;margin-bottom:12px">Tocca una sezione per cambiarne il colore</div>
             <div id="coloriList"></div>
-            <button id="coloriResetAll" onclick="ripristinaTuttiColori()" style="width:100%;margin-top:16px;padding:14px;border-radius:16px;border:none;background:#f5f6f8;color:#ff3b30;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">Ripristina colori originali</button>
+            <button id="coloriResetAll" onclick="ripristinaTuttiColori()" style="width:100%;margin-top:16px;padding:14px;border-radius:16px;border:none;background:#f5f6f8;color:#e8483f;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">Ripristina colori originali</button>
         </div>
     </div>
 
@@ -779,7 +780,7 @@
                 </div>
             </div>
             <button id="promoSaveBtn" onclick="salvaEditPromo()" style="width:100%;margin-top:20px;padding:15px;border-radius:16px;border:none;background:#0fba8d;color:white;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit">Salva</button>
-            <button id="promoDeleteBtn" onclick="eliminaPromo()" style="width:100%;margin-top:10px;padding:13px;border-radius:16px;border:none;background:#fff0f0;color:#ff3b30;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">Elimina</button>
+            <button id="promoDeleteBtn" onclick="eliminaPromo()" style="width:100%;margin-top:10px;padding:13px;border-radius:16px;border:none;background:#fff0f0;color:#e8483f;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">Elimina</button>
             <button onclick="chiudiEditPromo()" style="width:100%;margin-top:10px;padding:13px;border-radius:16px;border:none;background:#f0f0f0;color:#555;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">Annulla</button>
         </div>
     </div>
@@ -859,7 +860,7 @@
         flex-direction:row; align-items:center; justify-content:space-between; gap:12px;
     ">
         <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
-            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0fba8d,#0a8f6c);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px">🔔</div>
+            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(#0fba8d, #0fba8d);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px">🔔</div>
             <div style="min-width:0">
                 <div style="font-weight:800;font-size:13px;line-height:1.2">Attiva le notifiche</div>
                 <div style="font-size:11px;color:#888;font-weight:600;margin-top:1px">Riepilogo ogni domenica</div>
@@ -1309,9 +1310,9 @@
         // ── Colori sezioni (per-user) ─────────────────────────────────────
         const COLORS_KEY = 'listando_home_colors_' + _email;
         const PALETTE = [
-            '#ff3b30','#f43f5e','#e91e8c','#e4b3e6','#8b5cf6','#7c5cbf',
-            '#3384d4','#0ea5e9','#30b0c7','#14b8a6','#1db954','#00c91e',
-            '#256635','#84cc16','#c9a227','#feb310','#ff9500','#ff6b35',
+            '#e8483f','#f43f5e','#e91e8c','#e4b3e6','#8b5cf6','#7c5cbf',
+            '#3384d4','#0ea5e9','#2bb3c0','#14b8a6','#18a957','#00c91e',
+            '#256635','#84cc16','#c9a227','#feb310','#f7931e','#ff6b35',
             '#c2873f','#8b5a2b','#64748b','#334155','#1e3a8a','#be123c'
         ];
         let paletteId = null;
@@ -1530,12 +1531,12 @@
         function apriOrdinamento() {
             chiudiImpostazioni();
             document.getElementById('ordinamentoList').innerHTML = SORT_OPTS.map(o => `
-                <div onclick="impostaSortMode('${o.id}')" style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;margin-bottom:8px;background:${sortMode===o.id?'#fff3e0':'#f5f6f8'};border:2px solid ${sortMode===o.id?'#ff9500':'transparent'};cursor:pointer">
+                <div onclick="impostaSortMode('${o.id}')" style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;margin-bottom:8px;background:${sortMode===o.id?'#fff3e0':'#f5f6f8'};border:2px solid ${sortMode===o.id?'#f7931e':'transparent'};cursor:pointer">
                     <div style="flex:1">
                         <div style="font-weight:800;font-size:15px;color:#111">${o.label}</div>
                         <div style="font-size:12px;color:#888;font-weight:600;margin-top:2px">${o.sub}</div>
                     </div>
-                    ${sortMode===o.id ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff9500" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                    ${sortMode===o.id ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f7931e" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
                 </div>
             `).join('');
             document.getElementById('ordinamentoOverlay').style.display = 'flex';
@@ -1719,7 +1720,7 @@
                 Per usare Listando al meglio ti chiediamo di completare i tuoi dati personali. Ci vogliono meno di un minuto!
             </div>
             <div id="profiloPopupCampi" style="text-align:left;background:#f5f6f8;border-radius:14px;padding:12px 16px;margin-bottom:20px;font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:7px"></div>
-            <button onclick="window.location.href='profilo.html'" style="width:100%;padding:14px;border-radius:16px;border:none;background:#5856d6;color:white;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:10px">Compila ora</button>
+            <button onclick="window.location.href='profilo.html'" style="width:100%;padding:14px;border-radius:16px;border:none;background:#6a5ae0;color:white;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:10px">Compila ora</button>
             <button onclick="document.getElementById('profiloPopup').style.display='none'" style="width:100%;padding:10px;border-radius:16px;border:none;background:none;color:#aaa;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">Dopo</button>
         </div>
     </div>
@@ -1741,7 +1742,7 @@
             if (preview || !profilo?.data_nascita)          mancanti.push({ label: 'Data di nascita', icon: '🎂' });
             if (!mancanti.length) return;
             document.getElementById('profiloPopupCampi').innerHTML =
-                mancanti.map(c => `<div>${c.icon} ${c.label} <span style="color:#ff3b30;font-size:11px;font-weight:900">mancante</span></div>`).join('');
+                mancanti.map(c => `<div>${c.icon} ${c.label} <span style="color:#e8483f;font-size:11px;font-weight:900">mancante</span></div>`).join('');
             setTimeout(() => { document.getElementById('profiloPopup').style.display = 'flex'; }, preview ? 300 : 1200);
         } catch(e) {}
     })();
@@ -1771,16 +1772,16 @@
 </style>
 <div id="birthdayPopup" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:20px">
     <div id="birthdayCard" style="background:#fff;border-radius:28px;padding:36px 24px 28px;max-width:320px;width:100%;text-align:center;position:relative;overflow:hidden">
-        <div style="position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#ff6b6b 0%,#ffd93d 25%,#6bcb77 50%,#4d96ff 75%,#c77dff 100%)"></div>
+        <div style="position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(#ff6b6b, #ff6b6b)"></div>
         <span id="bdCake" style="font-size:72px;line-height:1;display:inline-block;margin-bottom:14px">🎂</span>
-        <div style="font-size:11px;font-weight:900;color:#5856d6;letter-spacing:3px;text-transform:uppercase;margin-bottom:4px">Buon Compleanno</div>
+        <div style="font-size:11px;font-weight:900;color:#6a5ae0;letter-spacing:3px;text-transform:uppercase;margin-bottom:4px">Buon Compleanno</div>
         <div id="bdNome" style="font-size:26px;font-weight:900;color:#1a1a1a;margin-bottom:10px;word-break:break-word"></div>
         <div style="font-size:14px;color:#888;line-height:1.65;margin-bottom:26px">Listando ti augura<br>una giornata speciale 🎉</div>
         <div style="display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:22px;opacity:0.55">
             <img src="/logolistando.png" style="width:20px;height:20px;border-radius:5px">
-            <span style="font-size:11px;font-weight:900;color:#5856d6;letter-spacing:1.5px">LISTANDO</span>
+            <span style="font-size:11px;font-weight:900;color:#6a5ae0;letter-spacing:1.5px">LISTANDO</span>
         </div>
-        <button onclick="chiudiBirthday()" style="width:100%;padding:14px;border-radius:16px;border:none;background:#5856d6;color:#fff;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;letter-spacing:0.5px">Grazie! 🥳</button>
+        <button onclick="chiudiBirthday()" style="width:100%;padding:14px;border-radius:16px;border:none;background:#6a5ae0;color:#fff;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;letter-spacing:0.5px">Grazie! 🥳</button>
     </div>
 </div>
 <script>

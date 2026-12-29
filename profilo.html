@@ -16,10 +16,10 @@
     <style>
         :root {
             color-scheme: light;
-            --accent: #5856d6;
-            --red: #ff3b30; --green: #0fba8d;
-            --grey: #d8dddc; --grey-light: #f2f2f7;
-            --dark: #111; --bg: #f2f2f7; --white: #fff;
+            --accent: #6a5ae0;
+            --red: #e8483f; --green: #0fba8d;
+            --grey: #d8dddc; --grey-light: #f3f4f6;
+            --dark: #111; --bg: #f3f4f6; --white: #fff;
         }
         * { box-sizing: border-box; }
         html, body { overflow-x: hidden; max-width: 100%; margin: 0; }
@@ -193,7 +193,7 @@
         /* Info box */
         .info-box {
             background: #f0f0ff; border-radius: 14px; padding: 12px 14px;
-            font-size: 12px; color: #5856d6; font-weight: 600; line-height: 1.5;
+            font-size: 12px; color: #6a5ae0; font-weight: 600; line-height: 1.5;
             margin: 0 18px 14px;
         }
 
@@ -230,6 +230,7 @@
         .feedback-ta { width:100%; border:2px solid var(--grey); border-radius:14px; padding:12px 14px; font-size:14px; font-family:inherit; resize:none; outline:none; transition:border 0.15s; line-height:1.5; color:var(--dark); background:var(--white); }
         .feedback-ta:focus { border-color:var(--accent); }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -490,7 +491,7 @@
                    style="width:100%;padding:12px 14px;border:2px solid #e5e7eb;border-radius:14px;font-size:15px;font-family:inherit;outline:none"
                    oninput="onNuovaEmailChange()">
         </div>
-        <div id="errCambioEmail" style="display:none;font-size:13px;color:#ff3b30;font-weight:700;margin-bottom:12px"></div>
+        <div id="errCambioEmail" style="display:none;font-size:13px;color:#e8483f;font-weight:700;margin-bottom:12px"></div>
         <button class="btn-salva" id="btnCambioEmail" onclick="confermaCambioEmail()" disabled>SALVA NUOVA EMAIL</button>
     </div>
 </div>

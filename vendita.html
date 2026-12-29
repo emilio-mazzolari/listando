@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-title" content="Listando">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        :root { color-scheme:light; --teal:#16a34a; --teal-d:#15803d; --grey:#d8dddc; --grey-l:#f2f2f7; --dark:#111; --bg:#f5f6f8; --white:#fff; --red:#ff3b30; }
+        :root { color-scheme:light; --teal:#16a34a; --teal-d:#15803d; --grey:#d8dddc; --grey-l:#f3f4f6; --dark:#111; --bg:#f5f6f8; --white:#fff; --red:#e8483f; }
         * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
         html,body { overflow-x:hidden; max-width:100%; margin:0; }
         body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--dark); padding-bottom:90px; }
@@ -38,7 +38,7 @@
         .listing-card { background:var(--white); border-radius:16px; overflow:hidden; box-shadow:0 1px 5px rgba(0,0,0,.09); cursor:pointer; position:relative; transition:transform .12s; }
         .listing-card:active { transform:scale(0.96); }
         .listing-photo { width:100%; aspect-ratio:1; object-fit:cover; background:#eee; display:block; }
-        .listing-no-photo { width:100%; aspect-ratio:1; background:linear-gradient(135deg,#e8f5e9,#c8e6c9); display:flex; align-items:center; justify-content:center; font-size:40px; }
+        .listing-no-photo { width:100%; aspect-ratio:1; background:linear-gradient(#e8f5e9, #e8f5e9); display:flex; align-items:center; justify-content:center; font-size:40px; }
         .listing-info { padding:10px 10px 12px; }
         .listing-price { font-weight:900; font-size:17px; color:var(--teal-d); margin-bottom:3px; }
         .listing-title { font-weight:700; font-size:13px; line-height:1.3; margin-bottom:6px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
@@ -73,7 +73,7 @@
         .carousel-dots { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); display:flex; gap:5px; }
         .cdot { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.5); }
         .cdot.on { background:white; width:14px; border-radius:3px; }
-        .no-photo-big { height:220px; background:linear-gradient(135deg,#e8f5e9,#a7f3d0); display:flex; align-items:center; justify-content:center; font-size:72px; }
+        .no-photo-big { height:220px; background:linear-gradient(#e8f5e9, #e8f5e9); display:flex; align-items:center; justify-content:center; font-size:72px; }
 
         .detail-body { padding:20px 16px; }
         .detail-price { font-size:28px; font-weight:900; color:var(--teal-d); margin-bottom:6px; }
@@ -194,11 +194,12 @@
         .fb-tipo { display: flex; gap: 10px; margin-bottom: 14px; }
         .fb-tipo input[type=radio] { display: none; }
         .fb-tipo label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid #e0e0e0; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#5856d6); background: color-mix(in srgb,var(--accent,#5856d6) 12%,#fff); color: var(--accent,#5856d6); }
+        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#6a5ae0); background: color-mix(in srgb,var(--accent,#6a5ae0) 12%,#fff); color: var(--accent,#6a5ae0); }
         .fb-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 2.5px solid #e0e0e0; font-size: 15px; font-family: inherit; resize: none; outline: none; box-sizing: border-box; }
-        .fb-textarea:focus { border-color: var(--accent,#5856d6); }
-        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#5856d6); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+        .fb-textarea:focus { border-color: var(--accent,#6a5ae0); }
+        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#6a5ae0); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -353,7 +354,7 @@
         <div class="modal-handle"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
             <div class="modal-title" style="margin-bottom:0">👥 Condividi con editor</div>
-            <button onclick="document.getElementById('modaleCoeditori').classList.remove('open')" style="width:32px;height:32px;border-radius:50%;border:none;background:#f2f2f7;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
+            <button onclick="document.getElementById('modaleCoeditori').classList.remove('open')" style="width:32px;height:32px;border-radius:50%;border:none;background:#f3f4f6;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
         </div>
         <p style="font-size:13px;color:#666;margin-bottom:16px;line-height:1.5">Gli utenti che aggiungi possono modificare questo annuncio come vogliono.</p>
         <div id="coeditorList" style="margin-bottom:12px"></div>
@@ -1514,7 +1515,7 @@ function mostraSuggerimentiCoeditor(val) {
     const matches = val.length > 0 ? known.filter(e => e.includes(val.toLowerCase()) && !coeditorEmails.includes(e)) : [];
     if (!matches.length) { box.style.display = 'none'; return; }
     box.innerHTML = matches.slice(0, 5).map(e =>
-        `<div onclick="document.getElementById('coeditorInput').value='${esc(e)}';document.getElementById('coeditorSuggest').style.display='none'" style="padding:11px 14px;cursor:pointer;font-size:14px;font-weight:600;border-bottom:1px solid #f2f2f7" onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background=''">${esc(e)}</div>`
+        `<div onclick="document.getElementById('coeditorInput').value='${esc(e)}';document.getElementById('coeditorSuggest').style.display='none'" style="padding:11px 14px;cursor:pointer;font-size:14px;font-weight:600;border-bottom:1px solid #f3f4f6" onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background=''">${esc(e)}</div>`
     ).join('');
     box.style.display = 'block';
 }

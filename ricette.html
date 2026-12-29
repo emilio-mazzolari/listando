@@ -18,7 +18,7 @@
             color-scheme: light;
             --accent: #ff6b35;
             --accent-bg: rgba(255,107,53,0.08);
-            --grey: #d8dddc; --grey-light: #f2f2f7;
+            --grey: #d8dddc; --grey-light: #f3f4f6;
             --dark: #111; --bg: #f5f6f8; --white: #fff;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -73,7 +73,7 @@
         .recipe-thumb-placeholder {
             width: 100%; height: 90px; display: flex; align-items: center;
             justify-content: center; font-size: 36px;
-            background: linear-gradient(135deg, #fff5f0 0%, #ffe8dc 100%);
+            background: linear-gradient(#fff5f0, #fff5f0);
         }
         .recipe-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 5px; }
         .recipe-cat-badge {
@@ -228,8 +228,8 @@
             flex: 1; padding: 14px; border-radius: 16px; border: none;
             font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit;
         }
-        .btn-detail-edit { background: #f0f0ff; color: #5856d6; }
-        .btn-detail-del  { background: #fff0f0; color: #ff3b30; }
+        .btn-detail-edit { background: #f0f0ff; color: #6a5ae0; }
+        .btn-detail-del  { background: #fff0f0; color: #e8483f; }
 
         /* Modal */
         .modal-overlay {
@@ -255,7 +255,7 @@
         .form-textarea { resize: none; min-height: 120px; line-height: 1.5; }
         .label-row { display: flex; align-items: center; justify-content: space-between; }
         .btn-mic { background: none; border: 2px solid var(--grey); border-radius: 50%; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; flex-shrink: 0; }
-        .btn-mic.recording { border-color: #ff3b30; background: #ff3b30; color: white; animation: pulse-mic 1s ease-in-out infinite; }
+        .btn-mic.recording { border-color: #e8483f; background: #e8483f; color: white; animation: pulse-mic 1s ease-in-out infinite; }
         @keyframes pulse-mic { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
         .form-row { display: flex; gap: 10px; }
         .form-row .form-group { flex: 1; }
@@ -307,7 +307,7 @@
         .ing-select-unit:focus { border-color: var(--accent); }
         .btn-del-ing {
             width: 32px; height: 32px; border-radius: 50%; border: none;
-            background: #fff0f0; color: #ff3b30; font-size: 16px; cursor: pointer;
+            background: #fff0f0; color: #e8483f; font-size: 16px; cursor: pointer;
             flex-shrink: 0; display: flex; align-items: center; justify-content: center;
         }
         .btn-add-ing {
@@ -327,7 +327,7 @@
         .media-preview-img { width: 100%; max-height: 180px; object-fit: cover; display: none; border-radius: 14px; }
         .media-preview-vid { width: 100%; max-height: 180px; display: none; border-radius: 14px; }
         .media-label { font-size: 13px; font-weight: 700; color: #aaa; }
-        .media-remove { background: none; border: none; color: #ff3b30; font-size: 12px; font-weight: 800; cursor: pointer; display: none; margin-top: 6px; }
+        .media-remove { background: none; border: none; color: #e8483f; font-size: 12px; font-weight: 800; cursor: pointer; display: none; margin-top: 6px; }
         .upload-bar { font-size: 12px; font-weight: 700; color: var(--accent); text-align: center; padding: 6px 0; display: none; }
 
         .btn-save-modal {
@@ -337,7 +337,7 @@
         }
         .btn-delete-modal {
             width: 100%; padding: 13px; border-radius: 18px; border: none;
-            background: #fff0f0; color: #ff3b30; font-weight: 800; font-size: 14px;
+            background: #fff0f0; color: #e8483f; font-weight: 800; font-size: 14px;
             cursor: pointer; font-family: inherit; margin-top: 8px;
         }
         /* Import from text/photo */
@@ -371,7 +371,7 @@
         .fonte-social .src-badge { position: static; flex-shrink: 0; }
         .fonte-social-txt { flex: 1; font-size: 13px; font-weight: 800; }
         .fonte-social-txt small { display: block; font-size: 11px; color: #999; font-weight: 600; }
-        .btn-import-big { width: 100%; padding: 14px; border-radius: 16px; border: none; margin-bottom: 10px; background: linear-gradient(135deg,#ff6b35,#ff2d55); color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-import-big { width: 100%; padding: 14px; border-radius: 16px; border: none; margin-bottom: 10px; background: linear-gradient(#ff6b35, #ff6b35); color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
 
         .tab-bar {
             position: fixed; bottom: 0; left: 0; right: 0; height: 70px;
@@ -393,11 +393,12 @@
         .fb-tipo { display: flex; gap: 10px; margin-bottom: 14px; }
         .fb-tipo input[type=radio] { display: none; }
         .fb-tipo label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid #e0e0e0; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#5856d6); background: color-mix(in srgb,var(--accent,#5856d6) 12%,#fff); color: var(--accent,#5856d6); }
+        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#6a5ae0); background: color-mix(in srgb,var(--accent,#6a5ae0) 12%,#fff); color: var(--accent,#6a5ae0); }
         .fb-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 2.5px solid #e0e0e0; font-size: 15px; font-family: inherit; resize: none; outline: none; box-sizing: border-box; }
-        .fb-textarea:focus { border-color: var(--accent,#5856d6); }
-        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#5856d6); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+        .fb-textarea:focus { border-color: var(--accent,#6a5ae0); }
+        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#6a5ae0); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -407,7 +408,7 @@
             <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div class="header-title">RICETTE</div>
-        <button class="btn-add-hdr" style="background:linear-gradient(135deg,#ff6b35,#ff2d55);font-size:17px" onclick="apriImportSocial()" title="Importa da social">🔗</button>
+        <button class="btn-add-hdr" style="background:linear-gradient(#ff6b35, #ff6b35);font-size:17px" onclick="apriImportSocial()" title="Importa da social">🔗</button>
         <button class="btn-add-hdr" onclick="apriModale()">+</button>
     </div>
     <div class="search-bar">
@@ -570,7 +571,7 @@ const userEmail = localStorage.getItem('userEmail');
 if (!userEmail) location.href = 'login.html';
 
 const CATEGORIE = ['Tutte','Antipasti','Primi','Secondi','Contorni','Dolci','Bevande','Altro'];
-const CAT_COLOR = { Antipasti:'#ff9500', Primi:'#feb310', Secondi:'#ff3b30', Contorni:'#0fba8d', Dolci:'#ff2d55', Bevande:'#3384d4', Altro:'#999' };
+const CAT_COLOR = { Antipasti:'#f7931e', Primi:'#feb310', Secondi:'#e8483f', Contorni:'#0fba8d', Dolci:'#f43f5e', Bevande:'#3384d4', Altro:'#999' };
 // icone a linea in stile Listando (niente emoji), colorate con il colore della categoria
 const CAT_SVG = {
     Antipasti: '<ellipse cx="12" cy="16.5" rx="9" ry="3"/><circle cx="8" cy="11.5" r="2"/><circle cx="12.6" cy="9.5" r="2"/><circle cx="16.4" cy="12.4" r="1.6"/>',
@@ -636,12 +637,12 @@ function toggleMic(targetId, btn) {
 
 // ── Import from text/photo ────────────────────────────────────────────
 const SOCIAL = {
-    instagram: { nome: 'Instagram', col: 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)', sigla: 'IG' },
-    tiktok:    { nome: 'TikTok',    col: '#111', sigla: 'TT' },
-    youtube:   { nome: 'YouTube',   col: '#ff0000', sigla: '▶' },
-    facebook:  { nome: 'Facebook',  col: '#1877f2', sigla: 'f' },
-    pinterest: { nome: 'Pinterest', col: '#e60023', sigla: 'P' },
-    web:       { nome: 'Web',       col: '#5856d6', sigla: '🌐' },
+    instagram: { nome: 'Instagram', col: '#ff6b35', sigla: 'IG' },
+    tiktok:    { nome: 'TikTok',    col: '#ff6b35', sigla: 'TT' },
+    youtube:   { nome: 'YouTube',   col: '#ff6b35', sigla: 'YT' },
+    facebook:  { nome: 'Facebook',  col: '#ff6b35', sigla: 'FB' },
+    pinterest: { nome: 'Pinterest', col: '#ff6b35', sigla: 'PIN' },
+    web:       { nome: 'Web',       col: '#ff6b35', sigla: 'WEB' },
 };
 function piattaformaDaUrl(url) {
     let h = '';

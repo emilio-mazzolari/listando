@@ -12,8 +12,8 @@
  :root {
  --accent:#f97316; --accent2:#ea580c;
  --green:#16a34a; --red:#ef4444; --blue:#3b82f6;
- --grey:#d8dddc; --grey-light:#f2f2f7;
- --dark:#111; --bg:#f2f2f7; --white:#fff;
+ --grey:#d8dddc; --grey-light:#f3f4f6;
+ --dark:#111; --bg:#f3f4f6; --white:#fff;
  }
  *{box-sizing:border-box;margin:0;padding:0}
  html,body{overflow-x:hidden;max-width:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--dark)}
@@ -74,7 +74,7 @@
  .meal-kcal{font-size:12px;font-weight:700;color:var(--accent)}
  .meal-items{font-size:13px;color:#555;line-height:1.6}
  /* setup */
- .setup-card{background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:20px;padding:28px 20px;text-align:center;color:white;margin-bottom:16px}
+ .setup-card{background:linear-gradient(var(--accent), var(--accent));border-radius:20px;padding:28px 20px;text-align:center;color:white;margin-bottom:16px}
  .setup-icon{font-size:48px;margin-bottom:12px}
  .setup-title{font-size:20px;font-weight:900;margin-bottom:8px}
  .setup-sub{font-size:14px;opacity:.85;line-height:1.5}
@@ -115,7 +115,7 @@
  .scheda-nome{font-weight:800;font-size:15px}
  .scheda-sub{font-size:12px;color:#888;margin-top:2px;font-weight:500}
  .scheda-actions{display:flex;gap:6px;flex-shrink:0}
- .btn-scheda-edit{width:32px;height:32px;border-radius:50%;border:none;background:#f2f2f7;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+ .btn-scheda-edit{width:32px;height:32px;border-radius:50%;border:none;background:#f3f4f6;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
  .scheda-body{display:none;border-top:1.5px solid var(--grey-light)}
  .scheda-body.open{display:block}
  .sessione-block{padding:12px 16px;border-bottom:1.5px solid var(--grey-light)}
@@ -159,6 +159,7 @@
  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--dark);color:white;padding:12px 20px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transition:all .25s;white-space:nowrap;z-index:999;pointer-events:none}
  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
  </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -231,7 +232,7 @@
  <div class="modal-handle"></div>
  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
   <div class="modal-title" style="margin-bottom:0" id="modalSchedaTitolo">Nuova scheda</div>
-  <button onclick="chiudiModalScheda()" style="width:32px;height:32px;border-radius:50%;border:none;background:#f2f2f7;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
+  <button onclick="chiudiModalScheda()" style="width:32px;height:32px;border-radius:50%;border:none;background:#f3f4f6;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
  </div>
  <label class="form-label">Nome scheda *</label>
  <input class="form-input" id="schedaNome" type="text" placeholder="es. Scheda A — Upper/Lower" autocapitalize="sentences">
@@ -262,7 +263,7 @@
  <div class="modal-handle"></div>
  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
   <div class="modal-title" style="margin-bottom:0" id="modalEsTitolo">Aggiungi esercizio</div>
-  <button onclick="chiudiModalEsercizio()" style="width:32px;height:32px;border-radius:50%;border:none;background:#f2f2f7;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
+  <button onclick="chiudiModalEsercizio()" style="width:32px;height:32px;border-radius:50%;border:none;background:#f3f4f6;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
  </div>
  <label class="form-label">Nome esercizio *</label>
  <input class="form-input" id="esNome" type="text" placeholder="es. Panca piana con bilanciere" autocapitalize="sentences">
@@ -349,7 +350,7 @@
  <div class="modal-handle"></div>
  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
   <div class="modal-title" style="margin-bottom:0">Attrezzi disponibili</div>
-  <button onclick="chiudiAttrezziModal()" style="width:32px;height:32px;border-radius:50%;border:none;background:#f2f2f7;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
+  <button onclick="chiudiAttrezziModal()" style="width:32px;height:32px;border-radius:50%;border:none;background:#f3f4f6;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>
  </div>
  <div class="pills-row" id="pillsAttrezzi" style="gap:8px;margin-bottom:4px"></div>
  <button class="btn-genera" onclick="chiudiAttrezziModal()" style="margin-top:16px">Conferma</button>

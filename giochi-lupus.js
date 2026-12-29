@@ -844,7 +844,7 @@ body.lp-body .xtheme .err{color:var(--lp-ko)}
 .lp-comp i,.lp-faz i{width:8px;height:8px;border-radius:50%;flex:none}
 .lp-faz{font-size:11.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--lp-mu);font-weight:700}
 .lp-bil{margin-top:16px}
-.lp-bil-b{position:relative;height:3px;border-radius:2px;background:linear-gradient(90deg,#d0694f,#cfae5f 50%,#7fae78)}
+.lp-bil-b{position:relative;height:3px;border-radius:2px;background:linear-gradient(#d0694f, #d0694f)}
 .lp-bil-b span{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--lp-bg)}
 .lp-bil-l{display:flex;justify-content:space-between;font-size:12px;color:var(--lp-mu);margin-top:9px}.lp-bil-l b{font-weight:600}
 .lp-head{display:flex;align-items:flex-end;gap:14px;margin:6px 0 0;position:relative;z-index:1}

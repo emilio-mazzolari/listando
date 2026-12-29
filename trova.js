@@ -24,25 +24,25 @@
     .tr-link small { display: block; font-size: 12px; color: #888; font-weight: 600; margin-top: 2px; }
     .tr-arrow { margin-left: auto; color: #bbb; font-weight: 900; }
     .tr-box { background: #f6f5ff; border-radius: 18px; padding: 14px; margin-top: 14px; }
-    .tr-btn { width: 100%; padding: 15px; border-radius: 16px; border: none; background: #5856d6; color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; }
-    .tr-btn.stop { background: #ff3b30; animation: tr-pulse 1s ease-in-out infinite; }
+    .tr-btn { width: 100%; padding: 15px; border-radius: 16px; border: none; background: #6a5ae0; color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; }
+    .tr-btn.stop { background: #e8483f; animation: tr-pulse 1s ease-in-out infinite; }
     .tr-btn:disabled { opacity: .5; }
-    .tr-stato { font-size: 13px; font-weight: 700; color: #5856d6; text-align: center; margin-top: 10px; min-height: 18px; }
+    .tr-stato { font-size: 13px; font-weight: 700; color: #6a5ae0; text-align: center; margin-top: 10px; min-height: 18px; }
     .tr-nota { font-size: 12px; color: #888; font-weight: 600; line-height: 1.45; margin-top: 10px; }
     .tr-close { width: 100%; padding: 13px; border-radius: 16px; border: 2px solid #e5e5ea; background: #fff; color: #999; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; margin-top: 14px; }
-    .tr-alarm { position: fixed; inset: 0; z-index: 3000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #ff3b30; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; text-align: center; padding: 24px; animation: tr-flash .8s steps(2) infinite; }
+    .tr-alarm { position: fixed; inset: 0; z-index: 3000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #e8483f; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; text-align: center; padding: 24px; animation: tr-flash .8s steps(2) infinite; }
     .tr-alarm.open { display: flex; }
     .tr-alarm .big { font-size: 80px; animation: tr-shake .3s linear infinite; }
     .tr-alarm h2 { font-size: 26px; font-weight: 900; margin: 0; }
-    .tr-alarm button { padding: 18px 40px; border-radius: 20px; border: none; background: #fff; color: #ff3b30; font-size: 20px; font-weight: 900; cursor: pointer; font-family: inherit; }
+    .tr-alarm button { padding: 18px 40px; border-radius: 20px; border: none; background: #fff; color: #e8483f; font-size: 20px; font-weight: 900; cursor: pointer; font-family: inherit; }
     @keyframes tr-pulse { 50% { transform: scale(1.02); } }
     @keyframes tr-flash { 50% { background: #c4001d; } }
     @keyframes tr-shake { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
     @media (prefers-color-scheme: dark) {
-        .tr-sheet { background: #1c1c1e; color: #fff; }
+        .tr-sheet { background: #16181d; color: #fff; }
         .tr-link { border-color: #2c2c2e; color: #fff; }
         .tr-box { background: #26253a; }
-        .tr-close { background: #1c1c1e; border-color: #3a3a3c; }
+        .tr-close { background: #16181d; border-color: #3a3a3c; }
     }`;
 
     const el = document.createElement('div');
@@ -55,7 +55,7 @@
         <div class="tr-sub">Per ritrovarlo anche in silenzioso e vederlo sulla mappa usa il servizio del tuo telefono.</div>
         <div class="tr-label">Servizi ufficiali</div>
         <a class="tr-link" href="https://www.icloud.com/find" target="_blank" rel="noopener">
-          <span class="tr-ico" style="background:#f2f2f7">🍎</span>
+          <span class="tr-ico" style="background:#f3f4f6">🍎</span>
           <span><b>iPhone · Dov'è</b><small>icloud.com/find · suona anche in silenzioso</small></span>
           <span class="tr-arrow">↗</span>
         </a>

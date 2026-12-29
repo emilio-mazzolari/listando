@@ -6,7 +6,7 @@
 <title>Coreografia — Listando</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--music:#1db954;--dark:#111;--grey:#f5f5f5}
+:root{--music:#18a957;--dark:#111;--grey:#f5f5f5}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fafafa;color:var(--dark);min-height:100vh}
 #header{padding:18px 16px 10px;background:white;border-bottom:1.5px solid #f0f0f0;position:sticky;top:0;z-index:10}
 #songTitle{font-size:18px;font-weight:900;margin-bottom:3px}
@@ -25,7 +25,7 @@ td[contenteditable=true]{cursor:text}
 tr.coreo-section td{font-weight:600;font-style:italic;color:var(--music);background:#f0fdf8}tr.coreo-section td.col-time,td.col-time{white-space:nowrap}tr.coreo-section td.col-time{font-style:normal;font-weight:800}
 tr.coreo-free td{background:#fffbf0}
 tr.coreo-free td.col-time{font-style:italic;color:#b06000}
-td.col-time{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;color:#1db954;white-space:nowrap}
+td.col-time{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;color:#18a957;white-space:nowrap}
 td.col-num{text-align:center}
 #footer{position:sticky;bottom:0;background:white;border-top:1.5px solid #f0f0f0;padding:10px 16px calc(env(safe-area-inset-bottom,0px)+10px);display:flex;gap:10px;align-items:center}
 #btnSalva{flex:1;padding:14px;border-radius:14px;border:none;background:var(--music);color:white;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit}
@@ -33,6 +33,7 @@ td.col-num{text-align:center}
 #savedMsg{font-size:12px;font-weight:800;color:var(--music);display:none}
 #errMsg{padding:40px 24px;text-align:center;color:#888;font-weight:700;font-size:15px}
 </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 <div id="header">

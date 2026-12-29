@@ -17,8 +17,8 @@
             color-scheme: light;
             --accent: #4f46e5;
             --accent-bg: rgba(79,70,229,0.08);
-            --green: #16a34a; --red: #ff3b30; --orange: #f97316;
-            --grey: #d8dddc; --grey-light: #f2f2f7;
+            --green: #16a34a; --red: #e8483f; --orange: #f97316;
+            --grey: #d8dddc; --grey-light: #f3f4f6;
             --dark: #111; --bg: #f5f6f8; --white: #fff;
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -158,6 +158,7 @@
         .fb-textarea:focus { border-color: var(--accent); }
         .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -567,7 +568,7 @@ async function refreshCondividiDocLista() {
     const lista = document.getElementById('condividiDocLista');
     if (!data?.length) { lista.innerHTML = '<div style="color:#aaa;font-size:13px;font-weight:600;padding:4px 0">Nessuna condivisione attiva</div>'; return; }
     lista.innerHTML = data.map(s =>
-        `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f2f2f7">
+        `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f3f4f6">
             <span style="font-size:14px;font-weight:600">${esc(s.email_destinatario)}</span>
             <button onclick="eliminaCondivisioneDoc(${s.id})" style="background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer;padding:0 4px">×</button>
         </div>`

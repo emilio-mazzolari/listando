@@ -15,8 +15,8 @@
         :root {
             color-scheme: light dark;
             --accent: #f43f5e; --accent-bg: rgba(244,63,94,0.09);
-            --green: #0fba8d; --red: #ff3b30; --teal: #30b0c7;
-            --grey: #d8dddc; --grey-light: #f2f2f7;
+            --green: #0fba8d; --red: #e8483f; --teal: #2bb3c0;
+            --grey: #d8dddc; --grey-light: #f3f4f6;
             --dark: #111; --bg: #f5f6f8; --white: #fff;
             --shadow: 0 2px 10px rgba(0,0,0,0.06);
         }
@@ -44,13 +44,13 @@
         /* trip list */
         .viaggio-card { background: var(--white); border-radius: 20px; margin-bottom: 10px; padding: 16px 18px; box-shadow: var(--shadow); border-left: 5px solid var(--accent); display: flex; align-items: center; gap: 14px; cursor: pointer; transition: transform 0.15s; }
         .viaggio-card:active { transform: scale(0.97); }
-        .viaggio-card.condiviso { border-left-color: #5856d6; }
+        .viaggio-card.condiviso { border-left-color: #6a5ae0; }
         .viaggio-emoji { font-size: 32px; flex-shrink: 0; }
         .viaggio-info { flex: 1; min-width: 0; }
         .viaggio-nome { font-weight: 900; font-size: 16px; }
         .viaggio-sub { font-size: 12px; color: #888; font-weight: 700; margin-top: 4px; }
-        .viaggio-date { font-size: 11px; color: #5856d6; font-weight: 800; margin-top: 5px; display: flex; align-items: center; gap: 4px; }
-        .viaggio-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #eef2ff; color: #5856d6; display: inline-block; margin-top: 4px; }
+        .viaggio-date { font-size: 11px; color: #6a5ae0; font-weight: 800; margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+        .viaggio-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #eef2ff; color: #6a5ae0; display: inline-block; margin-top: 4px; }
         .btn-del-viaggio { width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--grey); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--red); }
         .btn-del-viaggio svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; }
 
@@ -72,7 +72,7 @@
         .btn-card-sm svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.5; }
         .btn-card-sm.edit { border-color: var(--accent); color: var(--accent); }
         .btn-card-sm.del { color: var(--red); }
-        .btn-card-sm.dup { color: #5856d6; border-color: #5856d6; }
+        .btn-card-sm.dup { color: #6a5ae0; border-color: #6a5ae0; }
 
         /* filter bar */
         .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -121,7 +121,7 @@
         .transazione-btns { display: flex; gap: 8px; width: 100%; margin-top: 10px; }
         .btn-pagato { flex: 1; padding: 11px 8px; border-radius: 12px; border: none; background: var(--green); color: white; font-weight: 900; font-size: 13px; cursor: pointer; }
         .btn-abbuona { flex: 1; padding: 11px 8px; border-radius: 12px; border: 2px solid var(--grey); background: var(--white); color: #888; font-weight: 900; font-size: 13px; cursor: pointer; }
-        .btn-richiedi { flex: 1; padding: 11px 8px; border-radius: 12px; border: none; background: #5856d6; color: white; font-weight: 900; font-size: 13px; cursor: pointer; }
+        .btn-richiedi { flex: 1; padding: 11px 8px; border-radius: 12px; border: none; background: #6a5ae0; color: white; font-weight: 900; font-size: 13px; cursor: pointer; }
         .creditore-tap { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
         .creditore-chevron { font-size: 11px; opacity: 0.6; }
         .metodi-panel { margin: 8px 0 2px; border-radius: 10px; background: var(--grey-light); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
@@ -168,7 +168,7 @@
 
         /* participants */
         .partecipante-row { background: var(--white); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; }
-        .part-avatar { border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #5856d6; background: #eef2ff; background-size: cover; background-position: center; border: 2.5px solid #eef2ff; }
+        .part-avatar { border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #6a5ae0; background: #eef2ff; background-size: cover; background-position: center; border: 2.5px solid #eef2ff; }
         .part-avatar.has-photo { border-color: var(--teal); }
         .part-info { flex: 1; min-width: 0; }
         .partecipante-nome { font-weight: 800; font-size: 15px; }
@@ -188,9 +188,9 @@
         .doc-viaggio-vis.public { background: #e8f5e9; color: #16a34a; }
         .doc-viaggio-vis.private { background: var(--grey-light); color: #aaa; }
         .btn-add-doc-viaggio { display: flex; align-items: center; gap: 6px; width: 100%; padding: 11px 14px; border-radius: 14px; border: 2px dashed var(--grey); background: var(--white); color: #888; font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; justify-content: center; margin-top: 4px; }
-        .btn-rubrica { display: flex; align-items: center; gap: 6px; width: 100%; padding: 13px 14px; border-radius: 14px; border: 2.5px solid #5856d6; background: rgba(88,86,214,0.07); color: #5856d6; font-weight: 800; font-size: 14px; font-family: inherit; cursor: pointer; justify-content: center; margin-top: 6px; }
+        .btn-rubrica { display: flex; align-items: center; gap: 6px; width: 100%; padding: 13px 14px; border-radius: 14px; border: 2.5px solid #6a5ae0; background: rgba(88,86,214,0.07); color: #6a5ae0; font-weight: 800; font-size: 14px; font-family: inherit; cursor: pointer; justify-content: center; margin-top: 6px; }
         .btn-add-part { padding: 13px 18px; border-radius: 14px; border: none; background: var(--accent); color: white; font-weight: 900; font-size: 14px; cursor: pointer; white-space: nowrap; }
-        .btn-invita { width: 100%; padding: 13px; border-radius: 14px; border: 2px dashed #5856d6; background: #f5f4ff; color: #5856d6; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; margin-top: 8px; }
+        .btn-invita { width: 100%; padding: 13px; border-radius: 14px; border: 2px dashed #6a5ae0; background: #f5f4ff; color: #6a5ae0; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; margin-top: 8px; }
         .btn-link-viaggio { width: 100%; padding: 13px; border-radius: 14px; border: 2px dashed var(--green); background: #f0fff8; color: var(--green); font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; margin-top: 8px; }
 
         /* empty */
@@ -254,7 +254,7 @@
         .currency-row select { width: 100%; padding: 11px 12px; border-radius: 14px; border: 2.5px solid var(--grey); font-size: 14px; font-family: inherit; outline: none; background: var(--white); margin-bottom: 0; }
         .currency-row select:focus { border-color: var(--accent); }
         .currency-row input { flex: 1; margin-bottom: 0; }
-        .preview-conv { font-size: 12px; color: #5856d6; font-weight: 700; margin-bottom: 10px; padding: 6px 10px; background: #f0efff; border-radius: 8px; }
+        .preview-conv { font-size: 12px; color: #6a5ae0; font-weight: 700; margin-bottom: 10px; padding: 6px 10px; background: #f0efff; border-radius: 8px; }
         .calc-preview { font-size: 13px; font-weight: 900; color: #16a34a; margin-top: -4px; margin-bottom: 8px; padding: 5px 10px; background: #f0fdf4; border-radius: 8px; letter-spacing: 0.2px; }
 
         /* photo */
@@ -296,8 +296,8 @@
         .btn-rimuovi-pair { font-size: 12px; font-weight: 800; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-family: inherit; background: white; color: #e53; border: 1.5px solid #fcc; white-space: nowrap; }
 
         /* share buttons */
-        .btn-share-wa { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 15px; border-radius: 16px; background: #25d366; color: white; font-weight: 900; font-size: 15px; cursor: pointer; margin-bottom: 10px; text-decoration: none; font-family: inherit; border: none; }
-        .btn-share-email { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 15px; border-radius: 16px; background: #5856d6; color: white; font-weight: 900; font-size: 15px; cursor: pointer; margin-bottom: 10px; text-decoration: none; font-family: inherit; border: none; }
+        .btn-share-wa { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 15px; border-radius: 16px; background: #0fba8d; color: white; font-weight: 900; font-size: 15px; cursor: pointer; margin-bottom: 10px; text-decoration: none; font-family: inherit; border: none; }
+        .btn-share-email { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 15px; border-radius: 16px; background: #6a5ae0; color: white; font-weight: 900; font-size: 15px; cursor: pointer; margin-bottom: 10px; text-decoration: none; font-family: inherit; border: none; }
 
         /* tab bar */
         .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 88px; background: white; display: flex; justify-content: space-around; align-items: center; border-top: 3px solid var(--grey); padding-bottom: env(safe-area-inset-bottom, 0); z-index: 1000; }
@@ -352,15 +352,15 @@
         /* veicolo chips */
         .vei-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
         .vei-chip { padding: 7px 13px; border-radius: 20px; border: 1.5px solid var(--grey); background: var(--white); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; color: #555; transition: all 0.15s; }
-        .vei-chip.active { border-color: #5856d6; background: rgba(88,86,214,0.1); color: #5856d6; }
+        .vei-chip.active { border-color: #6a5ae0; background: rgba(88,86,214,0.1); color: #6a5ae0; }
         /* budget da piano */
         .bp-row { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-bottom: 1px solid var(--grey-light); cursor: pointer; }
-        .bp-cb { width: 18px; height: 18px; flex-shrink: 0; cursor: pointer; accent-color: #5856d6; }
+        .bp-cb { width: 18px; height: 18px; flex-shrink: 0; cursor: pointer; accent-color: #6a5ae0; }
         .bp-icon { font-size: 20px; flex-shrink: 0; }
         .bp-info { flex: 1; min-width: 0; }
         .bp-nome { font-weight: 800; font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .bp-cat { font-size: 11px; color: #888; font-weight: 700; }
-        .bp-costo { font-weight: 900; font-size: 14px; flex-shrink: 0; color: #5856d6; }
+        .bp-costo { font-weight: 900; font-size: 14px; flex-shrink: 0; color: #6a5ae0; }
 
         /* category suggestion banner */
         .cat-suggerita-banner { background: var(--accent-bg); border: 1.5px solid var(--accent); border-radius: 10px; padding: 9px 12px; margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #9f1239; }
@@ -394,22 +394,22 @@
         .piano-body { flex: 1; min-width: 0; }
         .piano-rotta { font-weight: 900; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .piano-titolo { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .piano-timing { font-size: 11px; color: #5856d6; font-weight: 800; margin-top: 3px; }
+        .piano-timing { font-size: 11px; color: #6a5ae0; font-weight: 800; margin-top: 3px; }
         .piano-sub { font-size: 12px; color: #888; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .piano-costi { font-size: 11px; font-weight: 800; color: var(--green); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
-        .piano-date { font-size: 11px; color: #5856d6; font-weight: 800; margin-top: 4px; }
-        .piano-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #eef2ff; color: #5856d6; margin-top: 5px; }
+        .piano-date { font-size: 11px; color: #6a5ae0; font-weight: 800; margin-top: 4px; }
+        .piano-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #eef2ff; color: #6a5ae0; margin-top: 5px; }
         .piano-badge.confermato { background: #e8f5e9; color: var(--green); }
         .piano-badge.notif { background: #fff3cd; color: #c07800; }
         .piano-section-hdr { font-size: 11px; font-weight: 900; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px; }
         .piano-day-card { background: white; border-radius: 20px; margin: 10px 0 6px; box-shadow: 0 3px 14px rgba(0,0,0,0.08); border: 2px solid var(--grey-light); overflow: hidden; }
-        .piano-day-card-hdr { display: flex; align-items: center; padding: 14px 16px; cursor: pointer; user-select: none; gap: 14px; background: linear-gradient(135deg, rgba(88,86,214,0.06) 0%, white 60%); }
-        .piano-day-num { font-size: 36px; font-weight: 900; color: #5856d6; line-height: 1; width: 50px; text-align: center; flex-shrink: 0; }
+        .piano-day-card-hdr { display: flex; align-items: center; padding: 14px 16px; cursor: pointer; user-select: none; gap: 14px; background: linear-gradient(rgba(88,86,214,0.06), rgba(88,86,214,0.06)); }
+        .piano-day-num { font-size: 36px; font-weight: 900; color: #6a5ae0; line-height: 1; width: 50px; text-align: center; flex-shrink: 0; }
         .piano-day-info { flex: 1; min-width: 0; }
         .piano-day-weekday { font-size: 13px; font-weight: 900; color: var(--dark); text-transform: uppercase; letter-spacing: 0.6px; }
         .piano-day-monthyear { font-size: 12px; font-weight: 700; color: #888; margin-top: 2px; }
         .piano-day-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-        .piano-day-count { font-size: 11px; font-weight: 800; color: #5856d6; background: rgba(88,86,214,0.1); padding: 4px 10px; border-radius: 10px; }
+        .piano-day-count { font-size: 11px; font-weight: 800; color: #6a5ae0; background: rgba(88,86,214,0.1); padding: 4px 10px; border-radius: 10px; }
         .piano-day-chevron { font-size: 11px; color: #ccc; transition: transform 0.25s; display: inline-block; }
         .piano-day-chevron.collapsed { transform: rotate(-90deg); }
         .piano-day-body { padding: 6px 8px 10px; }
@@ -419,19 +419,19 @@
         .piano-check-btn { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; border: 2.5px solid var(--grey); background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.15s; margin-top: 2px; }
         .piano-check-btn.done { background: var(--green); border-color: var(--green); color: white; }
         .modo-btn { flex: 1; padding: 11px 8px; border-radius: 14px; border: 2.5px solid var(--grey); font-weight: 800; font-size: 14px; cursor: pointer; background: white; color: #999; transition: all 0.15s; font-family: inherit; }
-        .modo-btn.active.spost { border-color: #5856d6; background: rgba(88,86,214,0.08); color: #5856d6; }
+        .modo-btn.active.spost { border-color: #6a5ae0; background: rgba(88,86,214,0.08); color: #6a5ae0; }
         .modo-btn.active.tappa { border-color: var(--teal); background: rgba(48,176,199,0.08); color: var(--teal); }
         .stima-bar { background: rgba(88,86,214,0.06); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; display: none; }
         .stima-bar.visible { display: block; }
-        .stima-loading { color: #5856d6; font-weight: 700; font-size: 13px; }
-        .btn-stima { padding: 8px 14px; border-radius: 10px; border: 2px solid #5856d6; background: rgba(88,86,214,0.08); color: #5856d6; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; width: 100%; margin-bottom: 8px; }
+        .stima-loading { color: #6a5ae0; font-weight: 700; font-size: 13px; }
+        .btn-stima { padding: 8px 14px; border-radius: 10px; border: 2px solid #6a5ae0; background: rgba(88,86,214,0.08); color: #6a5ae0; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; width: 100%; margin-bottom: 8px; }
         .cost-row { display: flex; gap: 8px; margin-bottom: 6px; }
         .cost-field { flex: 1; }
         .cost-field label { font-size: 11px; font-weight: 800; color: #666; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 3px; }
         .cost-field input { width: 100%; padding: 9px 10px; border-radius: 12px; border: 2px solid var(--grey); font-size: 14px; font-family: inherit; outline: none; }
-        .cost-field input:focus { border-color: #5856d6; }
+        .cost-field input:focus { border-color: #6a5ae0; }
         .piano-add-row { display: flex; gap: 10px; margin-bottom: 16px; }
-        .btn-add-spost { flex: 1; padding: 16px 10px; border-radius: 16px; border: 2.5px solid #5856d6; background: #5856d6; color: white; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; letter-spacing: 0.1px; }
+        .btn-add-spost { flex: 1; padding: 16px 10px; border-radius: 16px; border: 2.5px solid #6a5ae0; background: #6a5ae0; color: white; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; letter-spacing: 0.1px; }
         .btn-add-tappa { flex: 1; padding: 16px 10px; border-radius: 16px; border: 2.5px solid var(--teal); background: var(--teal); color: white; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; letter-spacing: 0.1px; }
 
         /* Budget */
@@ -468,7 +468,7 @@
         .budget-sel-name { font-weight:800; font-size:14px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .budget-sel-amount { font-weight:900; font-size:15px; flex-shrink:0; }
         .period-pill { flex-shrink: 0; padding: 8px 14px; border-radius: 20px; border: 2px solid var(--grey); font-weight: 800; font-size: 12px; cursor: pointer; background: var(--white); color: #999; transition: all 0.15s; font-family: inherit; }
-        .period-pill.active { border-color: #5856d6; background: rgba(88,86,214,0.08); color: #5856d6; }
+        .period-pill.active { border-color: #6a5ae0; background: rgba(88,86,214,0.08); color: #6a5ae0; }
 
         /* Ripartizione appartamento */
         .rip-person-block { background: var(--grey-light); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
@@ -488,15 +488,15 @@
         .poi-info { flex: 1; min-width: 0; }
         .poi-nome { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .poi-dist { font-size: 11px; color: #888; font-weight: 700; margin-top: 2px; }
-        .poi-maps { width: 30px; height: 30px; border-radius: 9px; border: 2px solid #5856d6; background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+        .poi-maps { width: 30px; height: 30px; border-radius: 9px; border: 2px solid #6a5ae0; background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
         .poi-del { width: 30px; height: 30px; border-radius: 9px; border: 2px solid #fcc; background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--red); font-size: 16px; }
         .poi-mezzo-chip { padding: 5px 10px; border-radius: 20px; border: 2px solid var(--grey); background: var(--white); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; color: #555; transition: all 0.15s; }
-        .poi-mezzo-chip.active { border-color: #5856d6; background: rgba(88,86,214,0.1); color: #5856d6; }
+        .poi-mezzo-chip.active { border-color: #6a5ae0; background: rgba(88,86,214,0.1); color: #6a5ae0; }
 
         @media (prefers-color-scheme: dark) {
             :root {
                 --dark: #e8e8ec;
-                --bg: #1c1c1e;
+                --bg: #16181d;
                 --white: #2c2c2e;
                 --grey: #48484a;
                 --grey-light: #3a3a3c;
@@ -524,16 +524,16 @@
         .fb-tipo { display: flex; gap: 10px; margin-bottom: 14px; }
         .fb-tipo input[type=radio] { display: none; }
         .fb-tipo label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid #e0e0e0; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#5856d6); background: color-mix(in srgb,var(--accent,#5856d6) 12%,#fff); color: var(--accent,#5856d6); }
+        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#6a5ae0); background: color-mix(in srgb,var(--accent,#6a5ae0) 12%,#fff); color: var(--accent,#6a5ae0); }
         .fb-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 2.5px solid #e0e0e0; font-size: 15px; font-family: inherit; resize: none; outline: none; box-sizing: border-box; }
-        .fb-textarea:focus { border-color: var(--accent,#5856d6); }
-        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#5856d6); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+        .fb-textarea:focus { border-color: var(--accent,#6a5ae0); }
+        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#6a5ae0); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
         /* Comparatore alloggi */
         .comp-scroll { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; -webkit-overflow-scrolling: touch; }
         .comp-servizio { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 9px; border: 2px solid var(--grey); background: var(--white); font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; color: #666; transition: all .12s; }
-        .comp-servizio.on { border-color: #5856d6; background: #eef2ff; color: #5856d6; }
+        .comp-servizio.on { border-color: #6a5ae0; background: #eef2ff; color: #6a5ae0; }
         .cmp-grid { display: grid; }
-        .cmp-hd { background: #5856d6; color: #fff; padding: 12px 14px; vertical-align: top; position: sticky; top: 0; z-index: 2; }
+        .cmp-hd { background: #6a5ae0; color: #fff; padding: 12px 14px; vertical-align: top; position: sticky; top: 0; z-index: 2; }
         .cmp-hd-empty { padding: 12px 6px; background: var(--white); position: sticky; top: 0; z-index: 3; }
         .cmp-lbl { font-size: 10px; font-weight: 800; color: #999; text-transform: uppercase; letter-spacing: .3px; padding: 10px 8px 10px 2px; border-right: 2px solid var(--grey-light); display: flex; align-items: center; background: var(--white); word-break: break-word; hyphens: auto; position: sticky; left: 0; z-index: 1; }
         .cmp-td { padding: 10px 12px; border-bottom: 1px solid var(--grey-light); }
@@ -546,8 +546,8 @@
             .cmp-hd  { padding: 10px 10px; }
         }
         @media (prefers-color-scheme: dark) {
-            .cmp-hd-empty { background: #1c1c1e; }
-            .cmp-lbl { background: #1c1c1e; border-color: #3a3a3c; }
+            .cmp-hd-empty { background: #16181d; }
+            .cmp-lbl { background: #16181d; border-color: #3a3a3c; }
             .cmp-td { border-color: #3a3a3c; }
             .cmp-sep { background: #3a3a3c; }
         }
@@ -559,6 +559,7 @@
         #printComparatore { display: none; }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -670,7 +671,7 @@
         <div id="tabBudget" style="display:none">
             <div style="display:flex;gap:8px;margin-bottom:12px">
                 <button class="btn-save-modal" onclick="apriModalNuovoBudgetItem()" style="background:var(--green);margin:0;flex:1">+ Voce libera</button>
-                <button class="btn-save-modal" onclick="apriModalBudgetDaPiano()" style="background:#5856d6;margin:0;flex:1">+ Da piano</button>
+                <button class="btn-save-modal" onclick="apriModalBudgetDaPiano()" style="background:#6a5ae0;margin:0;flex:1">+ Da piano</button>
             </div>
             <div id="riepilogoBudget"></div>
             <div id="elencoBudget"></div>
@@ -895,7 +896,7 @@
             </div>
             <label class="form-label">Email <span style="font-weight:500;color:#aaa">(opzionale)</span></label>
             <input class="form-input" id="emailInvitato" type="email" placeholder="email@esempio.com" autocomplete="off" onkeydown="if(event.key==='Enter') inviaInvito()">
-            <button class="btn-save-modal" style="background:#5856d6;margin-top:14px" onclick="inviaInvito()">CONDIVIDI INVITO →</button>
+            <button class="btn-save-modal" style="background:#6a5ae0;margin-top:14px" onclick="inviaInvito()">CONDIVIDI INVITO →</button>
             <button onclick="chiudiModalInvita()" style="width:100%;padding:14px;border-radius:14px;border:none;background:transparent;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;margin-top:4px;color:#aaa">Salta</button>
         </div>
         <div id="inviteStep2" style="display:none">
@@ -903,7 +904,7 @@
             <p id="inviteShareDesc" style="font-size:13px;color:#888;font-weight:600;margin:0 0 20px;line-height:1.5"></p>
             <button id="btnShareNativo" onclick="condividiNativo()" class="btn-share-wa" style="display:none">📤 Condividi invito</button>
             <button id="btnShareWA" onclick="apriWA()" class="btn-share-wa">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="white" style="flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.122 1.532 5.852L.072 23.928l6.23-1.428A11.945 11.945 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.938a9.932 9.932 0 01-5.031-1.362l-.361-.214-3.741.857.905-3.638-.235-.374A9.936 9.936 0 012.062 12C2.062 6.534 6.534 2.062 12 2.062c5.465 0 9.938 4.472 9.938 9.938 0 5.465-4.473 9.938-9.938 9.938z"/></svg>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A1.5 1.5 0 0 1 4 15.5z"/><path d="M8.5 10.5h.1M12 10.5h.1M15.5 10.5h.1" stroke-width="2.6"/></svg>
                 WhatsApp
             </button>
             <a id="btnShareEmail" href="#" class="btn-share-email">
@@ -1109,7 +1110,7 @@
                 </div>
                 <div style="font-size:18px;font-weight:900;color:#aaa;padding-bottom:10px;flex-shrink:0">=</div>
                 <div style="flex:1.2">
-                    <div style="font-size:11px;color:#5856d6;font-weight:800;margin-bottom:3px">Totale €</div>
+                    <div style="font-size:11px;color:#6a5ae0;font-weight:800;margin-bottom:3px">Totale €</div>
                     <input class="form-input" id="pCostoTappa" type="number" min="0" step="0.01" placeholder="0,00" style="margin:0;padding:10px 10px;border-color:rgba(88,86,214,0.3)">
                 </div>
             </div>
@@ -1144,7 +1145,7 @@
             <label for="pConfermato" style="font-weight:800;font-size:14px;cursor:pointer">Confermato</label>
         </div>
 
-        <button class="btn-save-modal" style="background:#5856d6;margin-top:10px" onclick="salvaPianoItem()">SALVA</button>
+        <button class="btn-save-modal" style="background:#6a5ae0;margin-top:10px" onclick="salvaPianoItem()">SALVA</button>
         <button class="btn-save-modal" id="btnEliminaPiano" style="display:none;background:#fff0f0;color:var(--red);border:2px solid #fcc;margin-top:8px" onclick="eliminaPianoItemModal()">ELIMINA</button>
         <button style="width:100%;padding:14px;border-radius:14px;border:2px solid var(--grey);background:var(--white);font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;margin-top:8px;color:#aaa" onclick="document.getElementById('modalPianoItem').classList.remove('open')">Chiudi</button>
     </div>
@@ -1180,7 +1181,7 @@
                     <span style="font-size:11px;font-weight:700;color:#aaa;white-space:nowrap;flex-shrink:0">€/p/n ×</span>
                     <input class="form-input" id="bTassaNotti" type="number" min="1" step="1" placeholder="notti" style="margin:0;flex:1" oninput="_aggiornaTassaTotale()">
                     <span style="font-size:11px;font-weight:700;color:#aaa;flex-shrink:0">=</span>
-                    <div id="bTassaTotaleHint" style="font-size:14px;font-weight:900;color:#5856d6;white-space:nowrap;flex-shrink:0;min-width:60px"></div>
+                    <div id="bTassaTotaleHint" style="font-size:14px;font-weight:900;color:#6a5ae0;white-space:nowrap;flex-shrink:0;min-width:60px"></div>
                 </div>
             </div>
             <div id="bMiaQuotaTassaRow" style="display:none;margin-bottom:12px">
@@ -1208,10 +1209,10 @@
             <button class="period-pill" id="bModeRipartire" onclick="setBudgetAlloggioMode('ripartire')">Da ripartire</button>
         </div>
         <div id="bRipPreview" style="display:none;background:#eef2ff;border-radius:12px;padding:10px 12px;margin-top:10px"></div>
-        <button id="bBtnRipartisci" class="btn-save-modal" style="background:#5856d6;margin-top:10px;display:none" onclick="salvaBudgetEApriRipartisci()">RIPARTISCI</button>
+        <button id="bBtnRipartisci" class="btn-save-modal" style="background:#6a5ae0;margin-top:10px;display:none" onclick="salvaBudgetEApriRipartisci()">RIPARTISCI</button>
         <div id="bCostoRipartitoRow" style="display:none;margin-top:12px">
             <label class="form-label">Mio costo alloggio ripartito</label>
-            <input class="form-input" id="bCostoRipartito" readonly style="margin:0;padding:10px 12px;background:#eef2ff;color:#5856d6;font-weight:900;cursor:default;font-size:17px">
+            <input class="form-input" id="bCostoRipartito" readonly style="margin:0;padding:10px 12px;background:#eef2ff;color:#6a5ae0;font-weight:900;cursor:default;font-size:17px">
         </div>
         <div id="bTotalePernottamentoRow" style="display:none;margin-top:8px">
             <label class="form-label">Totale mio pernottamento</label>
@@ -1251,7 +1252,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
                 <span style="font-size:12px;font-weight:800;color:#888;text-transform:uppercase;letter-spacing:0.5px;flex:1">Punti di interesse</span>
-                <button onclick="aggiungiBPoi()" style="background:none;border:none;color:#5856d6;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit;padding:4px 8px">+ Aggiungi</button>
+                <button onclick="aggiungiBPoi()" style="background:none;border:none;color:#6a5ae0;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit;padding:4px 8px">+ Aggiungi</button>
             </div>
             <div id="bPoiList"></div>
             <div style="height:1px;background:var(--grey);margin:14px 0 10px"></div>
@@ -1286,7 +1287,7 @@
             <div id="bServiziBox" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div>
             <div id="bServizioInputWrap" style="display:none;gap:6px;align-items:center;margin-bottom:8px">
                 <input class="form-input" id="bServizioInput" type="text" placeholder="es. Giardino, Vista mare…" maxlength="30" style="margin:0;flex:1;height:40px;font-size:13px;padding:4px 10px" onkeydown="if(event.key==='Enter')_confermaServizioExtra();if(event.key==='Escape')_nascondiInputServizio()">
-                <button type="button" onclick="_confermaServizioExtra()" style="height:40px;padding:0 14px;border-radius:12px;border:2px solid #5856d6;background:#eef2ff;color:#5856d6;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;flex-shrink:0">✓</button>
+                <button type="button" onclick="_confermaServizioExtra()" style="height:40px;padding:0 14px;border-radius:12px;border:2px solid #6a5ae0;background:#eef2ff;color:#6a5ae0;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;flex-shrink:0">✓</button>
                 <button type="button" onclick="_nascondiInputServizio()" style="height:40px;padding:0 12px;border-radius:12px;border:2px solid var(--grey);background:var(--white);color:#aaa;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;flex-shrink:0">✕</button>
             </div>
         </div>
@@ -1307,7 +1308,7 @@
     <label class="form-label">Nome *</label>
     <input class="form-input" id="poiNome" placeholder="Es. Spiaggia, Centro storico, Supermercato…" autocapitalize="sentences">
     <div id="poiSuggerimenti" style="display:none;margin:6px 0 8px"></div>
-    <button type="button" onclick="_apriMapsPoi()" style="width:100%;margin:10px 0 4px;padding:12px;border-radius:14px;border:2px solid #5856d6;background:#f5f4ff;color:#5856d6;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px">🗺️ Apri Maps per verificare la distanza</button>
+    <button type="button" onclick="_apriMapsPoi()" style="width:100%;margin:10px 0 4px;padding:12px;border-radius:14px;border:2px solid #6a5ae0;background:#f5f4ff;color:#6a5ae0;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px">🗺️ Apri Maps per verificare la distanza</button>
     <label class="form-label">Distanza dall'alloggio</label>
     <div style="display:flex;gap:10px;margin-bottom:12px">
         <div style="flex:1">
@@ -1321,7 +1322,7 @@
     </div>
     <label class="form-label">Mezzo di trasporto</label>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px" id="poiMezziChips"></div>
-    <button class="btn-save-modal" style="background:#5856d6" onclick="confermaPoiEdit()">Salva</button>
+    <button class="btn-save-modal" style="background:#6a5ae0" onclick="confermaPoiEdit()">Salva</button>
     <button style="width:100%;padding:13px;border-radius:14px;border:2px solid var(--grey);background:transparent;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;margin-top:8px;color:#aaa" onclick="chiudiModalPoi()">Annulla</button>
 </div>
 </div>
@@ -1337,13 +1338,13 @@
         </div>
         <div id="bpSezSingole">
             <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
-                <button onclick="bpSelezionaTutto()" style="font-size:12px;font-weight:800;color:#5856d6;background:none;border:none;cursor:pointer;font-family:inherit">Seleziona tutto</button>
+                <button onclick="bpSelezionaTutto()" style="font-size:12px;font-weight:800;color:#6a5ae0;background:none;border:none;cursor:pointer;font-family:inherit">Seleziona tutto</button>
             </div>
             <div id="bpListaSingole"></div>
         </div>
         <div id="bpSezCategoria" style="display:none">
             <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
-                <button onclick="bpSelezionaTutto()" style="font-size:12px;font-weight:800;color:#5856d6;background:none;border:none;cursor:pointer;font-family:inherit">Seleziona tutto</button>
+                <button onclick="bpSelezionaTutto()" style="font-size:12px;font-weight:800;color:#6a5ae0;background:none;border:none;cursor:pointer;font-family:inherit">Seleziona tutto</button>
             </div>
             <div id="bpListaCategoria"></div>
         </div>
@@ -1401,7 +1402,7 @@
     <div id="stampaCompOpzioni" style="display:flex;flex-direction:column;gap:11px;margin-bottom:24px"></div>
     <div style="display:flex;gap:10px">
         <button onclick="document.getElementById('modalStampaComp').classList.remove('open')" style="flex:1;padding:12px;background:var(--grey-light);border:none;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit">Annulla</button>
-        <button onclick="eseguiStampaComparatore()" style="flex:1;padding:12px;background:#5856d6;color:#fff;border:none;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit">🖨️ Stampa</button>
+        <button onclick="eseguiStampaComparatore()" style="flex:1;padding:12px;background:#6a5ae0;color:#fff;border:none;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit">🖨️ Stampa</button>
     </div>
 </div>
 </div>
@@ -2947,8 +2948,8 @@ function renderPartecipanti() {
         const sonoIoBtn = nessunoSonoIo && !p.email_collegata
             ? `<button title="Questo partecipante sono io" onclick="event.stopPropagation(); sonoIo(${p.id})" style="height:36px;padding:0 10px;border-radius:10px;border:2px solid var(--green);background:#e8f5e9;color:var(--green);font-weight:800;font-family:inherit;font-size:12px;cursor:pointer;flex-shrink:0">👤 Sono io</button>` : '';
         const inviteBtn = !p.email_collegata
-            ? `<button title="Invia invito" onclick="event.stopPropagation(); invitaPartecipante(${p.id})" style="width:36px;height:36px;border-radius:10px;border:2px solid #5856d6;background:rgba(88,86,214,0.08);color:#5856d6;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#5856d6" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            ? `<button title="Invia invito" onclick="event.stopPropagation(); invitaPartecipante(${p.id})" style="width:36px;height:36px;border-radius:10px;border:2px solid #6a5ae0;background:rgba(88,86,214,0.08);color:#6a5ae0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#6a5ae0" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                </button>` : '';
         return `<div class="partecipante-row">
             ${avatarHtml(p.nome, fp?.foto || null, 40)}
@@ -4041,7 +4042,7 @@ const MACRO_CATS = [
     emojis:['💊','🧴','🩺','🩹','🩻','🩼','⚗️','🧪','🧬'] },
   { id:'shopping',      label:'Shopping',      icon:'🛍️', color:'#ec4899',
     emojis:['🛍️','💎','🎁','💄','👜','🎀','🧸','💍','🪆','👗','👔','👟','🕶️','⌚'] },
-  { id:'varie',         label:'Varie',         icon:'💡', color:'#8e8e93',
+  { id:'varie',         label:'Varie',         icon:'💡', color:'#8a9099',
     emojis:[] },
 ];
 
@@ -5015,7 +5016,7 @@ function renderBudget() {
         ? `<button onclick="apriGestionePoiViaggio()" style="flex:1;padding:11px;border-radius:14px;border:2px solid #0fba8d;background:#e8faf5;color:#0a9b74;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit">📍 POI viaggio${poiViaggioCount ? ` (${poiViaggioCount})` : ''}</button>`
         : '';
     const comparaBtn = alloggiVis.length >= 2
-        ? `<button onclick="apriComparatoreAlloggi()" style="flex:1;padding:11px;border-radius:14px;border:2px solid #5856d6;background:#eef2ff;color:#5856d6;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit">⚖️ Confronta (${alloggiVis.length})</button>`
+        ? `<button onclick="apriComparatoreAlloggi()" style="flex:1;padding:11px;border-radius:14px;border:2px solid #6a5ae0;background:#eef2ff;color:#6a5ae0;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit">⚖️ Confronta (${alloggiVis.length})</button>`
         : '';
     const topBtns = (poiViaggioBtn || comparaBtn) ? `<div style="display:flex;gap:8px;margin-bottom:10px">${poiViaggioBtn}${comparaBtn}</div>` : '';
     el.innerHTML = topBtns + budgetVis.map(b => {
@@ -5064,10 +5065,10 @@ function renderBudget() {
                     const quota = _ripTrovaQuota(ris, pVedi?.nome);
                     if (quota) {
                         quotaPersonale = Number(quota.totale);
-                        ripHtml += `<div style="font-size:11px;font-weight:700;color:#5856d6;margin-top:2px">${dateStr}La tua quota: ${vs}${quotaPersonale.toFixed(2)}</div>`;
+                        ripHtml += `<div style="font-size:11px;font-weight:700;color:#6a5ae0;margin-top:2px">${dateStr}La tua quota: ${vs}${quotaPersonale.toFixed(2)}</div>`;
                     }
                 } else {
-                    ripHtml += `<div style="font-size:11px;font-weight:700;color:#5856d6;margin-top:2px">${dateStr}👥 ${ris.map(r => `${_esc(r.nome)} ${vs}${Number(r.totale).toFixed(2)}`).join(' · ')}</div>`;
+                    ripHtml += `<div style="font-size:11px;font-weight:700;color:#6a5ae0;margin-top:2px">${dateStr}👥 ${ris.map(r => `${_esc(r.nome)} ${vs}${Number(r.totale).toFixed(2)}`).join(' · ')}</div>`;
                 }
             }
         }
@@ -5275,14 +5276,14 @@ function _renderBPostiLetto(id) {
     if (!el) return;
     const v = _compGetPostiLetto(id);
     el.textContent = v > 0 ? v : '—';
-    el.style.color = v > 0 ? '#5856d6' : '#ccc';
+    el.style.color = v > 0 ? '#6a5ae0' : '#ccc';
 }
 function _renderBBagni(id) {
     const el = document.getElementById('bBagniVal');
     if (!el) return;
     const v = _compGetBagni(id);
     el.textContent = v > 0 ? v : '—';
-    el.style.color = v > 0 ? '#5856d6' : '#ccc';
+    el.style.color = v > 0 ? '#6a5ae0' : '#ccc';
 }
 function _bagniAdj(delta) {
     const id = budgetItemEditId;
@@ -5300,9 +5301,9 @@ function _renderBServiziModal(id) {
         `<button type="button" class="comp-servizio${servizi.includes(s.id) ? ' on' : ''}" onclick="_toggleBServizio('${s.id}')">${s.emoji ? s.emoji + ' ' : ''}${s.label}</button>`
     ).join('');
     const extraHtml = extra.map((label, i) =>
-        `<span class="comp-servizio on" style="display:inline-flex;align-items:center;gap:3px">${_esc(label)}<button type="button" onclick="_rimuoviServizioExtra(${i})" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;color:#5856d6;line-height:1;margin-left:2px">✕</button></span>`
+        `<span class="comp-servizio on" style="display:inline-flex;align-items:center;gap:3px">${_esc(label)}<button type="button" onclick="_rimuoviServizioExtra(${i})" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0;color:#6a5ae0;line-height:1;margin-left:2px">✕</button></span>`
     ).join('');
-    const addBtn = `<button type="button" onclick="_mostraInputServizio()" class="comp-servizio" style="color:#5856d6;border-style:dashed;border-color:#5856d6">＋ Aggiungi</button>`;
+    const addBtn = `<button type="button" onclick="_mostraInputServizio()" class="comp-servizio" style="color:#6a5ae0;border-style:dashed;border-color:#6a5ae0">＋ Aggiungi</button>`;
     box.innerHTML = stdHtml + extraHtml + addBtn;
 }
 function _plAdj(delta) {
@@ -5379,7 +5380,7 @@ function renderComparatore() {
         if (_compSel.size === 0) alloggi.forEach(b => _compSel.add(b.id));
         filtroEl.innerHTML = alloggi.map(b => {
             const on = _compSel.has(b.id);
-            return `<button onclick="_compToggleAlloggio(${b.id})" style="padding:5px 12px;border-radius:20px;border:2px solid ${on ? '#5856d6' : '#e0e0e0'};background:${on ? '#eef2ff' : '#fafafa'};color:${on ? '#5856d6' : '#aaa'};font-weight:800;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">${_esc(b.titolo||'—')}</button>`;
+            return `<button onclick="_compToggleAlloggio(${b.id})" style="padding:5px 12px;border-radius:20px;border:2px solid ${on ? '#6a5ae0' : '#e0e0e0'};background:${on ? '#eef2ff' : '#fafafa'};color:${on ? '#6a5ae0' : '#aaa'};font-weight:800;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap">${_esc(b.titolo||'—')}</button>`;
         }).join('');
     } else {
         filtroEl.innerHTML = '';
@@ -5450,7 +5451,7 @@ function renderComparatore() {
         : `<span class="cmp-srv-n">—</span>`));
     html += lbl('Prenota');
     rows.forEach(r => html += td(r.b.link_prenotazione
-        ? `<a href="${_esc(r.b.link_prenotazione)}" target="_blank" style="font-size:12px;font-weight:800;color:#5856d6;text-decoration:none">🔗 Link</a>`
+        ? `<a href="${_esc(r.b.link_prenotazione)}" target="_blank" style="font-size:12px;font-weight:800;color:#6a5ae0;text-decoration:none">🔗 Link</a>`
         : `<span class="cmp-srv-n">—</span>`));
 
     // ── Costi ────────────────────────────────────────────────
@@ -5458,7 +5459,7 @@ function renderComparatore() {
     html += lbl('Totale alloggio');
     rows.forEach(r => html += td(`<div style="font-size:20px;font-weight:900;color:#333">${vs}${r.costoTotale.toFixed(2)}</div>`));
     html += lbl('Mio costo');
-    rows.forEach(r => html += td(`<div style="font-size:20px;font-weight:900;color:#5856d6">${vs}${r.mioCosto.toFixed(2)}</div>`));
+    rows.forEach(r => html += td(`<div style="font-size:20px;font-weight:900;color:#6a5ae0">${vs}${r.mioCosto.toFixed(2)}</div>`));
     if (rows.some(r => r.tassaTotale !== null)) {
         html += lbl('Tassa totale');
         rows.forEach(r => html += td(r.tassaTotale !== null
@@ -5466,7 +5467,7 @@ function renderComparatore() {
             : `<span class="cmp-srv-n">—</span>`));
         html += lbl('Mia tassa');
         rows.forEach(r => html += td(r.miaTassa !== null
-            ? `<div style="font-size:18px;font-weight:900;color:#5856d6">${vs}${r.miaTassa.toFixed(2)}</div>`
+            ? `<div style="font-size:18px;font-weight:900;color:#6a5ae0">${vs}${r.miaTassa.toFixed(2)}</div>`
             : `<span class="cmp-srv-n">—</span>`));
     }
 
@@ -5475,7 +5476,7 @@ function renderComparatore() {
     html += lbl('Recensione');
     rows.forEach(r => {
         const rec = r.recMode === 'punteggio' && r.punteggio
-            ? `<span style="font-size:20px;font-weight:900;color:#5856d6">${r.punteggio.toFixed(1)}<span style="font-size:11px;color:#aaa">/10</span></span>`
+            ? `<span style="font-size:20px;font-weight:900;color:#6a5ae0">${r.punteggio.toFixed(1)}<span style="font-size:11px;color:#aaa">/10</span></span>`
             : [1,2,3,4,5].map(i => `<span style="font-size:18px">${i <= r.stelle ? '⭐' : '☆'}</span>`).join('');
         html += td(rec);
     });
@@ -5531,7 +5532,7 @@ function renderComparatore() {
                     const kmV = p.km ?? (p.unita === 'km' ? p.distanza : null);
                     const minV = p.min ?? (p.unita === 'min' ? p.distanza : null);
                     const m = POI_MEZZI.find(x => x.id === p.mezzo);
-                    const kmHtml  = kmV  != null ? `<div style="font-size:14px;font-weight:900;color:#5856d6">${kmV}km</div>` : '';
+                    const kmHtml  = kmV  != null ? `<div style="font-size:14px;font-weight:900;color:#6a5ae0">${kmV}km</div>` : '';
                     const botHtml = (m || minV != null)
                         ? `<div style="font-size:12px;font-weight:800;color:#555;margin-top:2px">${m ? m.emoji + ' ' : ''}<span style="color:#0fba8d">${minV != null ? minV + 'min' : ''}</span></div>`
                         : '';
@@ -5570,7 +5571,7 @@ function stampaComparatore() {
     ];
     document.getElementById('stampaCompOpzioni').innerHTML = opts.map(o =>
         `<label style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;cursor:pointer">
-            <input type="checkbox" id="sco_${o.id}" ${o.checked ? 'checked' : ''} style="width:18px;height:18px;accent-color:#5856d6;cursor:pointer">
+            <input type="checkbox" id="sco_${o.id}" ${o.checked ? 'checked' : ''} style="width:18px;height:18px;accent-color:#6a5ae0;cursor:pointer">
             ${o.label}
         </label>`
     ).join('');
@@ -5613,11 +5614,11 @@ function eseguiStampaComparatore() {
 
     const N = rows.length;
     const sCols = `grid-template-columns:140px repeat(${N},minmax(100px,1fr))`;
-    const pLbl = (txt, bold) => `<div style="padding:9px 10px;font-size:11px;font-weight:800;color:${bold?'#5856d6':'#777'};text-transform:uppercase;letter-spacing:.3px;background:#f7f7fb;border-right:1px solid #e5e5f0;word-break:break-word">${txt}</div>`;
+    const pLbl = (txt, bold) => `<div style="padding:9px 10px;font-size:11px;font-weight:800;color:${bold?'#6a5ae0':'#777'};text-transform:uppercase;letter-spacing:.3px;background:#f7f7fb;border-right:1px solid #e5e5f0;word-break:break-word">${txt}</div>`;
     const pTd  = (html, hi) => `<div style="padding:9px 12px;border-right:1px solid #f0f0f8;${hi?'background:#f5f4ff':''}border-bottom:1px solid #f0f0f8">${html}</div>`;
     const pSep = () => `<div style="grid-column:1/-1;height:2px;background:#e2e8f0"></div>`;
-    const pHd  = txt => `<div style="padding:10px 12px;background:#5856d6;color:#fff;font-weight:900;font-size:13px;border-right:1px solid #7b78e0">${txt}</div>`;
-    const pVal = (v, hi, big) => v != null ? `<span style="font-size:${big?'18':'14'}px;font-weight:900;color:${hi?'#5856d6':'#222'}">${v}</span>` : `<span style="color:#ccc">—</span>`;
+    const pHd  = txt => `<div style="padding:10px 12px;background:#6a5ae0;color:#fff;font-weight:900;font-size:13px;border-right:1px solid #7b78e0">${txt}</div>`;
+    const pVal = (v, hi, big) => v != null ? `<span style="font-size:${big?'18':'14'}px;font-weight:900;color:${hi?'#6a5ae0':'#222'}">${v}</span>` : `<span style="color:#ccc">—</span>`;
 
     const serviziPresenti = COMP_SERVIZI.filter(s => rows.some(r => r.servizi.includes(s.id)));
     const extraPresenti = [...new Set(rows.flatMap(r => r.serviziExtra))];
@@ -5637,7 +5638,7 @@ function eseguiStampaComparatore() {
         <div style="display:grid;${sCols};border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">`;
 
     // Header
-    html += `<div style="padding:10px;background:#5856d6;border-right:1px solid #7b78e0"></div>`;
+    html += `<div style="padding:10px;background:#6a5ae0;border-right:1px solid #7b78e0"></div>`;
     rows.forEach(r => html += pHd(_esc(r.b.titolo || '—')));
 
     // Date e prenotazione
@@ -5646,7 +5647,7 @@ function eseguiStampaComparatore() {
         html += pLbl('Date');
         rows.forEach(r => html += pTd(pVal(r.dateStr !== '—' ? r.dateStr : null)));
         html += pLbl('Prenota');
-        rows.forEach(r => html += pTd(r.b.link_prenotazione ? `<a href="${_esc(r.b.link_prenotazione)}" style="color:#5856d6;font-weight:700;font-size:12px">Link</a>` : pVal(null)));
+        rows.forEach(r => html += pTd(r.b.link_prenotazione ? `<a href="${_esc(r.b.link_prenotazione)}" style="color:#6a5ae0;font-weight:700;font-size:12px">Link</a>` : pVal(null)));
     }
 
     // Costi
@@ -5667,7 +5668,7 @@ function eseguiStampaComparatore() {
     }
     if (opt('mioTotPern') && anyTassa) {
         html += pLbl('Mio tot. pernottamento', true);
-        rows.forEach(r => html += pTd(`<span style="font-size:16px;font-weight:900;color:#5856d6;background:#eef2ff;padding:2px 7px;border-radius:7px">${vs}${r.mioTotPern.toFixed(2)}</span>`, true));
+        rows.forEach(r => html += pTd(`<span style="font-size:16px;font-weight:900;color:#6a5ae0;background:#eef2ff;padding:2px 7px;border-radius:7px">${vs}${r.mioTotPern.toFixed(2)}</span>`, true));
     }
 
     // Partecipanti
@@ -5710,7 +5711,7 @@ function eseguiStampaComparatore() {
         html += pLbl('Recensione');
         rows.forEach(r => {
             const rec = r.recMode === 'punteggio' && r.punteggio
-                ? `<span style="font-size:16px;font-weight:900;color:#5856d6">${r.punteggio.toFixed(1)}<span style="font-size:10px;color:#aaa">/10</span></span>`
+                ? `<span style="font-size:16px;font-weight:900;color:#6a5ae0">${r.punteggio.toFixed(1)}<span style="font-size:10px;color:#aaa">/10</span></span>`
                 : [1,2,3,4,5].map(i => `<span>${i <= r.stelle ? '⭐' : '☆'}</span>`).join('');
             html += pTd(rec);
         });
@@ -6004,13 +6005,13 @@ function _renderRipPreviewInModal(itemId) {
     const quota = meNome ? _ripTrovaQuota(ris, meNome) : null;
     const costo = rip.costo || 0;
     const tassa = rip.tassa || 0;
-    let html = `<div style="font-size:11px;font-weight:800;color:#5856d6;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px">Ripartizione</div>`;
+    let html = `<div style="font-size:11px;font-weight:800;color:#6a5ae0;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px">Ripartizione</div>`;
     if (quota) {
         html += `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;font-weight:700;color:#555"><span>Mia quota alloggio</span><span>${vs}${Number(quota.quota_alloggio).toFixed(2)}</span></div>`;
         if (tassa > 0) {
             html += `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;font-weight:700;color:#555"><span>Tassa di soggiorno</span><span>${vs}${Number(quota.quota_tassa).toFixed(2)}</span></div>`;
         }
-        html += `<div style="display:flex;justify-content:space-between;padding:7px 0 2px;font-size:15px;font-weight:900;border-top:1.5px solid rgba(88,86,214,.2);margin-top:6px"><span style="color:#5856d6">Totale mia quota</span><span style="color:#5856d6">${vs}${Number(quota.totale).toFixed(2)}</span></div>`;
+        html += `<div style="display:flex;justify-content:space-between;padding:7px 0 2px;font-size:15px;font-weight:900;border-top:1.5px solid rgba(88,86,214,.2);margin-top:6px"><span style="color:#6a5ae0">Totale mia quota</span><span style="color:#6a5ae0">${vs}${Number(quota.totale).toFixed(2)}</span></div>`;
         // popola i campi read-only dedicati
         if (costoRipartitoRow && costoRipartitoInp) {
             const qAlloggio = Number(quota.quota_alloggio || quota.totale);

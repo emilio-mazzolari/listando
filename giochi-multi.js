@@ -868,7 +868,7 @@ registraGioco({
                 ? `<div class="box center gre-black">${sheepSvg('#1e293b', 54)}<div class="who" style="font-size:20px">${esc(gNome(s, e.nuova))} è la pecora nera!</div><div class="hint">${e.prima && e.prima !== e.nuova ? `${esc(gNome(s, e.prima))} se n'è liberato` : e.prima === e.nuova ? 'e se la tiene ancora' : 'Non potrà vincere finché non la passa a qualcun altro'}</div></div>`
                 : (s.sheep ? `<div class="hint center" style="margin-bottom:12px">${sheepSvg('#1e293b', 18)} La pecora nera resta a <b>${esc(gNome(s, s.sheep))}</b></div>` : '');
             const vinto = s.vincitori && s.vincitori.length;
-            return `<div class="result-banner" style="background:linear-gradient(135deg,var(--g1),var(--g2))">${testo}</div>` + pecora + this.tabellone(s) +
+            return `<div class="result-banner" style="background:linear-gradient(var(--g1), var(--g1))">${testo}</div>` + pecora + this.tabellone(s) +
                 (ctx.isArb ? `<button class="big-btn" onclick="gAction('next')">${vinto ? '🏆 Vedi il vincitore' : 'Prossima domanda →'}</button>` : `<div class="hint center">In attesa di ${esc(gNome(s, ctx.arbId))}…</div>`);
         }
         return '';
@@ -1089,13 +1089,13 @@ registraGioco({
             if (s.esito === 'ok') {
                 esito = `<div class="result-banner" style="background:var(--ok)"><div class="rt">🎶 All'unisono!</div><div class="rw">Premio della serie: <b>${s.pending}</b> punti</div></div>`;
                 azioni = mio
-                    ? `<div class="uni-choice"><button class="res-btn res-ok" onclick="gAction('bank')">💰 Incassa ${s.pending}</button><button class="res-btn" style="background:linear-gradient(135deg,var(--g1),var(--g2))" onclick="gAction('go')">🎲 Rischia per ${UNI_PUNTI[s.streak]}</button></div>`
+                    ? `<div class="uni-choice"><button class="res-btn res-ok" onclick="gAction('bank')">💰 Incassa ${s.pending}</button><button class="res-btn" style="background:linear-gradient(var(--g1), var(--g1))" onclick="gAction('go')">🎲 Rischia per ${UNI_PUNTI[s.streak]}</button></div>`
                     : `<div class="hint center">La squadra ${esc(t.name)} decide se incassare o rischiare…</div>`;
             } else if (s.esito === 'ko') {
                 esito = `<div class="result-banner" style="background:var(--ko)"><div class="rt">💥 Stonati!</div><div class="rw">${s.pending ? `Persi ${s.pending} punti della serie` : 'Nessun punto questa volta'}</div></div>`;
                 azioni = (mio || ctx.isArb) ? `<button class="uni-uguali" onclick="gAction('accept')"><span class="uu-ico">🤝</span><span><b>Ma erano uguali!</b><small>Sinonimi, plurali, stessa cosa: la serie continua</small></span></button><button class="big-btn" style="background:#64748b;box-shadow:none" onclick="gAction('next')">Passa il turno →</button>` : `<div class="hint center">In attesa della squadra ${esc(t.name)}…</div>`;
             } else {
-                esito = `<div class="result-banner" style="background:linear-gradient(135deg,var(--g1),var(--g2))"><div class="rt">💰 ${s.esito === 'max' ? 'Serie perfetta!' : 'Punti incassati!'}</div><div class="rw">+${s.pending} alla squadra ${esc(t.name)}</div></div>`;
+                esito = `<div class="result-banner" style="background:linear-gradient(var(--g1), var(--g1))"><div class="rt">💰 ${s.esito === 'max' ? 'Serie perfetta!' : 'Punti incassati!'}</div><div class="rw">+${s.pending} alla squadra ${esc(t.name)}</div></div>`;
                 azioni = (mio || ctx.isArb) ? `<button class="big-btn" onclick="gAction('next')">${s.nSq > 1 && t.score >= s.target ? '🏆 Vittoria!' : 'Passa il turno →'}</button>` : `<div class="hint center">In attesa della squadra ${esc(t.name)}…</div>`;
             }
             return head + this.scala(s) + carta + risposte + esito + azioni + this.tabellone(s);

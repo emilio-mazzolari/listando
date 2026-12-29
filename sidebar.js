@@ -19,7 +19,7 @@
     const css = `
         .ls-sidebar {
             position: fixed; left: 0; top: 0; bottom: 0; width: 240px;
-            background: #fff; border-right: 2px solid #f2f2f7;
+            background: #fff; border-right: 2px solid #f3f4f6;
             display: flex; flex-direction: column;
             padding: 28px 12px 24px; z-index: 150;
             overflow-y: auto; box-sizing: border-box;
@@ -41,9 +41,9 @@
         .ls-item svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .ls-spacer { flex: 1; min-height: 20px; }
         .ls-esci { position: sticky; bottom: 0; background: #fff; padding-top: 8px; }
-        @media (prefers-color-scheme: dark) { .ls-esci { background: #1c1c1e; } }
+        @media (prefers-color-scheme: dark) { .ls-esci { background: #16181d; } }
         @media (prefers-color-scheme: dark) {
-            .ls-sidebar { background: #1c1c1e; border-color: #48484a; }
+            .ls-sidebar { background: #16181d; border-color: #48484a; }
             .ls-item { color: #e8e8ec; }
             .ls-item:hover { background: rgba(255,255,255,0.08); }
         }

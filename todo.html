@@ -16,10 +16,10 @@
     <style>
         :root {
             color-scheme: light;
-            --teal: #30b0c7; --green: #0fba8d; --red: #ff3b30; --orange: #ff9500;
-            --grey: #d8dddc; --grey-light: #f2f2f7;
+            --teal: #2bb3c0; --green: #0fba8d; --red: #e8483f; --orange: #f7931e;
+            --grey: #d8dddc; --grey-light: #f3f4f6;
             --dark: #111; --bg: #f5f6f8; --white: #fff;
-            --alta: #ff3b30; --media: #ff9500; --bassa: #0fba8d;
+            --alta: #e8483f; --media: #f7931e; --bassa: #0fba8d;
         }
         * { box-sizing: border-box; }
         html, body { overflow-x: hidden; max-width: 100%; margin: 0; }
@@ -149,13 +149,13 @@
         /* WA message type */
         .tipo-row { display: flex; gap: 8px; margin-bottom: 18px; }
         .tipo-btn { flex: 1; padding: 11px 8px; border-radius: 14px; border: 2.5px solid var(--grey); font-weight: 800; font-size: 13px; cursor: pointer; background: white; color: #999; transition: all 0.15s; font-family: inherit; }
-        .tipo-btn.wa.active { border-color: #25D366; background: rgba(37,211,102,0.09); color: #128C7E; }
+        .tipo-btn.wa.active { border-color: #0fba8d; background: rgba(37,211,102,0.09); color: #0a9a74; }
         .tipo-btn.task.active { border-color: var(--teal); background: rgba(48,176,199,0.08); color: var(--teal); }
         .wa-compose-wrap { position: relative; }
         .wa-msg-textarea { width: 100%; padding: 12px 14px 28px; border-radius: 14px; border: 2.5px solid var(--grey); font-size: 15px; font-family: inherit; outline: none; transition: border-color 0.2s; resize: none; min-height: 110px; line-height: 1.6; overflow: hidden; box-sizing: border-box; }
         .wa-preview { background: #f0fdf4; border: 1.5px solid #d1fae5; border-radius: 12px; padding: 10px 14px; font-size: 15px; line-height: 1.6; color: #111; white-space: pre-wrap; word-break: break-word; margin-top: 8px; }
         @media (prefers-color-scheme: dark) { .wa-preview { background: #0d2b1a; border-color: #1a4a2e; color: #e8e8ec; } }
-        .wa-msg-textarea:focus { border-color: #25D366; }
+        .wa-msg-textarea:focus { border-color: #0fba8d; }
         .wa-emoji-trigger { background: none; border: none; font-size: 22px; cursor: pointer; padding: 2px 4px; border-radius: 8px; line-height: 1; }
         .wa-emoji-trigger:active { background: var(--grey-light); }
         .wa-label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
@@ -171,12 +171,12 @@
         .wa-emoji-row { display: flex; flex-wrap: wrap; gap: 2px; }
         .wa-emoji-item { background: none; border: none; font-size: 22px; cursor: pointer; padding: 4px 5px; border-radius: 8px; transition: background 0.1s; line-height: 1; }
         .wa-emoji-item:active { background: var(--grey-light); }
-        .btn-wa-send { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 12px; border: none; background: #25D366; color: white; font-weight: 800; font-size: 15px; cursor: pointer; text-decoration: none; font-family: inherit; margin-top: 10px; width: 100%; justify-content: center; box-sizing: border-box; }
+        .btn-wa-send { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 12px; border: none; background: #0fba8d; color: white; font-weight: 800; font-size: 15px; cursor: pointer; text-decoration: none; font-family: inherit; margin-top: 10px; width: 100%; justify-content: center; box-sizing: border-box; }
         .btn-wa-send svg { width: 18px; height: 18px; fill: white; flex-shrink: 0; }
-        .wa-badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px; background: rgba(37,211,102,0.12); color: #128C7E; font-size: 11px; font-weight: 700; }
+        .wa-badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px; background: rgba(37,211,102,0.12); color: #0a9a74; font-size: 11px; font-weight: 700; }
         .wa-dest-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-        .wa-dest-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px 6px 12px; border-radius: 20px; background: rgba(37,211,102,0.1); border: 1.5px solid rgba(37,211,102,0.35); color: #128C7E; font-size: 13px; font-weight: 700; }
-        .wa-dest-chip button { background: none; border: none; font-size: 16px; cursor: pointer; padding: 0; color: #128C7E; line-height: 1; opacity: 0.55; margin-left: 2px; }
+        .wa-dest-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px 6px 12px; border-radius: 20px; background: rgba(37,211,102,0.1); border: 1.5px solid rgba(37,211,102,0.35); color: #0a9a74; font-size: 13px; font-weight: 700; }
+        .wa-dest-chip button { background: none; border: none; font-size: 16px; cursor: pointer; padding: 0; color: #0a9a74; line-height: 1; opacity: 0.55; margin-left: 2px; }
     
         /* ── Feedback fab ── */
         .fab-feedback { position: fixed; bottom: 88px; right: 18px; width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 2.5px solid #e0e0e0; box-shadow: 0 2px 10px rgba(0,0,0,.12); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 200; }
@@ -188,11 +188,12 @@
         .fb-tipo { display: flex; gap: 10px; margin-bottom: 14px; }
         .fb-tipo input[type=radio] { display: none; }
         .fb-tipo label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid #e0e0e0; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#5856d6); background: color-mix(in srgb,var(--accent,#5856d6) 12%,#fff); color: var(--accent,#5856d6); }
+        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#6a5ae0); background: color-mix(in srgb,var(--accent,#6a5ae0) 12%,#fff); color: var(--accent,#6a5ae0); }
         .fb-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 2.5px solid #e0e0e0; font-size: 15px; font-family: inherit; resize: none; outline: none; box-sizing: border-box; }
-        .fb-textarea:focus { border-color: var(--accent,#5856d6); }
-        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#5856d6); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+        .fb-textarea:focus { border-color: var(--accent,#6a5ae0); }
+        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#6a5ae0); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -253,7 +254,7 @@
                         📒
                     </button>
                     <button type="button" onclick="aggiungiWaDest()"
-                        style="flex-shrink:0;padding:13px 16px;border-radius:14px;border:2.5px solid #25D366;background:#25D366;color:white;font-weight:900;font-size:18px;cursor:pointer;line-height:1">
+                        style="flex-shrink:0;padding:13px 16px;border-radius:14px;border:2.5px solid #0fba8d;background:#0fba8d;color:white;font-weight:900;font-size:18px;cursor:pointer;line-height:1">
                         +
                     </button>
                 </div>
@@ -289,7 +290,7 @@
             <select class="form-input" id="fCatSelect" onchange="setCatFromSelect()" style="font-size:14px;font-weight:700"></select>
             <div id="catActions" style="display:none; margin-top:8px; gap:8px">
                 <button type="button" onclick="apriRinomnaCat()" style="flex:1;padding:9px;border-radius:12px;border:2px solid var(--grey);background:white;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;color:var(--dark)">✏️ Rinomina</button>
-                <button type="button" onclick="eliminaCat()" style="flex:1;padding:9px;border-radius:12px;border:2px solid #ff3b30;background:white;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;color:#ff3b30">🗑️ Elimina</button>
+                <button type="button" onclick="eliminaCat()" style="flex:1;padding:9px;border-radius:12px;border:2px solid #e8483f;background:white;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;color:#e8483f">🗑️ Elimina</button>
             </div>
             <div id="nuovaCatWrap" style="display:none; margin-top:8px">
                 <input class="form-input" id="fNuovaCat" placeholder="Nome categoria…" type="text" style="font-size:14px" onkeydown="if(event.key==='Enter')confermaAggiuntaCat()">
@@ -685,7 +686,7 @@ function render() {
         }
         const isWa = t.tipo === 'wa';
         const waMsgPreview = isWa && t.wa_messaggio ? `<div class="task-note">${t.wa_messaggio.substring(0, 60)}${t.wa_messaggio.length > 60 ? '…' : ''}</div>` : '';
-        const waBtn = isWa && !t.completato ? `<button class="btn-wa-send" onclick="event.stopPropagation(); apriWa(${t.id})"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>Invia</button>` : '';
+        const waBtn = isWa && !t.completato ? `<button class="btn-wa-send" onclick="event.stopPropagation(); apriWa(${t.id})"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A1.5 1.5 0 0 1 4 15.5z"/><path d="M8.5 10.5h.1M12 10.5h.1M15.5 10.5h.1" stroke-width="2.6"/></svg>Invia</button>` : '';
         const waDest = isWa && t.wa_numero ? t.wa_numero.split(',').map(s => s.trim()).filter(Boolean) : [];
         const waBadge = isWa ? `<span class="wa-badge">💬 WA${waDest.length ? ' · ' + waDest.length + ' dest.' : ''}</span>` : '';
         const calBtn = !isWa

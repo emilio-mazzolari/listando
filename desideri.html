@@ -18,8 +18,8 @@
             color-scheme: light;
             --accent: #e91e8c;
             --accent-bg: rgba(233,30,140,0.08);
-            --green: #0fba8d; --red: #ff3b30;
-            --grey: #d8dddc; --grey-light: #f2f2f7;
+            --green: #0fba8d; --red: #e8483f;
+            --grey: #d8dddc; --grey-light: #f3f4f6;
             --dark: #111; --bg: #f5f6f8; --white: #fff;
         }
         * { box-sizing: border-box; }
@@ -72,9 +72,9 @@
         .badge-cat { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: var(--accent-bg); color: var(--accent); }
         .badge-prezzo { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: var(--grey-light); color: #444; }
         .badge-prio { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
-        .badge-prio.alta { background: rgba(255,59,48,0.1); color: #ff3b30; }
-        .badge-prio.media { background: rgba(255,149,0,0.1); color: #ff9500; }
-        .badge-prio.bassa { background: rgba(52,199,89,0.1); color: #34c759; }
+        .badge-prio.alta { background: rgba(255,59,48,0.1); color: #e8483f; }
+        .badge-prio.media { background: rgba(255,149,0,0.1); color: #f7931e; }
+        .badge-prio.bassa { background: rgba(52,199,89,0.1); color: #0fba8d; }
         .card-note { font-size: 13px; color: #888; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         .btn-comprato {
@@ -100,9 +100,9 @@
 
         .prio-picker { display: flex; gap: 8px; }
         .prio-btn { flex: 1; padding: 10px; border-radius: 12px; border: 2px solid var(--grey); background: white; font-weight: 800; font-size: 13px; cursor: pointer; text-align: center; transition: all 0.15s; color: #888; }
-        .prio-btn.alta.active { border-color: #ff3b30; background: rgba(255,59,48,0.1); color: #ff3b30; }
-        .prio-btn.media.active { border-color: #ff9500; background: rgba(255,149,0,0.1); color: #ff9500; }
-        .prio-btn.bassa.active { border-color: #34c759; background: rgba(52,199,89,0.1); color: #34c759; }
+        .prio-btn.alta.active { border-color: #e8483f; background: rgba(255,59,48,0.1); color: #e8483f; }
+        .prio-btn.media.active { border-color: #f7931e; background: rgba(255,149,0,0.1); color: #f7931e; }
+        .prio-btn.bassa.active { border-color: #0fba8d; background: rgba(52,199,89,0.1); color: #0fba8d; }
 
         .comprato-toggle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 2.5px solid var(--grey); cursor: pointer; user-select: none; transition: all 0.15s; }
         .comprato-toggle.on { border-color: var(--green); background: rgba(15,186,141,0.06); }
@@ -131,11 +131,12 @@
         .fb-tipo { display: flex; gap: 10px; margin-bottom: 14px; }
         .fb-tipo input[type=radio] { display: none; }
         .fb-tipo label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid #e0e0e0; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#5856d6); background: color-mix(in srgb,var(--accent,#5856d6) 12%,#fff); color: var(--accent,#5856d6); }
+        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#6a5ae0); background: color-mix(in srgb,var(--accent,#6a5ae0) 12%,#fff); color: var(--accent,#6a5ae0); }
         .fb-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 2.5px solid #e0e0e0; font-size: 15px; font-family: inherit; resize: none; outline: none; box-sizing: border-box; }
-        .fb-textarea:focus { border-color: var(--accent,#5856d6); }
-        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#5856d6); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+        .fb-textarea:focus { border-color: var(--accent,#6a5ae0); }
+        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#6a5ae0); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 

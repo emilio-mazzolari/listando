@@ -12,7 +12,7 @@ body.rm-modo .rm-solo-ric{display:none}
 .rm-card{background:var(--white);border:2.5px solid #ff6b35;border-radius:22px;margin-bottom:14px;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
 .rm-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
 .rm-card.altrui{border-color:#3384d4}
-.rm-card.passato{border-color:#c7c7cc}
+.rm-card.passato{border-color:#c9cdd2}
 .rm-card-top{display:flex;align-items:center;gap:14px;padding:16px 18px 12px}
 .rm-cal{flex-shrink:0;width:54px;border-radius:14px;background:#ff6b35;color:#fff;text-align:center;overflow:hidden}
 .rm-card.altrui .rm-cal{background:#3384d4}.rm-card.passato .rm-cal{background:#aeaeb2}
@@ -72,15 +72,15 @@ body.rm-modo .rm-solo-ric{display:none}
 .rm-hint .rm-i{width:14px;height:14px;color:#1a8f4e}
 .rm-piatto-t .rm-si{color:#1a8f4e}
 .rm-card-m span.cond{background:#eaf3fc;color:#2b5d92}
-.rm-wa{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:12px;border:none;background:#25d366;color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
+.rm-wa{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:12px;border:none;background:#0fba8d;color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
 .rm-esig-p{background:#f7f9fc;border-radius:0 0 10px 10px;padding:10px 12px}
 .rm-cb{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 12px}
 .rm-cb label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#444;padding:5px 0;cursor:pointer}
 .rm-cb input{width:18px;height:18px;accent-color:#3384d4;flex-shrink:0}
 .rm-osp-r .form-input{padding:10px 12px}
 .rm-xwa{width:34px;height:34px;border-radius:50%;border:none;background:#e6f9ee;color:#1faa53;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-.rm-xwa:hover{background:#25d366;color:#fff}
-.rm-x{width:34px;height:34px;border-radius:50%;border:none;background:#fff0f0;color:#ff3b30;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.rm-xwa:hover{background:#0fba8d;color:#fff}
+.rm-x{width:34px;height:34px;border-radius:50%;border:none;background:#fff0f0;color:#e8483f;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .rm-add{width:100%;padding:11px;border-radius:12px;border:2px dashed var(--grey);background:none;font-family:inherit;font-weight:800;font-size:13px;color:#888;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .rm-add:hover{border-color:var(--accent);color:var(--accent)}
 .rm-avv{background:#fff8ec;border:1.5px solid #ffd9a8;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;color:#8a4b00;line-height:1.6;margin-top:10px}
@@ -98,7 +98,7 @@ body.rm-modo .rm-solo-ric{display:none}
 .rm-ing{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--grey-light);font-size:13.5px;font-weight:700}
 .rm-ing span:last-child{color:var(--accent);font-weight:900;white-space:nowrap}
 .rm-big{width:100%;padding:14px;border-radius:16px;border:none;background:#3384d4;color:#fff;font-weight:900;font-size:15px;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
-.rm-del{width:100%;padding:13px;border-radius:16px;border:none;background:#fff0f0;color:#ff3b30;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;margin-top:4px}
+.rm-del{width:100%;padding:13px;border-radius:16px;border:none;background:#fff0f0;color:#e8483f;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;margin-top:4px}
 .rm-pick{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--grey-light);cursor:pointer}
 .rm-pick:hover{background:#fffaf7}
 .rm-pick-t{flex:1;font-size:14px;font-weight:800}
@@ -159,7 +159,7 @@ const IC = {
   cuore: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.6 1-1.1a5.5 5.5 0 0 0 0-7.7z"/>',
   ok: '<path d="M20 6 9 17l-5-5"/>',
   condividi: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
-  wa: '<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 20z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 1a4 4 0 0 1-2.3-2.3l1-1-1-2L9 9.5z" fill="currentColor" stroke="none"/>',
+  wa: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A1.5 1.5 0 0 1 4 15.5z"/><path d="M8.5 10.5h.1M12 10.5h.1M15.5 10.5h.1" stroke-width="2.6"/>',
   matita: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
 };
 const I = n => `<svg class="rm-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;

@@ -17,8 +17,8 @@
             color-scheme: light;
             --accent: #e4b3e6;
             --accent-bg: rgba(108,92,231,0.08);
-            --green: #0fba8d; --red: #ff3b30; --orange: #ff9500;
-            --grey: #d8dddc; --grey-light: #f2f2f7;
+            --green: #0fba8d; --red: #e8483f; --orange: #f7931e;
+            --grey: #d8dddc; --grey-light: #f3f4f6;
             --dark: #111; --bg: #f5f6f8; --white: #fff;
         }
         * { box-sizing: border-box; }
@@ -88,7 +88,7 @@
         .fcard-meta { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
         .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
         .badge-cat { background: var(--accent-bg); color: var(--accent); }
-        .badge-freq { background: rgba(48,176,199,0.1); color: #30b0c7; }
+        .badge-freq { background: rgba(48,176,199,0.1); color: #2bb3c0; }
         .badge-data { background: var(--grey-light); color: #666; }
         .badge-data.scaduto { background: #fff0f0; color: var(--red); }
         .badge-data.oggi { background: #fff4e0; color: var(--orange); }
@@ -150,11 +150,12 @@
         .fb-tipo { display: flex; gap: 10px; margin-bottom: 14px; }
         .fb-tipo input[type=radio] { display: none; }
         .fb-tipo label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid #e0e0e0; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#5856d6); background: color-mix(in srgb,var(--accent,#5856d6) 12%,#fff); color: var(--accent,#5856d6); }
+        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#6a5ae0); background: color-mix(in srgb,var(--accent,#6a5ae0) 12%,#fff); color: var(--accent,#6a5ae0); }
         .fb-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 2.5px solid #e0e0e0; font-size: 15px; font-family: inherit; resize: none; outline: none; box-sizing: border-box; }
-        .fb-textarea:focus { border-color: var(--accent,#5856d6); }
-        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#5856d6); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+        .fb-textarea:focus { border-color: var(--accent,#6a5ae0); }
+        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#6a5ae0); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -371,16 +372,16 @@ function render() {
         if (!ritardo.length && !ogg.length && !pross.length) {
             html = emptyHtml('🏠', 'Nessuna faccenda', 'Aggiungi la prima attività domestica con il tasto +');
         } else {
-            if (ritardo.length) html += sezioneHtml('In ritardo', '#ff3b30', ritardo, 'ritardo');
-            if (ogg.length)     html += sezioneHtml('Oggi', '#ff9500', ogg, 'oggi');
+            if (ritardo.length) html += sezioneHtml('In ritardo', '#e8483f', ritardo, 'ritardo');
+            if (ogg.length)     html += sezioneHtml('Oggi', '#f7931e', ogg, 'oggi');
             if (pross.length)   html += sezioneHtml('Prossime', '#e4b3e6', pross, 'normale');
         }
     } else if (tabCorrente === 'oggi') {
         const ogg = faccende.filter(f => isOggi(f) && filtroAttivo(f));
-        html = ogg.length ? sezioneHtml('Oggi', '#ff9500', ogg, 'oggi') : emptyHtml('✅', 'Nessuna faccenda oggi', '');
+        html = ogg.length ? sezioneHtml('Oggi', '#f7931e', ogg, 'oggi') : emptyHtml('✅', 'Nessuna faccenda oggi', '');
     } else if (tabCorrente === 'ritardo') {
         const rit = faccende.filter(f => isRitardo(f) && filtroAttivo(f));
-        html = rit.length ? sezioneHtml('In ritardo', '#ff3b30', rit, 'ritardo') : emptyHtml('🎉', 'Sei in pari!', 'Nessuna faccenda in ritardo.');
+        html = rit.length ? sezioneHtml('In ritardo', '#e8483f', rit, 'ritardo') : emptyHtml('🎉', 'Sei in pari!', 'Nessuna faccenda in ritardo.');
     } else if (tabCorrente === 'recenti') {
         const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 7);
         const recenti = esecuzioni.filter(e => new Date(e.completata_il) >= cutoff);

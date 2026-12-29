@@ -14,14 +14,14 @@
 <style>
 :root {
     color-scheme: light dark;
-    --green: #0fba8d; --blue: #3384d4; --purple: #5856d6; --teal: #30b0c7;
-    --orange: #ff9500; --red: #ff3b30; --yellow: #feb310;
-    --grey: #d8dddc; --grey-light: #f2f2f7;
+    --green: #0fba8d; --blue: #3384d4; --purple: #6a5ae0; --teal: #2bb3c0;
+    --orange: #f7931e; --red: #e8483f; --yellow: #feb310;
+    --grey: #d8dddc; --grey-light: #f3f4f6;
     --dark: #111; --bg: #f5f6f8; --white: #fff;
     --shadow: 0 2px 10px rgba(0,0,0,0.06);
 }
 @media (prefers-color-scheme: dark) {
-    :root { --dark:#e8e8ec; --bg:#1c1c1e; --white:#2c2c2e; --grey:#48484a; --grey-light:#3a3a3c; --shadow:0 2px 10px rgba(0,0,0,0.3); }
+    :root { --dark:#e8e8ec; --bg:#16181d; --white:#2c2c2e; --grey:#48484a; --grey-light:#3a3a3c; --shadow:0 2px 10px rgba(0,0,0,0.3); }
     .tab-bar-inner, .page-header { background:#2c2c2e !important; }
     input,select,textarea { color-scheme:dark; background:var(--bg); color:var(--dark); border-color:var(--grey); }
     .modal-box { background:var(--white); }
@@ -196,11 +196,12 @@ body{ font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:v
         .fb-tipo { display: flex; gap: 10px; margin-bottom: 14px; }
         .fb-tipo input[type=radio] { display: none; }
         .fb-tipo label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 2px solid #e0e0e0; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#5856d6); background: color-mix(in srgb,var(--accent,#5856d6) 12%,#fff); color: var(--accent,#5856d6); }
+        .fb-tipo input[type=radio]:checked + label { border-color: var(--accent,#6a5ae0); background: color-mix(in srgb,var(--accent,#6a5ae0) 12%,#fff); color: var(--accent,#6a5ae0); }
         .fb-textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 2.5px solid #e0e0e0; font-size: 15px; font-family: inherit; resize: none; outline: none; box-sizing: border-box; }
-        .fb-textarea:focus { border-color: var(--accent,#5856d6); }
-        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#5856d6); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+        .fb-textarea:focus { border-color: var(--accent,#6a5ae0); }
+        .fb-send { width: 100%; margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--accent,#6a5ae0); color: #fff; font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
     </style>
+    <script src="/listando-ui.js?v=1"></script>
 </head>
 <body>
 
@@ -376,12 +377,12 @@ if (!userEmail) location.href = 'login.html';
 
 // ── Tipo definitions ────────────────────────────────────────────────
 const TIPI = [
-    { id:'Deposito vincolato',     icon:'', color:'#5856d6', bg:'rgba(88,86,214,0.1)',  cat:'vincolato',    label:'Vincolato'                  },
-    { id:'Deposito svincolabile',  icon:'', color:'#30b0c7', bg:'rgba(48,176,199,0.1)', cat:'svincolabile', label:'Svincolabile'                },
+    { id:'Deposito vincolato',     icon:'', color:'#6a5ae0', bg:'rgba(88,86,214,0.1)',  cat:'vincolato',    label:'Vincolato'                  },
+    { id:'Deposito svincolabile',  icon:'', color:'#2bb3c0', bg:'rgba(48,176,199,0.1)', cat:'svincolabile', label:'Svincolabile'                },
     { id:'Salvadanaio remunerato', icon:'', color:'#0fba8d', bg:'rgba(15,186,141,0.1)', cat:'svincolabile', label:'Salvadanaio', vincoloToggle:true },
-    { id:'Conto corrente',         icon:'', color:'#8e8e93', bg:'rgba(142,142,147,0.1)',cat:'corrente',     label:'C/C'                        },
+    { id:'Conto corrente',         icon:'', color:'#8a9099', bg:'rgba(142,142,147,0.1)',cat:'corrente',     label:'C/C'                        },
     { id:'Libretto risparmio',     icon:'', color:'#3384d4', bg:'rgba(51,132,212,0.1)', cat:'svincolabile', label:'Libretto',   vincoloToggle:true },
-    { id:'Progetti',               icon:'', color:'#ff9500', bg:'rgba(255,149,0,0.1)',  cat:'svincolabile', label:'Progetti',   vincoloToggle:true },
+    { id:'Progetti',               icon:'', color:'#f7931e', bg:'rgba(255,149,0,0.1)',  cat:'svincolabile', label:'Progetti',   vincoloToggle:true },
 ];
 function getCat(p) {
     const t = TIPO_MAP[p.tipologia];
@@ -523,9 +524,9 @@ function renderBreakdownFiltro(totale) {
                     ${intVal > 0 ? `<span class="liq-int">${eurK(intVal)}/anno</span>` : ''}
                 </div>
             </div>`;
-        return liqItem('', 'Vincolato', '#5856d6', vincolato, intV)
-             + liqItem('', 'Svincolabile', '#30b0c7', svincolabile, intS)
-             + liqItem('', 'Conto corrente', '#8e8e93', corrente, 0);
+        return liqItem('', 'Vincolato', '#6a5ae0', vincolato, intV)
+             + liqItem('', 'Svincolabile', '#2bb3c0', svincolabile, intS)
+             + liqItem('', 'Conto corrente', '#8a9099', corrente, 0);
     }
 
     if (panoramicaFiltro === 'tipo') {
@@ -564,7 +565,7 @@ function renderBreakdownFiltro(totale) {
             countBanca[p.banca] = (countBanca[p.banca]||0) + 1;
         });
         return Object.entries(byBanca).sort((a,b)=>b[1]-a[1]).map(([banca, val]) =>
-            prow('', banca, '#ff9500', val, countBanca[banca] + ' pos.')
+            prow('', banca, '#f7931e', val, countBanca[banca] + ' pos.')
         ).join('');
     }
     return '';
@@ -605,24 +606,24 @@ function renderPanoramica() {
     // Stacked bar
     const stackBar = totale > 0 ? `
         <div class="stack-bar" style="margin-top:18px">
-            <div class="stack-seg" style="flex:${vincolato||0.001};background:#5856d6"></div>
-            <div class="stack-seg" style="flex:${svincolabile||0.001};background:#30b0c7"></div>
-            <div class="stack-seg" style="flex:${corrente||0.001};background:#8e8e93"></div>
+            <div class="stack-seg" style="flex:${vincolato||0.001};background:#6a5ae0"></div>
+            <div class="stack-seg" style="flex:${svincolabile||0.001};background:#2bb3c0"></div>
+            <div class="stack-seg" style="flex:${corrente||0.001};background:#8a9099"></div>
         </div>
         <div class="stack-legend">
             <div class="stack-leg-item">
-                <div class="stack-dot" style="background:#5856d6"></div>
-                <span class="stack-leg-label" style="color:#5856d6">Vincolato</span>
+                <div class="stack-dot" style="background:#6a5ae0"></div>
+                <span class="stack-leg-label" style="color:#6a5ae0">Vincolato</span>
                 <span class="stack-leg-pct">${pct(vincolato)}%</span>
             </div>
             <div class="stack-leg-item">
-                <div class="stack-dot" style="background:#30b0c7"></div>
-                <span class="stack-leg-label" style="color:#30b0c7">Svincolabile</span>
+                <div class="stack-dot" style="background:#2bb3c0"></div>
+                <span class="stack-leg-label" style="color:#2bb3c0">Svincolabile</span>
                 <span class="stack-leg-pct">${pct(svincolabile)}%</span>
             </div>
             <div class="stack-leg-item">
-                <div class="stack-dot" style="background:#8e8e93"></div>
-                <span class="stack-leg-label" style="color:#8e8e93">Corrente</span>
+                <div class="stack-dot" style="background:#8a9099"></div>
+                <span class="stack-leg-label" style="color:#8a9099">Corrente</span>
                 <span class="stack-leg-pct">${pct(corrente)}%</span>
             </div>
         </div>` : '';
