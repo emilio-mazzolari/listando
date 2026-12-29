@@ -4535,29 +4535,38 @@ function esportaCoreoPdf(orientation) {
     win.document.close();
 }
 
-function condividiCoreoWA() {
+// WhatsApp: niente tabella incollata (illeggibile, e le emoji arrivavano come "?") ma un messaggio
+// pulito col link alla coreografia da guardare (sola lettura) e i link dei video
+let _coreoWaCache = { chiave: null, url: null };
+async function condividiCoreoWA() {
     const sheet = coreoData?.sheets?.[coreoSheetIdx];
     if (!sheet || !sheet.rows.length) { toast('Nessuna coreografia da condividere'); return; }
-    ensureCols(sheet);
-    const cols = sheet.cols;
-    const title = document.getElementById('coreoSongTitle')?.textContent?.trim() || '';
-    const sheetName = cleanSheetName(sheet.name);
-    const header = cols.map(c => c.label.toUpperCase()).join(' | ');
-    const rows = sheet.rows.map(row => {
-        if (isCoreoSection(row, cols)) {
-            const val = cols.filter(c => c.type !== 'number').map(c => row[c.key] || '').filter(Boolean).join(' ');
-            return val ? `▸ ${val}` : null;
-        }
-        const vals = cols.map(c => row[c.key] ?? '');
-        if (vals.every(v => v === '' || v === null)) return null;
-        return vals.join(' | ');
-    }).filter(Boolean);
-    const lines = [];
-    if (title) lines.push(`🎵 *${title}*`);
-    if (sheetName) lines.push(`📋 ${sheetName}`);
-    lines.push('', header, ...rows);
-    const text = lines.join('\n');
-    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    // la finestra va aperta subito, nel clic, altrimenti il browser la blocca
+    const win = window.open('', '_blank');
+    const song = findSong(coreoSongId) || {};
+    const chiave = coreoSongId + '|' + JSON.stringify(coreoData);
+    let url = _coreoWaCache.chiave === chiave ? _coreoWaCache.url : null;
+    if (!url) {
+        try {
+            const r = await fetch('/api/run-sql?coreo=share', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ coreo: coreoData, titolo: song.titolo || '', artista: song.artista || '', bpm: song.bpm || null, modificabile: false, email: userEmail || '' })
+            });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'errore server');
+            url = location.origin + '/coreo-view.html?t=' + (await r.json()).token;
+            _coreoWaCache = { chiave, url };
+        } catch (e) { win?.close(); toast('Link non creato: ' + e.message); return; }
+    }
+    const titolo = song.titolo || document.getElementById('coreoSongTitle')?.textContent?.trim() || 'Coreografia';
+    const foglio = cleanSheetName(sheet.name || '');
+    const righe = [`*${titolo}*${foglio && foglio !== titolo ? ' - ' + foglio : ''}`, '', 'Ecco la coreografia, la puoi aprire anche senza Listando:', url];
+    const video = coreoYtLinks(sheet);
+    if (video.length) {
+        righe.push('', video.length > 1 ? 'Video:' : 'Video:');
+        video.forEach((v, i) => righe.push((v.nome || 'Video ' + (i + 1)) + ': ' + v.url));
+    }
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(righe.join('\n'));
+    if (win) win.location.href = wa; else location.href = wa;
 }
 </script>
 
