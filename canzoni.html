@@ -4228,33 +4228,115 @@ function updateCoreoBpmChip() {
     coreoTrattoUI();
 }
 
+// ── Video YouTube del foglio: più link, ognuno col suo nome (es. "con i conti", "con la musica")
+function coreoYtLinks(sheet) {
+    if (!sheet) return [];
+    if (!Array.isArray(sheet.youtube_links)) sheet.youtube_links = sheet.youtube_url ? [{ url: sheet.youtube_url, nome: '' }] : [];
+    return sheet.youtube_links;
+}
+function coreoYtSalvaLinks(sheet, links) {
+    sheet.youtube_links = links;
+    // il primo resta in youtube_url per le versioni vecchie e per il segno 🎬 sulla scheda
+    if (links.length) sheet.youtube_url = links[0].url; else { delete sheet.youtube_url; delete sheet.youtube_links; }
+}
 function updateCoreoSheetYt() {
     const sheet = coreoData.sheets?.[coreoSheetIdx];
-    const hasUrl = !!(sheet?.youtube_url);
+    const n = coreoYtLinks(sheet).length;
     const editBtn = document.getElementById('coreoSheetYtEdit');
     const viewBtn = document.getElementById('coreoSheetYtView');
     if (editBtn) {
-        editBtn.style.color = hasUrl ? 'var(--music)' : '';
-        editBtn.style.borderColor = hasUrl ? 'var(--music)' : '';
-        editBtn.title = hasUrl ? 'Modifica o elimina link YouTube del foglio' : 'Aggiungi link YouTube per questo foglio';
+        editBtn.style.color = n ? 'var(--music)' : '';
+        editBtn.style.borderColor = n ? 'var(--music)' : '';
+        editBtn.title = n ? 'Video YouTube del foglio (' + n + ')' : 'Aggiungi video YouTube per questo foglio';
     }
-    if (viewBtn) viewBtn.style.display = hasUrl ? '' : 'none';
+    if (viewBtn) { viewBtn.style.display = n ? '' : 'none'; viewBtn.title = n > 1 ? 'Scegli quale video aprire' : 'Apri il video YouTube del foglio'; }
 }
-
+function escHtml(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function coreoYtApri(i) { const l = coreoYtLinks(coreoData.sheets?.[coreoSheetIdx])[i]; if (l) window.open(l.url, '_blank', 'noopener'); }
+function coreoYtChiudi() { document.getElementById('coreoYtModal')?.remove(); }
+function coreoYtRender() {
+    const box = document.getElementById('coreoYtLista');
+    const sheet = coreoData.sheets?.[coreoSheetIdx];
+    if (!box || !sheet) return;
+    const links = coreoYtLinks(sheet);
+    const ro = coreoReadOnly;
+    box.innerHTML = links.length ? links.map((l, i) => `<div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border:1.5px solid #eee;border-radius:12px;margin-bottom:6px">
+            <svg width="20" height="14" viewBox="0 0 18 13" fill="#FF0000" style="flex-shrink:0"><path d="M17.6 2.03A2.26 2.26 0 0 0 16.01.42C14.63 0 9 0 9 0S3.37 0 1.99.42A2.26 2.26 0 0 0 .4 2.03 23.68 23.68 0 0 0 0 6.5a23.68 23.68 0 0 0 .4 4.47A2.26 2.26 0 0 0 1.99 12.58C3.37 13 9 13 9 13s5.63 0 7.01-.42a2.26 2.26 0 0 0 1.59-1.61A23.68 23.68 0 0 0 18 6.5a23.68 23.68 0 0 0-.4-4.47zM7.2 9.29V3.71L11.88 6.5 7.2 9.29z"/></svg>
+            <div style="flex:1;min-width:0">
+                ${ro ? `<div style="font-weight:800;font-size:14px">${escHtml(l.nome || 'Video ' + (i + 1))}</div>`
+                     : `<input value="${escHtml(l.nome || '')}" placeholder="Video ${i + 1}" onchange="coreoYtRinomina(${i}, this.value)" style="width:100%;border:none;font-family:inherit;font-weight:800;font-size:14px;padding:0;outline:none;background:transparent">`}
+                <div style="font-size:11px;color:#999;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(l.url)}</div>
+            </div>
+            <button onclick="coreoYtApri(${i})" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:none;background:var(--music);color:#fff;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer">Apri</button>
+            ${ro ? '' : `<button onclick="coreoYtSposta(${i})" title="Metti in cima" style="flex-shrink:0;border:none;background:none;color:#bbb;font-size:15px;cursor:pointer;${i ? '' : 'visibility:hidden'}">↑</button>
+            <button onclick="coreoYtTogli(${i})" title="Togli" style="flex-shrink:0;border:none;background:none;color:#e53935;font-size:16px;font-weight:900;cursor:pointer">×</button>`}
+        </div>`).join('') : '<div style="color:#aaa;font-weight:700;font-size:13px;padding:6px 2px 10px">Nessun video ancora.</div>';
+}
 function editCoreoSheetYt() {
     const sheet = coreoData.sheets?.[coreoSheetIdx];
     if (!sheet) return;
-    const url = prompt('Link YouTube per questo foglio coreo:\n(lascia vuoto per rimuovere)', sheet.youtube_url || '');
-    if (url === null) return;
-    const trimmed = url.trim();
-    if (trimmed) sheet.youtube_url = trimmed; else delete sheet.youtube_url;
-    updateCoreoSheetYt();
-    renderCoreoTabs();
+    coreoYtChiudi();
+    const ov = document.createElement('div');
+    ov.id = 'coreoYtModal';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.onclick = e => { if (e.target === ov) coreoYtChiudi(); };
+    ov.innerHTML = `<div style="background:#fff;border-radius:18px;padding:18px;width:100%;max-width:520px;max-height:85vh;overflow:auto">
+        <div style="font-size:17px;font-weight:900;margin-bottom:4px">Video YouTube</div>
+        <div style="font-size:12px;color:#999;font-weight:600;margin-bottom:12px">${escHtml(cleanSheetName(sheet.name || ''))} · dai un nome a ogni video, es. "con i conti" o "con la musica"</div>
+        <div id="coreoYtLista"></div>
+        ${coreoReadOnly ? '' : `<div style="border-top:1.5px solid #f0f0f0;margin-top:8px;padding-top:12px">
+            <input id="coreoYtNuovoUrl" placeholder="Incolla il link YouTube" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #ddd;border-radius:10px;font-family:inherit;font-size:14px;margin-bottom:6px">
+            <div style="display:flex;gap:6px">
+                <input id="coreoYtNuovoNome" placeholder="Nome (facoltativo)" style="flex:1;min-width:0;padding:10px 12px;border:1.5px solid #ddd;border-radius:10px;font-family:inherit;font-size:14px">
+                <button onclick="coreoYtAggiungi()" style="padding:0 16px;border-radius:10px;border:none;background:var(--music);color:#fff;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer">+ Aggiungi</button>
+            </div>
+            <div style="font-size:11px;color:#aaa;font-weight:600;margin-top:8px">Le modifiche restano con la coreografia quando premi Salva.</div>
+        </div>`}
+        <button onclick="coreoYtChiudi()" style="width:100%;margin-top:12px;padding:12px;border-radius:12px;border:2px solid #eee;background:#fff;font-family:inherit;font-weight:800;font-size:14px;color:#888;cursor:pointer">Chiudi</button>
+    </div>`;
+    document.body.appendChild(ov);
+    coreoYtRender();
+    const u = document.getElementById('coreoYtNuovoUrl');
+    if (u) {
+        ['coreoYtNuovoUrl', 'coreoYtNuovoNome'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') coreoYtAggiungi(); }));
+        if (!coreoYtLinks(sheet).length) setTimeout(() => u.focus(), 50);
+    }
 }
-
-function viewCoreoSheetYt() {
+function coreoYtAggiorna(links) {
     const sheet = coreoData.sheets?.[coreoSheetIdx];
-    if (sheet?.youtube_url) window.open(sheet.youtube_url, '_blank', 'noopener');
+    coreoYtSalvaLinks(sheet, links);
+    coreoYtRender(); updateCoreoSheetYt(); renderCoreoTabs();
+}
+function coreoYtAggiungi() {
+    const sheet = coreoData.sheets?.[coreoSheetIdx];
+    const u = document.getElementById('coreoYtNuovoUrl'), n = document.getElementById('coreoYtNuovoNome');
+    let url = (u.value || '').trim();
+    if (!url) { u.focus(); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    const links = coreoYtLinks(sheet);
+    if (links.some(l => l.url === url)) { toast('Questo video c\'è già'); return; }
+    coreoYtAggiorna([...links, { url, nome: (n.value || '').trim() }]);
+    u.value = ''; n.value = ''; u.focus();
+}
+function coreoYtRinomina(i, v) {
+    const links = coreoYtLinks(coreoData.sheets?.[coreoSheetIdx]).map(l => ({ ...l }));
+    if (!links[i]) return;
+    links[i].nome = v.trim();
+    coreoYtSalvaLinks(coreoData.sheets[coreoSheetIdx], links);
+}
+function coreoYtTogli(i) {
+    const links = coreoYtLinks(coreoData.sheets?.[coreoSheetIdx]).filter((_, k) => k !== i);
+    coreoYtAggiorna(links);
+}
+function coreoYtSposta(i) {
+    const links = [...coreoYtLinks(coreoData.sheets?.[coreoSheetIdx])];
+    const [l] = links.splice(i, 1); links.unshift(l);
+    coreoYtAggiorna(links);
+}
+function viewCoreoSheetYt() {
+    const links = coreoYtLinks(coreoData.sheets?.[coreoSheetIdx]);
+    if (links.length === 1) window.open(links[0].url, '_blank', 'noopener');
+    else if (links.length > 1) editCoreoSheetYt();
 }
 
 function persistCoreoBpm(bpm) {
