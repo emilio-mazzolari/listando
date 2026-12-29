@@ -4127,14 +4127,28 @@ function coreoFineCoreo(sheet) {
     let fine = 0;
     (coreoTempiPrecisi(sheet) || []).forEach(x => { if (x) fine = Math.max(fine, x.a > x.da ? x.a : x.da); });
     // un soffio in più perché l'ultimo conto si senta intero
-    return fine > 0 ? Math.round(fine + 0.3) : null;
+    return fine > 0 ? fine + 0.3 : null;
+}
+// "1:48" scritto a mano = fine della riga che in tabella finisce a 01:48 (il tempo vero può essere 1:48,7)
+function coreoAgganciaRighe(sheet, da, a) {
+    const tk = sheet.cols?.find(c => c.type === 'time')?.key;
+    const tempi = coreoTempiPrecisi(sheet) || [];
+    let daP = da, aP = a;
+    sheet.rows.forEach((row, i) => {
+        const x = tempi[i]; if (!x || !tk) return;
+        const sec = coreoSecondi(row[tk]);
+        if (sec.length && Math.floor(sec[0]) === da && x.da < daP + 1) daP = Math.min(daP, x.da);
+        const fine = x.a > x.da ? x.a : null;
+        if (sec.length > 1 && fine && Math.floor(sec[1]) === a) aP = Math.max(aP, fine);
+    });
+    return { da: Math.max(0, daP), a: aP + 0.3 };
 }
 function coreoTratto() {
     const sheet = coreoData?.sheets?.[coreoSheetIdx];
     const st = sheet?.suona;
     if (!st || st.modo === 'tutto') return null;
     if (st.modo === 'fine') { const a = coreoFineCoreo(sheet); return a ? { da: 0, a } : null; }
-    if (st.modo === 'tratto' && st.a > (st.da || 0)) return { da: st.da || 0, a: st.a };
+    if (st.modo === 'tratto' && st.a > (st.da || 0)) return coreoAgganciaRighe(sheet, st.da || 0, st.a);
     return null;
 }
 function coreoLeggiTempo(v) {
@@ -4148,7 +4162,8 @@ function coreoTrattoUI() {
     const sheet = coreoData?.sheets?.[coreoSheetIdx];
     const t = coreoTratto(), modo = sheet?.suona?.modo || 'tutto';
     if (chip) {
-        chip.textContent = '♪ Suona: ' + (!t ? 'tutto il brano' : modo === 'fine' ? 'fino a ' + fmtTime(t.a) : 'da ' + fmtTime(t.da) + ' a ' + fmtTime(t.a)) + ' ▾';
+        const st = sheet?.suona || {};
+        chip.textContent = '♪ Suona: ' + (!t ? 'tutto il brano' : modo === 'fine' ? 'fino a ' + fmtTime(Math.round(t.a - 0.3)) : 'da ' + fmtTime(st.da || 0) + ' a ' + fmtTime(st.a)) + ' ▾';
         chip.classList.toggle('active', !!t);
     }
     if (bar) {
@@ -4172,7 +4187,7 @@ function coreoTrattoApri(ev) {
     const aV = st.modo === 'tratto' && st.a != null ? fmtTime(st.a) : '';
     pop.innerHTML = `<div class="ct-tit">Cosa suonare</div>
         <button class="ct-opt ${st.modo === 'tutto' || !st.modo ? 'on' : ''}" onclick="coreoTrattoImposta('tutto')">Tutto il brano</button>
-        <button class="ct-opt ${st.modo === 'fine' ? 'on' : ''}" onclick="coreoTrattoImposta('fine')" ${fine ? '' : 'disabled style="opacity:.5"'}>Stop a fine coreografia <small>${fine ? fmtTime(fine) : '—'}</small></button>
+        <button class="ct-opt ${st.modo === 'fine' ? 'on' : ''}" onclick="coreoTrattoImposta('fine')" ${fine ? '' : 'disabled style="opacity:.5"'}>Stop a fine coreografia <small>${fine ? fmtTime(Math.round(fine - 0.3)) : '—'}</small></button>
         <button class="ct-opt ${st.modo === 'tratto' ? 'on' : ''}" onclick="coreoTrattoImposta('tratto')">Solo un tratto</button>
         <div class="ct-range">da <input id="ctDa" placeholder="1:19" value="${daV}" inputmode="numeric"> a <input id="ctA" placeholder="1:46" value="${aV}" inputmode="numeric"></div>`;
     document.body.appendChild(pop);
