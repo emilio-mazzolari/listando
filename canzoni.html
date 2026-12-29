@@ -356,6 +356,15 @@
         .coreo-bpm-chip { font-size: 10px; font-weight: 900; color: #bbb; cursor: pointer; padding: 2px 7px; border-radius: 6px; border: 1.5px solid #e0e0e0; white-space: nowrap; letter-spacing: 0.3px; }
         .coreo-bpm-chip.active { color: var(--music); border-color: var(--music); background: rgba(29,185,84,0.07); }
         .coreo-bpm-chip:hover { border-color: #aaa; color: #555; }
+        .coreo-tratto-bar { position: absolute; top: -2px; bottom: -2px; background: rgba(51,132,212,0.28); border-left: 2px solid var(--blue); border-right: 2px solid var(--blue); pointer-events: none; display: none; }
+        .coreo-tratto-pop { position: fixed; z-index: 9999; background: #fff; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.18); padding: 12px; width: 280px; font-size: 13px; }
+        .coreo-tratto-pop .ct-tit { font-size: 11px; font-weight: 900; color: #999; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 8px; }
+        .coreo-tratto-pop .ct-opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; border-radius: 10px; border: 1.5px solid #e5e5e5; background: #fff; font-family: inherit; font-size: 13px; font-weight: 800; color: #333; cursor: pointer; margin-bottom: 6px; text-align: left; }
+        .coreo-tratto-pop .ct-opt.on { border-color: var(--music); background: rgba(29,185,84,0.08); color: var(--music-dark); }
+        .coreo-tratto-pop .ct-opt small { margin-left: auto; color: #999; font-weight: 700; }
+        .coreo-tratto-pop .ct-range { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; }
+        .coreo-tratto-pop .ct-range input { width: 70px; padding: 7px 8px; border: 1.5px solid #ddd; border-radius: 9px; font-family: inherit; font-size: 14px; font-weight: 800; text-align: center; }
+        .coreo-tratto-pop .ct-hint { font-size: 11px; color: #999; font-weight: 600; line-height: 1.35; }
         .coreo-tabs { display: flex; align-items: stretch; border-bottom: 2px solid #f0f0f0; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; gap: 2px; padding: 0 8px; }
         .coreo-tabs::-webkit-scrollbar { display: none; }
         .coreo-tab-wrap { display: flex; align-items: center; border-bottom: 2.5px solid transparent; margin-bottom: -2px; flex-shrink: 0; }
@@ -870,11 +879,15 @@
                 </a>
             </div>
             <div class="coreo-player-seek" id="coreoSeekBg" onclick="coreoSeekClick(event)">
+                <div class="coreo-tratto-bar" id="coreoTrattoBar"></div>
                 <div class="coreo-player-fill" id="coreoSeekFill" style="width:0%"></div>
             </div>
             <div class="coreo-player-times">
                 <span id="coreoTimeCur">0:00</span>
-                <span class="coreo-bpm-chip" id="coreoBpmChip" onclick="editCoreoBpm()" title="BPM per calcolo ⏱ automatico">— BPM</span>
+                <span style="display:flex;gap:6px;align-items:center">
+                    <span class="coreo-bpm-chip" id="coreoBpmChip" onclick="editCoreoBpm()" title="BPM per calcolo ⏱ automatico">— BPM</span>
+                    <span class="coreo-bpm-chip" id="coreoTrattoChip" onclick="coreoTrattoApri(event)" title="Scegli quale parte del brano suonare">Tutto il brano</span>
+                </span>
                 <span id="coreoTimeTot">0:00</span>
             </div>
         </div>
@@ -3284,7 +3297,7 @@ function coreoMostraConto(table, idx, info) {
 }
 // timeupdate arriva solo ~4 volte al secondo: a 185 BPM un conto dura 0,32 s, serve un passo più fitto
 (function coreoGiro() {
-    if (!audio.paused && document.getElementById('coreoTable')?.offsetParent) coreoEvidenzia();
+    if (!audio.paused && document.getElementById('coreoTable')?.offsetParent) { coreoControllaTratto(); coreoEvidenzia(); }
     requestAnimationFrame(coreoGiro);
 })();
 (function () {
@@ -4024,6 +4037,7 @@ function aggiornaCoreoPlayer() {
     }
 }
 function updatePlayBtnCoreo(paused) {
+    coreoTrattoUI();
     const cb = document.getElementById('coreoPlayBtn');
     if (cb) cb.innerHTML = paused ? `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>` : `<svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
 }
@@ -4062,7 +4076,7 @@ function coreoStop() {
 function coreoGoToStart() {
     coreoPosPendente = null;
     if (!coreoInRiproduzione()) { coreoAvvia(); return; }
-    audio.currentTime = 0;
+    audio.currentTime = coreoTratto()?.da || 0;
     if (audio.paused) audio.play();
 }
 
@@ -4108,6 +4122,102 @@ function ricalcolaTempi(sheet) {
     }
 }
 
+// ── Parte del brano da suonare (per foglio): tutto, fino a fine coreografia, oppure da… a…
+function coreoFineCoreo(sheet) {
+    let fine = 0;
+    (coreoTempiPrecisi(sheet) || []).forEach(x => { if (x) fine = Math.max(fine, x.a > x.da ? x.a : x.da); });
+    // un soffio in più perché l'ultimo conto si senta intero
+    return fine > 0 ? Math.round(fine + 0.3) : null;
+}
+function coreoTratto() {
+    const sheet = coreoData?.sheets?.[coreoSheetIdx];
+    const st = sheet?.suona;
+    if (!st || st.modo === 'tutto') return null;
+    if (st.modo === 'fine') { const a = coreoFineCoreo(sheet); return a ? { da: 0, a } : null; }
+    if (st.modo === 'tratto' && st.a > (st.da || 0)) return { da: st.da || 0, a: st.a };
+    return null;
+}
+function coreoLeggiTempo(v) {
+    const m = String(v || '').trim().replace(/[.,]/g, ':').match(/^(\d{1,3})(?::(\d{1,2}))?$/);
+    if (!m) return null;
+    return m[2] != null ? (+m[1]) * 60 + (+m[2]) : (+m[1]);
+}
+function coreoTrattoUI() {
+    const chip = document.getElementById('coreoTrattoChip');
+    const bar = document.getElementById('coreoTrattoBar');
+    const sheet = coreoData?.sheets?.[coreoSheetIdx];
+    const t = coreoTratto(), modo = sheet?.suona?.modo || 'tutto';
+    if (chip) {
+        chip.textContent = !t ? 'Tutto il brano' : modo === 'fine' ? 'Stop a ' + fmtTime(t.a) : fmtTime(t.da) + ' → ' + fmtTime(t.a);
+        chip.classList.toggle('active', !!t);
+    }
+    if (bar) {
+        const d = coreoInRiproduzione() && audio.duration;
+        if (t && d) { bar.style.display = 'block'; bar.style.left = (t.da / d * 100) + '%'; bar.style.width = (Math.min(t.a, d) - t.da) / d * 100 + '%'; }
+        else bar.style.display = 'none';
+    }
+}
+function coreoTrattoChiudi() { document.getElementById('coreoTrattoPop')?.remove(); }
+function coreoTrattoApri(ev) {
+    ev?.stopPropagation();
+    if (document.getElementById('coreoTrattoPop')) { coreoTrattoChiudi(); return; }
+    const sheet = coreoData?.sheets?.[coreoSheetIdx];
+    if (!sheet) return;
+    const st = sheet.suona || { modo: 'tutto' };
+    const fine = coreoFineCoreo(sheet);
+    const pop = document.createElement('div');
+    pop.id = 'coreoTrattoPop'; pop.className = 'coreo-tratto-pop';
+    pop.onclick = e => e.stopPropagation();
+    const daV = st.modo === 'tratto' && st.da != null ? fmtTime(st.da) : '';
+    const aV = st.modo === 'tratto' && st.a != null ? fmtTime(st.a) : '';
+    pop.innerHTML = `<div class="ct-tit">Cosa suonare</div>
+        <button class="ct-opt ${st.modo === 'tutto' || !st.modo ? 'on' : ''}" onclick="coreoTrattoImposta('tutto')">Tutto il brano</button>
+        <button class="ct-opt ${st.modo === 'fine' ? 'on' : ''}" onclick="coreoTrattoImposta('fine')" ${fine ? '' : 'disabled style="opacity:.5"'}>Stop a fine coreografia <small>${fine ? fmtTime(fine) : '—'}</small></button>
+        <button class="ct-opt ${st.modo === 'tratto' ? 'on' : ''}" onclick="coreoTrattoImposta('tratto')">Solo un tratto</button>
+        <div class="ct-range">da <input id="ctDa" placeholder="1:19" value="${daV}" inputmode="numeric"> a <input id="ctA" placeholder="1:46" value="${aV}" inputmode="numeric"></div>
+        <div class="ct-hint">Arrivata alla fine la musica si ferma e torna all'inizio del tratto: premi play per ripartire. Ricordati di salvare la coreografia.</div>`;
+    document.body.appendChild(pop);
+    const rc = document.getElementById('coreoTrattoChip').getBoundingClientRect();
+    pop.style.top = (rc.bottom + 8) + 'px';
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - 290, rc.left + rc.width / 2 - 140)) + 'px';
+    ['ctDa', 'ctA'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') coreoTrattoImposta('tratto'); }));
+    setTimeout(() => document.addEventListener('click', coreoTrattoChiudi, { once: true }), 0);
+}
+function coreoTrattoImposta(modo) {
+    const sheet = coreoData?.sheets?.[coreoSheetIdx];
+    if (!sheet) return;
+    if (modo === 'tratto') {
+        const da = coreoLeggiTempo(document.getElementById('ctDa')?.value) ?? 0;
+        const a = coreoLeggiTempo(document.getElementById('ctA')?.value);
+        if (a == null || a <= da) { toast('Scrivi da quando a quando, es. 1:19 e 1:46'); document.getElementById(a == null ? 'ctA' : 'ctDa')?.focus(); return; }
+        sheet.suona = { modo, da, a };
+        if (coreoInRiproduzione() && audio.duration && (audio.currentTime < da || audio.currentTime >= a)) audio.currentTime = Math.min(da, audio.duration - 0.05);
+    } else if (modo === 'fine') sheet.suona = { modo };
+    else delete sheet.suona;
+    coreoTrattoChiudi();
+    coreoTrattoUI();
+}
+// fermata automatica a fine tratto (controllata anche nel giro rapido, non solo con timeupdate)
+function coreoControllaTratto() {
+    if (audio.paused || !coreoInRiproduzione()) return;
+    const t = coreoTratto();
+    if (!t || audio.currentTime < t.a) return;
+    audio.pause();
+    audio.currentTime = t.da;
+}
+audio.addEventListener('timeupdate', coreoControllaTratto);
+audio.addEventListener('play', () => {
+    const t = coreoTratto();
+    if (!t || !coreoInRiproduzione() || coreoPosPendente != null) return;
+    // ripartenza dall'inizio o da dopo la fine: si va all'inizio del tratto
+    if (audio.currentTime >= t.a - 0.05 || audio.currentTime < 0.3) audio.currentTime = t.da;
+});
+audio.addEventListener('loadedmetadata', () => setTimeout(() => {
+    const t = coreoTratto();
+    if (t && coreoInRiproduzione() && coreoPosPendente == null && audio.currentTime < 0.3) audio.currentTime = t.da;
+    coreoTrattoUI();
+}, 0));
+
 function updateCoreoBpmChip() {
     const sheet = coreoData.sheets?.[coreoSheetIdx];
     const chip = document.getElementById('coreoBpmChip');
@@ -4115,6 +4225,7 @@ function updateCoreoBpmChip() {
     const bpm = sheet?.bpm || findSong(coreoSongId)?.bpm;
     chip.textContent = bpm ? bpm + ' BPM' : '— BPM';
     chip.classList.toggle('active', !!(sheet?.bpm));
+    coreoTrattoUI();
 }
 
 function updateCoreoSheetYt() {
