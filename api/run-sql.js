@@ -1031,12 +1031,18 @@ async function handleLupusVocePrepara(req, res) {
     const { data } = await sb.storage.from('lupus-voce').list(LUPUS_VOCE_V, { limit: 1000 });
     const ci = new Set((data || []).map(f => f.name));
     const mancanti = frasi.filter(t => !ci.has(lupusVoceId(t) + '.wav'));
+    // la quota gratuita ha anche un limite al minuto: dopo un rifiuto si aspetta e si riprova,
+    // finché c'è tempo (la funzione ha al massimo 120 s)
     let fatte = 0, errore = null;
+    const inizio = Date.now(), pausa = ms => new Promise(r => setTimeout(r, ms));
     for (const t of mancanti) {
-        const g = await lupusGenera(t, 'Charon');
+        if (Date.now() - inizio > 85000) break;
+        let g = await lupusGenera(t, 'Charon');
+        if (!g.wav && g.quota && Date.now() - inizio < 70000) { await pausa(25000); g = await lupusGenera(t, 'Charon'); }
         if (!g.wav) { errore = g.errore; break; }
         await lupusSalvaVoce(sb, t, g.wav);
         fatte++;
+        await pausa(4000);
     }
     return res.status(200).json({ ok: true, totali: frasi.length, giaPronte: frasi.length - mancanti.length, registrateOra: fatte, mancano: mancanti.length - fatte, errore });
 }
