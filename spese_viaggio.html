@@ -6001,14 +6001,10 @@ function _renderRipPreviewInModal(itemId) {
             document.getElementById('bMioCostoAlloggio').value = `${vs}${Number(quota.quota_alloggio).toFixed(2)}`;
             miaCostoRow.style.display = 'none';
         }
-        if (miaTassaRow) {
-            if (tassa > 0 && quota.quota_tassa != null) {
-                document.getElementById('bMiaQuotaTassa').value = `${vs}${Number(quota.quota_tassa).toFixed(2)}`;
-                miaTassaRow.style.display = '';
-            } else {
-                miaTassaRow.style.display = 'none';
-            }
-        }
+        // basta "Mio costo alloggio ripartito" e "Totale mio pernottamento": il riquadro con le quote ripeteva le stesse cifre
+        if (miaTassaRow) miaTassaRow.style.display = 'none';
+        prev.style.display = 'none';
+        return;
     } else {
         html += ris.map(r => `<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:3px 0"><span>${_esc(r.nome)} <span style="color:#aaa;font-size:11px">(${r.notti}n)</span></span><span style="font-weight:900">${vs}${Number(r.totale).toFixed(2)}</span></div>`).join('');
         _hideQuotaFields();
