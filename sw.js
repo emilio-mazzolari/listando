@@ -1,5 +1,5 @@
-const CACHE_NAME = "lista-spesa-cache-v417";
-const API_CACHE  = "lista-spesa-api-v417";
+const CACHE_NAME = "lista-spesa-cache-v418";
+const API_CACHE  = "lista-spesa-api-v418";
 
 const FILES = [
   "/manifest.json",
