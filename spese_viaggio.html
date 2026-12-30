@@ -728,6 +728,10 @@
             <span class="budget-link-text">Da budget: <span id="budgetLinkNome"></span></span>
             <button onclick="scollegaBudgetItem()" style="background:none;border:none;font-size:18px;cursor:pointer;color:#888;padding:0;line-height:1">×</button>
         </div>
+        <label id="budgetTassaRiga" style="display:none;align-items:flex-start;gap:10px;margin:-4px 0 12px;padding:10px 12px;border:2px solid var(--grey);border-radius:12px;cursor:pointer;font-size:13px;font-weight:700;color:#555;line-height:1.35">
+            <input type="checkbox" id="budgetConTassa" onchange="_applicaQuoteBudget()" style="margin-top:2px;width:18px;height:18px;accent-color:var(--accent);flex-shrink:0">
+            <span>Includi anche la tassa di soggiorno (<span id="budgetTassaTot"></span>)<br><span style="font-weight:600;color:#999;font-size:12px">Lascia spento se ognuno la paga in struttura: qui resta solo l'alloggio da dividere.</span></span>
+        </label>
         <input class="form-input" id="descSpesa" placeholder="Descrizione…" type="text" oninput="onDescSpesaInput()">
         <div id="catSuggerita" class="cat-suggerita-banner" style="display:none">
             <span id="catSuggeritaLabel"></span>
@@ -3608,19 +3612,36 @@ function budgetDaCollegare() {
     return budgetAttuale.filter(b => b.stato !== 'annullata' && !(b.spesa_effettiva_id && speseAttuali.some(s => s.id === b.spesa_effettiva_id)));
 }
 // alloggio ripartito: quanto tocca a ciascuno (sua quota + sua tassa di soggiorno), come in "Totale mio pernottamento"
+// alloggio ripartito: per ogni partecipante la quota dell'alloggio (costo collettivo) e, a parte,
+// la sua tassa di soggiorno (di solito pagata da ciascuno in struttura)
 function quoteAlloggioPerSpesa(b) {
     if (b.categoria !== 'alloggio') return null;
     const rip = ripartizioniCache[b.id]; if (!rip) return null;
     const ris = Array.isArray(rip.risultati) ? rip.risultati : (rip.risultati ? JSON.parse(rip.risultati) : []);
     if (!ris.length) return null;
     const tassaRaw = parseFloat(localStorage.getItem(`sv_tassa_${viaggioCorrenteId}_${b.id}`)) || 0;
-    const out = {};
+    const alloggio = {}, tassa = {};
     partecipantiAttuali.forEach(p => {
         const q = _ripTrovaQuota(ris, p.nome); if (!q) return;
-        const tot = Number(q.quota_alloggio ?? q.totale ?? 0) + (tassaRaw > 0 && q.notti ? tassaRaw * q.notti : 0);
-        if (tot > 0) out[p.id] = Math.round(tot * 100) / 100;
+        const a = Number(q.quota_alloggio ?? q.totale ?? 0);
+        if (a > 0) alloggio[p.id] = Math.round(a * 100) / 100;
+        const t = tassaRaw > 0 && q.notti ? tassaRaw * q.notti : 0;
+        if (t > 0) tassa[p.id] = Math.round(t * 100) / 100;
     });
-    return Object.keys(out).length ? out : null;
+    if (!Object.keys(alloggio).length) return null;
+    const somma = o => Math.round(Object.values(o).reduce((x, y) => x + y, 0) * 100) / 100;
+    return { alloggio, tassa, totAlloggio: Number(rip.costo) || somma(alloggio), totTassa: somma(tassa) };
+}
+function _applicaQuoteBudget() {
+    const q = _budgetItemDaCollegare && quoteAlloggioPerSpesa(_budgetItemDaCollegare);
+    if (!q) return;
+    const conTassa = !!document.getElementById('budgetConTassa')?.checked;
+    const per = {};
+    Object.entries(q.alloggio).forEach(([pid, v]) => { per[pid] = v + (conTassa ? (q.tassa[pid] || 0) : 0); });
+    const tot = Object.values(per).reduce((a, x) => a + x, 0);
+    document.getElementById('importoSpesa').value = tot.toFixed(2);
+    setSplitType('importi');
+    partecipantiAttuali.forEach(p => { const el = document.getElementById(`sq${p.id}`); if (el) el.value = per[p.id] ? per[p.id].toFixed(2) : ''; });
 }
 
 function sceltaDaBudget() {
@@ -3631,7 +3652,9 @@ function sceltaDaBudget() {
         return `<div class="budget-sel-item" onclick="selezionaBudgetItem(${b.id})">
             <span style="font-size:22px">${icon}</span>
             <span class="budget-sel-name">${b.titolo || b.descrizione || '—'}</span>
-            <span class="budget-sel-amount">${cur}${parseFloat(b.importo_previsto).toFixed(2)}</span>
+            ${(() => { const q = quoteAlloggioPerSpesa(b); return q
+                ? `<span class="budget-sel-amount" style="text-align:right">${cur}${q.totAlloggio.toFixed(2)}<small style="display:block;font-size:11px;font-weight:700;color:#999">alloggio da dividere</small></span>`
+                : `<span class="budget-sel-amount">${cur}${parseFloat(b.importo_previsto).toFixed(2)}</span>`; })()}
         </div>`;
     }).join('');
     document.getElementById('sceltaStep1').style.display = 'none';
@@ -3680,13 +3703,15 @@ function apriModalNuovaSpesa(spesaId) {
         document.getElementById('descSpesa').value = _budgetItemDaCollegare.titolo || _budgetItemDaCollegare.descrizione || '';
         document.getElementById('importoSpesa').value = parseFloat(_budgetItemDaCollegare.importo_previsto).toFixed(2);
         // alloggio ripartito: la spesa è il totale pagato, diviso con gli importi della ripartizione
+        // di base solo l'alloggio: la tassa di soggiorno si paga di solito in struttura, ognuno la sua
         const quote = quoteAlloggioPerSpesa(_budgetItemDaCollegare);
+        const rigaTassa = document.getElementById('budgetTassaRiga');
         if (quote) {
-            const tot = Object.values(quote).reduce((a, x) => a + x, 0);
-            document.getElementById('importoSpesa').value = tot.toFixed(2);
-            setSplitType('importi');
-            Object.entries(quote).forEach(([pid, v]) => { const el = document.getElementById(`sq${pid}`); if (el) el.value = v.toFixed(2); });
-        }
+            document.getElementById('budgetConTassa').checked = false;
+            document.getElementById('budgetTassaTot').textContent = symb(viaggioCorrenteValuta) + quote.totTassa.toFixed(2);
+            rigaTassa.style.display = quote.totTassa > 0 ? 'flex' : 'none';
+            _applicaQuoteBudget();
+        } else if (rigaTassa) rigaTassa.style.display = 'none';
         document.getElementById('budgetLinkNome').textContent = _budgetItemDaCollegare.titolo || _budgetItemDaCollegare.descrizione || '—';
         document.getElementById('budgetLinkBanner').style.display = 'flex';
     } else {
@@ -5027,7 +5052,9 @@ function renderBudget() {
         if (b.stato === 'confermata' && b.spesa_effettiva_id) {
             const sp = speseAttuali.find(x => x.id === b.spesa_effettiva_id);
             if (sp) {
-                const prev = parseFloat(b.importo_previsto);
+                // alloggio ripartito: si confronta il costo collettivo con quanto pagato davvero
+                const qa = quoteAlloggioPerSpesa(b);
+                const prev = qa ? qa.totAlloggio : parseFloat(b.importo_previsto);
                 const eff  = parseFloat(sp.importo);
                 const diff = eff - prev;
                 const cls  = diff <= 0 ? 'pos' : 'neg';
@@ -5042,7 +5069,7 @@ function renderBudget() {
 
         const perChiHtml = `<div style="font-size:11px;font-weight:700;color:#aaa;margin-top:3px">${budgetPerChiLabel(b)}</div>`;
         let ripHtml = '';
-        let quotaPersonale = null;
+        let quotaPersonale = null, collettivoHtml = '', importoCollettivo = null;
         // Date da localStorage (budget item) o dalla ripartizione salvata
         const _cin  = localStorage.getItem(`sv_cin_${viaggioCorrenteId}_${b.id}`)  || ripartizioniCache[b.id]?.check_in  || '';
         const _cout = localStorage.getItem(`sv_cout_${viaggioCorrenteId}_${b.id}`) || ripartizioniCache[b.id]?.check_out || '';
@@ -5068,11 +5095,17 @@ function renderBudget() {
                         ripHtml += `<div style="font-size:11px;font-weight:700;color:#6a5ae0;margin-top:2px">${dateStr}La tua quota: ${vs}${quotaPersonale.toFixed(2)}</div>`;
                     }
                 } else {
-                    ripHtml += `<div style="font-size:11px;font-weight:700;color:#6a5ae0;margin-top:2px">${dateStr}👥 ${ris.map(r => `${_esc(r.nome)} ${vs}${Number(r.totale).toFixed(2)}`).join(' · ')}</div>`;
+                    ripHtml += `<div style="font-size:11px;font-weight:700;color:#6a5ae0;margin-top:2px">${dateStr}👥 ${ris.map(r => `${_esc(r.nome)} ${vs}${Number(r.quota_alloggio ?? r.totale).toFixed(2)}`).join(' · ')}</div>`;
+                }
+                const q = quoteAlloggioPerSpesa(b);
+                if (q) {
+                    const pid = vediComeId || partecipantiAttuali.find(p => (p.email_collegata || '').toLowerCase() === _me())?.id;
+                    collettivoHtml = `<div style="font-size:11px;font-weight:700;color:#999;text-align:right;line-height:1.35">alloggio da dividere${pid && q.alloggio[pid] != null ? `<br><span style="color:#6a5ae0">tua quota ${vs}${q.alloggio[pid].toFixed(2)}</span>` : ''}${pid && q.tassa[pid] ? `<br>+ tassa ${vs}${q.tassa[pid].toFixed(2)} in struttura` : ''}</div>`;
+                    importoCollettivo = q.totAlloggio;
                 }
             }
         }
-        const importoMostrato = quotaPersonale != null ? quotaPersonale : parseFloat(b.importo_previsto);
+        const importoMostrato = importoCollettivo != null && !vediComeId ? importoCollettivo : quotaPersonale != null ? quotaPersonale : parseFloat(b.importo_previsto);
         return `<div class="budget-card" onclick="apriModalEditBudgetItem(${b.id})" style="opacity:${b.stato === 'annullata' ? 0.45 : 1}">
             <div class="budget-cat-icon">${icon}</div>
             <div class="budget-body">
@@ -5085,6 +5118,7 @@ function renderBudget() {
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
                 <div class="budget-importo">${cur}${importoMostrato.toFixed(2)}</div>
+                ${collettivoHtml}
                 <button class="btn-card-sm del" onclick="event.stopPropagation(); eliminaBudgetItemById(${b.id})">
                     <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
