@@ -3702,6 +3702,9 @@ function apriModalNuovaSpesa(spesaId) {
     if (_budgetItemDaCollegare) {
         document.getElementById('descSpesa').value = _budgetItemDaCollegare.titolo || _budgetItemDaCollegare.descrizione || '';
         document.getElementById('importoSpesa').value = parseFloat(_budgetItemDaCollegare.importo_previsto).toFixed(2);
+        // la spesa prende categoria e icona della voce di budget
+        const _mcB = MACRO_CATS.find(m => m.id === _budgetItemDaCollegare.categoria);
+        if (_mcB) { macroScelta = _mcB.id; catScelta = _mcB.icon; renderCatRow(); }
         // alloggio ripartito: la spesa è il totale pagato, diviso con gli importi della ripartizione
         // di base solo l'alloggio: la tassa di soggiorno si paga di solito in struttura, ognuno la sua
         const quote = quoteAlloggioPerSpesa(_budgetItemDaCollegare);
@@ -3795,6 +3798,9 @@ function scrollMacroChips(dir) {
 function setCatFromMacro(macroId) {
     // Seleziona la macro-categoria senza toccare l'emoji scelta
     macroScelta = (macroScelta === macroId) ? null : macroId; // tap again to deselect
+    // icona non ancora scelta (o di un'altra categoria): prende quella della categoria
+    const mc = MACRO_CATS.find(m => m.id === macroScelta);
+    if (mc && (catScelta === '🛒' || MACRO_CATS.some(m => m.id !== mc.id && m.icon === catScelta))) catScelta = mc.icon;
     renderMacroCatChips();
 }
 
@@ -4031,7 +4037,12 @@ function parseCat(raw) {
     if (raw.includes('::')) { const [m, e] = raw.split('::'); return { emoji: e || '🛒', macroId: m || null }; }
     return { emoji: raw, macroId: null };
 }
-function _catEmoji(s) { return parseCat(s.categoria).emoji; }
+// se l'icona è rimasta il carrello di base ma la categoria è un'altra, vale l'icona della categoria
+function _catEmoji(s) {
+    const { emoji, macroId } = parseCat(s.categoria);
+    if (macroId && emoji === '🛒' && macroId !== 'spesa') { const mc = MACRO_CATS.find(m => m.id === macroId); if (mc) return mc.icon; }
+    return emoji;
+}
 function _catMacroId(s) {
     const { emoji, macroId } = parseCat(s.categoria);
     if (macroId) return macroId;
