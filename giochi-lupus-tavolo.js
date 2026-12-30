@@ -19,11 +19,11 @@ const LPT_ORDINE = ['lupo', 'veggente', 'guardiano', 'medium', 'traditore', 'cor
 const LPT_CHIAMA = {
     gemelli: ['Si sveglino le Gemelle', 'Guardatevi e riconoscetevi.', 'Le Gemelle chiudono gli occhi'],
     guardiano: ['Si svegli il Guardiano', 'Scegli chi vuoi proteggere stanotte.', 'Il Guardiano chiude gli occhi'],
-    veggente: ['Si svegli la Veggente', 'Tocca chi vuoi scoprire.', 'La Veggente chiude gli occhi'],
+    veggente: ['Si svegli la Veggente', 'Scegli chi vuoi scoprire.', 'La Veggente chiude gli occhi'],
     corvo: ['Si svegli il Corvo', 'Scegli chi vuoi mandare al ballottaggio domani.', 'Il Corvo chiude gli occhi'],
     lupo: ['Si sveglino i Lupi', 'Riconoscetevi e scegliete la vostra vittima.', 'I Lupi chiudono gli occhi'],
     medium: ['Si svegli il Medium', 'Leggi la risposta sullo schermo.', 'Il Medium chiude gli occhi'],
-    imitatore: ['Si svegli l\'Imitatore', 'Tocca chi vuoi imitare.', 'L\'Imitatore chiude gli occhi']
+    imitatore: ['Si svegli l\'Imitatore', 'Scegli chi vuoi imitare.', 'L\'Imitatore chiude gli occhi']
 };
 // Annunci con le parole del narratore, a giro così ogni alba suona diversa.
 // Ogni frase ha due forme: [sullo schermo, col nome] e [a voce, senza nome]. La voce è registrata
