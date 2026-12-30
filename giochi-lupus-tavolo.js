@@ -18,10 +18,10 @@ const LPT_RUOLI = {
 const LPT_ORDINE = ['lupo', 'veggente', 'guardiano', 'medium', 'traditore', 'corvo', 'gemelli', 'folletto', 'imitatore', 'abitante'];
 const LPT_CHIAMA = {
     gemelli: ['Si sveglino i Gemelli', 'Guardatevi e riconoscetevi.', 'I Gemelli chiudono gli occhi'],
-    guardiano: ['Si svegli il Guardiano', 'Tocca chi vuoi proteggere stanotte.', 'Il Guardiano chiude gli occhi'],
+    guardiano: ['Si svegli il Guardiano', 'Scegli chi vuoi proteggere stanotte.', 'Il Guardiano chiude gli occhi'],
     veggente: ['Si svegli il Veggente', 'Tocca chi vuoi scoprire.', 'Il Veggente chiude gli occhi'],
-    corvo: ['Si svegli il Corvo', 'Tocca chi mandare al ballottaggio domani.', 'Il Corvo chiude gli occhi'],
-    lupo: ['Si sveglino i Lupi', 'Riconoscetevi e toccate la vittima.', 'I Lupi chiudono gli occhi'],
+    corvo: ['Si svegli il Corvo', 'Scegli chi vuoi mandare al ballottaggio domani.', 'Il Corvo chiude gli occhi'],
+    lupo: ['Si sveglino i Lupi', 'Riconoscetevi e scegliete la vostra vittima.', 'I Lupi chiudono gli occhi'],
     medium: ['Si svegli il Medium', 'Leggi la risposta sullo schermo.', 'Il Medium chiude gli occhi'],
     imitatore: ['Si svegli l\'Imitatore', 'Tocca chi vuoi imitare.', 'L\'Imitatore chiude gli occhi']
 };
@@ -33,17 +33,17 @@ const LPT_ALBA = {
     uno: [
         ['Il gallo canta, ma {N} non risponde più.', 'Il gallo canta, ma qualcuno non risponde più.'],
         ['All\'alba la porta di {N} è spalancata e la casa è vuota.', 'All\'alba una porta è spalancata, e la casa è vuota.'],
-        ['Il villaggio si sveglia con un nome in meno: {N}.', 'Il villaggio si sveglia con un nome in meno.'],
+        ['Il villaggio si sveglia con uno in meno: {N}.', 'Il villaggio si sveglia con uno in meno.'],
         ['Nel bosco si trova il mantello strappato di {N}.', 'Nel bosco si trova un mantello strappato.'],
-        ['La luna se n\'è andata e ha portato via {N}.', 'La luna se n\'è andata, e ha portato via qualcuno.'],
-        ['Il fuoco nel camino di {N} è spento per sempre.', 'In una casa, il fuoco nel camino è spento per sempre.'],
-        ['Sulla neve, davanti alla casa di {N}, solo orme di lupo.', 'Sulla neve, davanti a una casa, solo orme di lupo.'],
+        ['La luna se n\'è andata e ha portato via {N}.', 'La luna se n\'è andata e ha portato via qualcuno.'],
+        ['Il fuoco nel camino di {N} è spento per sempre.', 'In una casa il fuoco nel camino è spento per sempre.'],
+        ['Davanti alla casa di {N} ci sono solo orme di lupo sulla neve.', 'Davanti a una casa ci sono solo orme di lupo sulla neve.'],
         ['Stanotte i lupi hanno bussato alla porta di {N}.', 'Stanotte i lupi hanno bussato a una porta.']
     ],
     piu: [
         ['Notte crudele: {N} non sono più tra noi.', 'Notte crudele: più di uno di voi non è più tra noi.'],
-        ['All\'alba mancano in tanti: {N}.', 'All\'alba, mancano in tanti.'],
-        ['I lupi hanno banchettato: {N} non hanno visto il sole.', 'I lupi hanno banchettato: più di uno non ha visto il sole.'],
+        ['All\'alba mancano in tanti: {N}.', 'All\'alba mancano in tanti.'],
+        ['I lupi hanno banchettato: {N} non vedranno il sole sorgere oggi.', 'I lupi hanno banchettato: più di uno non vedrà il sole sorgere oggi.'],
         ['Il villaggio si sveglia in lutto per {N}.', 'Il villaggio si sveglia in lutto.']
     ],
     nessuno: [

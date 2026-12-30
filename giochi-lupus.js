@@ -629,8 +629,8 @@ function lpFrasiOnline() {
         .concat(lptFrasiAlba());
 }
 const LP_NARRA = {
-    notte1: 'Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno. Chi ha un potere guardi il proprio telefono, in silenzio.',
-    notte: 'Cala la notte. Tutti chiudono gli occhi. Chi ha un potere guardi il proprio telefono, in silenzio.',
+    notte1: 'Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno. Chi ha un potere guardi il proprio telefono in silenzio.',
+    notte: 'Cala la notte. Tutti chiudono gli occhi. Chi ha un potere guardi il proprio telefono in silenzio.',
     elezione: 'Il villaggio si riunisce per eleggere il Sindaco.',
     discussione: 'Il villaggio discute. Chi sono i lupi?',
     voto: 'È il momento di votare.', ballDisc: 'Parità! Si va al ballottaggio.', ballVoto: 'Votate al ballottaggio.'
