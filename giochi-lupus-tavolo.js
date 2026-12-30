@@ -9,17 +9,17 @@ const LPT_RUOLI = {
     veggente: { nome: 'Veggente', faz: 'villaggio', min: 4, breve: 'Ogni notte indica un giocatore e scopre se è un lupo oppure no.' },
     guardiano: { nome: 'Guardiano', faz: 'villaggio', min: 7, breve: 'Ogni notte protegge un giocatore dai lupi. Può proteggere sé stesso una sola volta.' },
     medium: { nome: 'Medium', faz: 'villaggio', min: 9, breve: 'Dalla seconda notte scopre se l\'ultimo mandato al rogo era un lupo.' },
-    traditore: { nome: 'Traditore', faz: 'lupi', min: 10, breve: 'È umano e il Veggente non lo vede lupo, ma vince con i lupi. Non sa chi siano.' },
+    traditore: { nome: 'Traditore', faz: 'lupi', min: 10, breve: 'È umano e la Veggente non lo vede lupo, ma vince con i lupi. Non sa chi siano.' },
     corvo: { nome: 'Corvo', faz: 'villaggio', min: 12, breve: 'Ogni notte indica un giocatore, che il giorno dopo va al ballottaggio con il più votato. Con 20 giocatori o più, se l\'indicato non è un lupo muore all\'alba.' },
-    gemelli: { nome: 'Gemelli', faz: 'villaggio', min: 13, breve: 'Sono due. La prima notte aprono gli occhi insieme e si riconoscono: possono fidarsi l\'uno dell\'altro.' },
-    folletto: { nome: 'Folletto', faz: 'solitario', min: 15, breve: 'Gioca da solo. I lupi non possono ucciderlo, ma muore se il Veggente lo indica. Se è vivo a fine partita, vince lui.' },
-    imitatore: { nome: 'Imitatore', faz: 'villaggio', min: 16, breve: 'La seconda notte indica un giocatore: se è un lupo diventa lupo, se è il Veggente diventa Veggente, altrimenti resta umano.' }
+    gemelli: { nome: 'Gemelle', faz: 'villaggio', min: 13, breve: 'Sono due. La prima notte aprono gli occhi insieme e si riconoscono: possono fidarsi l\'una dell\'altra.' },
+    folletto: { nome: 'Folletto', faz: 'solitario', min: 15, breve: 'Gioca da solo. I lupi non possono ucciderlo, ma muore se la Veggente lo indica. Se è vivo a fine partita, vince lui.' },
+    imitatore: { nome: 'Imitatore', faz: 'villaggio', min: 16, breve: 'La seconda notte indica un giocatore: se è un lupo diventa lupo, se è la Veggente diventa Veggente, altrimenti resta umano.' }
 };
 const LPT_ORDINE = ['lupo', 'veggente', 'guardiano', 'medium', 'traditore', 'corvo', 'gemelli', 'folletto', 'imitatore', 'abitante'];
 const LPT_CHIAMA = {
-    gemelli: ['Si sveglino i Gemelli', 'Guardatevi e riconoscetevi.', 'I Gemelli chiudono gli occhi'],
+    gemelli: ['Si sveglino le Gemelle', 'Guardatevi e riconoscetevi.', 'Le Gemelle chiudono gli occhi'],
     guardiano: ['Si svegli il Guardiano', 'Scegli chi vuoi proteggere stanotte.', 'Il Guardiano chiude gli occhi'],
-    veggente: ['Si svegli il Veggente', 'Tocca chi vuoi scoprire.', 'Il Veggente chiude gli occhi'],
+    veggente: ['Si svegli la Veggente', 'Tocca chi vuoi scoprire.', 'La Veggente chiude gli occhi'],
     corvo: ['Si svegli il Corvo', 'Scegli chi vuoi mandare al ballottaggio domani.', 'Il Corvo chiude gli occhi'],
     lupo: ['Si sveglino i Lupi', 'Riconoscetevi e scegliete la vostra vittima.', 'I Lupi chiudono gli occhi'],
     medium: ['Si svegli il Medium', 'Leggi la risposta sullo schermo.', 'Il Medium chiude gli occhi'],
@@ -367,7 +367,7 @@ async function lptNotte() {
 function lptNotteHtml() {
     const s = LPT_UI.slot;
     if (!s) return `<div class="lpt-buio">${lpScena('notte')}<p class="lp-sussurro">Occhi chiusi. Il telefono resta al centro del tavolo.</p></div>`;
-    const R = LPT_RUOLI[s.r], nomeSlot = s.r === 'lupo' ? 'I Lupi' : s.r === 'gemelli' ? 'I Gemelli' : R.nome;
+    const R = LPT_RUOLI[s.r], nomeSlot = s.r === 'lupo' ? 'I Lupi' : s.r === 'gemelli' ? 'Le Gemelle' : R.nome;
     const resto = s.fine ? Math.max(0, Math.ceil((s.fine - Date.now()) / 1000)) : LPT.opz.azione;
     let corpo = '';
     if (s.r === 'gemelli') corpo = `<p class="lp-sussurro">Guardatevi e riconoscetevi, senza parlare.</p>`;
