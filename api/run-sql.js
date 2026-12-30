@@ -187,6 +187,8 @@ const STATEMENTS = [
         created_at timestamptz default now()
     ) -- coreo_links_table`,
     `ALTER TABLE IF EXISTS coreo_links DISABLE ROW LEVEL SECURITY -- coreo_links_table`,
+    `ALTER TABLE IF EXISTS coreo_links ADD COLUMN IF NOT EXISTS canzone_id bigint -- coreo_links_v2`,
+    `ALTER TABLE IF EXISTS coreo_links ADD COLUMN IF NOT EXISTS modifica_listando boolean DEFAULT false -- coreo_links_v2`,
     `CREATE TABLE IF NOT EXISTS canzoni_pl_condivisioni (
         id bigint generated always as identity primary key,
         playlist_id bigint not null references canzoni_playlist(id) on delete cascade,
@@ -1199,6 +1201,9 @@ module.exports = async function handler(req, res) {
                 canzone_artista: (body.artista || '').slice(0, 300),
                 canzone_bpm: body.bpm || null,
                 modificabile: !!body.modificabile,
+                // chi ha Listando (ha fatto l'accesso) può modificare, chi non ce l'ha vede e basta
+                modifica_listando: !!body.modifica_listando,
+                canzone_id: parseInt(body.canzone_id) || null,
                 email_mittente: (body.email || '').slice(0, 300)
             });
             if (error) return res.status(500).json({ error: error.message });
@@ -1208,20 +1213,29 @@ module.exports = async function handler(req, res) {
             const { token } = req.query;
             if (!token) return res.status(400).json({ error: 'token mancante' });
             const { data, error } = await sb.from('coreo_links')
-                .select('token,coreo_snapshot,canzone_titolo,canzone_artista,canzone_bpm,modificabile')
+                .select('*')
                 .eq('token', token).single();
             if (error || !data) return res.status(404).json({ error: 'link non trovato' });
+            // link collegato alla canzone: si vede sempre la versione aggiornata della coreografia
+            if (data.canzone_id) {
+                const { data: c } = await sb.from('canzoni').select('coreo').eq('id', data.canzone_id).single();
+                if (c?.coreo?.sheets?.length) data.coreo_snapshot = c.coreo;
+            }
+            delete data.email_mittente;
             return res.json(data);
         }
         if (req.method === 'PUT') {
             const { token } = req.query;
             if (!token) return res.status(400).json({ error: 'token mancante' });
-            const { data: row } = await sb.from('coreo_links').select('modificabile').eq('token', token).single();
-            if (!row?.modificabile) return res.status(403).json({ error: 'link in sola lettura' });
+            const { data: row } = await sb.from('coreo_links').select('*').eq('token', token).single();
             const body = req.body;
+            const conListando = row?.modifica_listando && String(body?.email || '').includes('@');
+            if (!row?.modificabile && !conListando) return res.status(403).json({ error: 'link in sola lettura' });
             if (!body?.coreo) return res.status(400).json({ error: 'coreo mancante' });
             const { error } = await sb.from('coreo_links').update({ coreo_snapshot: body.coreo }).eq('token', token);
             if (error) return res.status(500).json({ error: error.message });
+            // le modifiche arrivano anche nella coreografia di chi l'ha condivisa
+            if (row.canzone_id) await sb.from('canzoni').update({ coreo: body.coreo }).eq('id', row.canzone_id);
             return res.json({ ok: true });
         }
         return res.status(405).end();

@@ -147,7 +147,7 @@ async function salva() {
         const r = await fetch(`/api/run-sql?coreo=share&token=${TOKEN}`, {
             method: 'PUT',
             headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({ coreo: coreoData })
+            body: JSON.stringify({ coreo: coreoData, email: localStorage.getItem('userEmail') || '' })
         });
         if (!r.ok) { const e = await r.json(); throw new Error(e.error); }
         const msg = document.getElementById('savedMsg');
@@ -169,7 +169,8 @@ async function init() {
         if (!r.ok) throw new Error((await r.json()).error || 'errore');
         const data = await r.json();
         coreoData = data.coreo_snapshot;
-        isModificabile = !!data.modificabile;
+        const conListando = !!localStorage.getItem('userEmail');
+        isModificabile = !!data.modificabile || (!!data.modifica_listando && conListando);
 
         document.getElementById('songTitle').textContent = data.canzone_titolo || 'Coreografia';
         const info = [data.canzone_artista, data.canzone_bpm ? `♩ ${data.canzone_bpm} BPM` : ''].filter(Boolean).join(' · ');
@@ -181,6 +182,14 @@ async function init() {
             document.getElementById('btnSalva').style.display = '';
         } else {
             document.getElementById('roLabel').style.display = '';
+            // link modificabile da chi ha Listando: chi non ha fatto l'accesso può entrare e tornare qui
+            if (data.modifica_listando) {
+                const a = document.createElement('a');
+                a.href = '/login.html'; a.textContent = 'Hai Listando? Accedi per modificare';
+                a.style.cssText = 'font-size:12px;font-weight:800;color:#18a957;margin-left:10px;text-decoration:underline';
+                a.onclick = () => localStorage.setItem('pendingUrl', location.href);
+                document.getElementById('roLabel').after(a);
+            }
         }
 
         if (!coreoData?.sheets?.length) {
