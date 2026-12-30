@@ -86,6 +86,19 @@ const LP_FIG = {
         <rect x="110" y="80" width="20" height="22" fill="${S}"/><rect x="104" y="101" width="32" height="3" fill="${S}"/>
         <circle cx="120" cy="112" r="8" fill="${S}"/><path d="M108 122h24l6 28-2 56h-32l-2-56z" fill="${S}"/>
         <path d="M110 124l24 36-4 4-24-36z" fill="#a8452f"/><circle cx="122" cy="146" r="5" fill="${A}"/>`,
+    // la Strega (ruolo interno 'folletto'): cappello a punta, mantello, scopa e calderone che brilla
+    folletto: (S, A, L) => `<ellipse cx="58" cy="190" rx="26" ry="8" fill="${A}" opacity=".18"/>
+        <path d="M40 184h36c2 12-4 22-18 22s-20-10-18-22z" fill="${S}"/><path d="M38 182h40v4H38z" fill="${S}"/>
+        <ellipse cx="58" cy="183" rx="17" ry="3" fill="${A}" opacity=".75"/>
+        ${[[52, 172, 2.4], [62, 166, 1.8], [56, 158, 1.3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${A}" opacity=".55"/>`).join('')}
+        <path d="M150 92l-22 116" stroke="${S}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M128 200l-10 8h22l-4-10z" fill="${S}"/><path d="M124 204l-6 4M132 204l2 4" stroke="${S}" stroke-width="1.4"/>
+        <path d="M100 116c12 0 18 8 20 18l14 72H66l14-72c2-10 8-18 20-18z" fill="${S}"/>
+        <path d="M118 140l22-8 3 6-22 10z" fill="${S}"/>
+        <circle cx="100" cy="104" r="10" fill="${S}"/>
+        <path d="M78 98c14-4 30-4 44 0l-2 4c-13-3-27-3-40 0z" fill="${S}"/>
+        <path d="M88 98l10-36c2-6 8-12 16-10-6 2-8 6-8 12l2 34z" fill="${S}"/>
+        <path d="M89 95h21" stroke="${A}" stroke-width="2" opacity=".7"/>`,
     medium: (S, A, L) => `<path d="M118 40c12-6 22 4 18 16-2 8-10 10-14 16-2-10-12-12-10-22 2-6 4-8 6-10z" fill="${A}" opacity=".35"/>
         <path d="M100 98c-10-16 12-26 4-40-6-10 4-18 12-20" stroke="${A}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".6"/>
         <path d="M100 100c10 6 14 16 14 26 6 8 10 24 12 50H74c2-26 6-42 12-50 0-10 4-20 14-26z" fill="${S}"/>

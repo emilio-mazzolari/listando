@@ -12,7 +12,7 @@ const LPT_RUOLI = {
     traditore: { nome: 'Traditore', faz: 'lupi', min: 10, breve: 'È umano e la Veggente non lo vede lupo, ma vince con i lupi. Non sa chi siano.' },
     corvo: { nome: 'Corvo', faz: 'villaggio', min: 12, breve: 'Ogni notte indica un giocatore, che il giorno dopo va al ballottaggio con il più votato. Con 20 giocatori o più, se l\'indicato non è un lupo muore all\'alba.' },
     gemelli: { nome: 'Gemelle', faz: 'villaggio', min: 13, breve: 'Sono due. La prima notte aprono gli occhi insieme e si riconoscono: possono fidarsi l\'una dell\'altra.' },
-    folletto: { nome: 'Folletto', faz: 'solitario', min: 15, breve: 'Gioca da solo. I lupi non possono ucciderlo, ma muore se la Veggente lo indica. Se è vivo a fine partita, vince lui.' },
+    folletto: { nome: 'Strega', faz: 'solitario', min: 15, breve: 'Gioca da sola. I lupi non possono ucciderla, ma muore se la Veggente la indica. Se è viva a fine partita, vince lei.' },
     imitatore: { nome: 'Imitatore', faz: 'villaggio', min: 16, breve: 'La seconda notte indica un giocatore: se è un lupo diventa lupo, se è la Veggente diventa Veggente, altrimenti resta umano.' }
 };
 const LPT_ORDINE = ['lupo', 'veggente', 'guardiano', 'medium', 'traditore', 'corvo', 'gemelli', 'folletto', 'imitatore', 'abitante'];
@@ -160,7 +160,7 @@ async function lpVoce(testo) {
 const LPT_FISSE = ['Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno.', 'Cala la notte. Tutti chiudono gli occhi.',
     'Discutete: accusate, difendetevi, bluffate.', 'Discutete. Il corvo ha indicato qualcuno: guardate lo schermo. Oggi andrà al ballottaggio.',
     'Il tempo è finito. Si vota.', 'Votate a voce. Chi è il più votato?', 'Ballottaggio tra i due nomi sullo schermo. Votate a voce.',
-    'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'Il folletto è sopravvissuto, e ruba la vittoria a tutti.', 'Il villaggio ha sconfitto i lupi.'];
+    'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'La strega è sopravvissuta e ruba la vittoria a tutti.', 'Il villaggio ha sconfitto i lupi.'];
 function lptFrasiAlba() {
     const f = [];
     for (const k of ['uno', 'piu', 'nessuno']) for (const [t, v] of LPT_ALBA[k]) f.push(LPT_SOLE + (v || t));
@@ -525,12 +525,12 @@ function lptFine() {
     LPT.fase = 'fine';
     localStorage.removeItem(LPT_KEY);
     lptRender();
-    lptParla(LPT.vincitore === 'lupi' ? 'I lupi hanno conquistato il villaggio.' : LPT.vincitore === 'folletto' ? 'Il folletto è sopravvissuto, e ruba la vittoria a tutti.' : 'Il villaggio ha sconfitto i lupi.');
+    lptParla(LPT.vincitore === 'lupi' ? 'I lupi hanno conquistato il villaggio.' : LPT.vincitore === 'folletto' ? 'La strega è sopravvissuta e ruba la vittoria a tutti.' : 'Il villaggio ha sconfitto i lupi.');
 }
 function lptFineHtml() {
     const f = LPT.vincitore;
     const vince = g => f === 'folletto' ? g.ruolo === 'folletto' : lptFazione(g) === f;
-    const titolo = f === 'lupi' ? 'Vincono i Lupi' : f === 'folletto' ? 'Vince il Folletto' : 'Vince il Villaggio';
+    const titolo = f === 'lupi' ? 'Vincono i Lupi' : f === 'folletto' ? 'Vince la Strega' : 'Vince il Villaggio';
     return `<div class="lpt-scena">${lpScena(f === 'lupi' ? 'lupi' : 'vittoria')}</div><h2 class="lpt-t">${titolo}</h2>
         <p class="lp-p lp-c lp-mu">${LPT.notte} nott${LPT.notte === 1 ? 'e' : 'i'} · ${LPT.g.length} giocatori</p>
         <div class="lpt-finale">${LPT.g.map(g => `<div class="${vince(g) ? 'win' : ''}${g.vivo ? '' : ' dead'}">${lptCarta(g.ruolo, true)}<b>${lptEsc(g.nome)}</b><small>${g.orig !== g.ruolo ? 'Imitatore · ' : ''}${g.vivo ? 'vivo' : 'eliminato'}</small></div>`).join('')}</div>

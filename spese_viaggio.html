@@ -625,6 +625,7 @@
             <div id="algoUi"></div>
             <button onclick="apriModalAcconto()" style="width:100%;padding:13px;border-radius:14px;border:2px solid var(--accent);background:transparent;color:var(--accent);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">💸 Registra pagamento di acconto</button>
             <div id="contenutoSaldi"></div>
+            <div id="pagamentiRegistrati"></div>
         </div>
 
         <!-- TAB STATISTICHE -->
@@ -1451,7 +1452,7 @@
 <div class="modal-overlay" id="modalAcconto">
     <div class="modal-box">
         <div class="modal-handle"></div>
-        <div class="modal-title">💸 Registra pagamento di acconto</div>
+        <div class="modal-title">💸 <span id="accontoTitolo">Registra pagamento di acconto</span></div>
         <label class="form-label">Chi ha pagato</label>
         <select class="form-input" id="accontoDa" style="margin-bottom:10px"></select>
         <label class="form-label">A chi</label>
@@ -2330,7 +2331,56 @@ function calcolaQuotePer(s) {
     return quotePer;
 }
 
+// Elenco dei pagamenti già registrati (acconti, rimborsi, abbuoni): si possono vedere, modificare, eliminare
+const _METODI_PAG = ['Contanti','Bonifico','Bonifico istantaneo','PayPal','Satispay','Revolut','Wise','Carta di credito','Bancomat','Postepay','Hype','N26','Assegno','Altro'];
+function renderPagamentiRegistrati() {
+    const el = document.getElementById('pagamentiRegistrati'); if (!el) return;
+    const pag = speseAttuali.filter(s => s.categoria === '💸' || s.categoria === '🤝')
+        .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || b.id - a.id);
+    if (!pag.length) { el.innerHTML = ''; return; }
+    const cur = symb(viaggioCorrenteValuta);
+    const nome = id => partecipantiAttuali.find(p => String(p.id) === String(id))?.nome || '—';
+    const fmt = d => d ? new Date(d + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    el.innerHTML = `<div style="font-size:12px;font-weight:900;color:#999;letter-spacing:.06em;text-transform:uppercase;margin:22px 2px 10px">Pagamenti registrati (${pag.length})</div>` + pag.map(s => {
+        let a = []; try { a = JSON.parse(s.divisione || '[]'); } catch (e) {}
+        const abbuono = s.categoria === '🤝';
+        const desc = String(s.descrizione || '').replace(/^[💸🤝]\s*/u, '');
+        return `<div style="background:var(--white);border-radius:16px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px">
+            <div style="flex:1;min-width:0">
+                <div style="font-weight:800;font-size:14px">${_esc(nome(s.pagato_da))} → ${_esc(nome(a[0]))}${abbuono ? ' <span style="font-size:11px;font-weight:800;color:#999">abbuono</span>' : ''}</div>
+                <div style="font-size:12px;font-weight:700;color:#888;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmt(s.data)}${desc ? ' · ' + _esc(desc) : ''}</div>
+            </div>
+            <div style="font-weight:900;font-size:15px;white-space:nowrap">${cur}${Number(s.importo).toFixed(2)}</div>
+            <button class="btn-card-sm" title="Modifica" onclick="modificaPagamento(${s.id})"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button class="btn-card-sm del" title="Elimina" onclick="eliminaPagamento(${s.id})"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>`;
+    }).join('');
+}
+async function eliminaPagamento(id) {
+    if (!confirm('Eliminare questo pagamento? I saldi verranno ricalcolati.')) return;
+    await apiDel(`/sv_spese?id=eq.${id}`);
+    await caricaSpese(); renderSaldi(); toast('Pagamento eliminato');
+}
+let _accontoInModifica = null;
+function modificaPagamento(id) {
+    const s = speseAttuali.find(x => x.id === id); if (!s) return;
+    apriModalAcconto();
+    _accontoInModifica = id;
+    let a = []; try { a = JSON.parse(s.divisione || '[]'); } catch (e) {}
+    document.getElementById('accontoDa').value = String(s.pagato_da);
+    document.getElementById('accontoA').value = String(a[0]);
+    document.getElementById('accontoImporto').value = Number(s.importo).toFixed(2);
+    document.getElementById('accontoData').value = s.data || '';
+    let desc = String(s.descrizione || '').replace(/^[💸🤝]\s*/u, ''), metodo = '';
+    const m = desc.match(/ · ([^·]+)$/);
+    if (m && _METODI_PAG.includes(m[1].trim())) { metodo = m[1].trim(); desc = desc.slice(0, m.index); }
+    document.getElementById('accontoDescrizione').value = desc;
+    document.getElementById('accontoMetodo').value = metodo;
+    document.getElementById('accontoTitolo').textContent = 'Modifica pagamento';
+}
+
 function renderSaldi() {
+    renderPagamentiRegistrati();
     const el = document.getElementById('contenutoSaldi');
     if (!partecipantiAttuali.length) { el.innerHTML = `<div class="empty-msg">Aggiungi prima dei partecipanti.</div>`; return; }
 
@@ -2621,6 +2671,8 @@ function apriModalAcconto() {
     document.getElementById('accontoData').value = new Date().toISOString().split('T')[0];
     document.getElementById('accontoDescrizione').value = '';
     document.getElementById('accontoMetodo').value = '';
+    _accontoInModifica = null;
+    document.getElementById('accontoTitolo').textContent = 'Registra pagamento di acconto';
     document.getElementById('modalAcconto').classList.add('open');
 }
 
@@ -2638,12 +2690,19 @@ async function confermaAcconto() {
     // la modalità resta scritta nella descrizione, così si vede anche nell'elenco delle spese
     const descrizione = (descCustom || `Acconto ${partDa.nome} → ${partA.nome}`) + (metodo ? ` · ${metodo}` : '');
     document.getElementById('modalAcconto').classList.remove('open');
+    const data = document.getElementById('accontoData').value || new Date().toISOString().split('T')[0];
+    if (_accontoInModifica) {
+        const id = _accontoInModifica; _accontoInModifica = null;
+        await apiPatch(`/sv_spese?id=eq.${id}`, { descrizione, importo, pagato_da: partDa.id, divisione: JSON.stringify([partA.id]), data });
+        await caricaSpese(); renderSaldi(); toast('✓ Pagamento modificato');
+        return;
+    }
     await apiPost('/sv_spese', {
         viaggio_id: viaggioCorrenteId, email_utente: userEmail,
         descrizione, importo, pagato_da: partDa.id,
         divisione: JSON.stringify([partA.id]),
         categoria: '💸',
-        data: document.getElementById('accontoData').value || new Date().toISOString().split('T')[0]
+        data
     });
     await caricaSpese();
     renderSaldi();
