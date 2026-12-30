@@ -1460,6 +1460,14 @@
         <input class="form-input" id="accontoImporto" type="number" min="0.01" step="0.01" placeholder="es. 50.00" style="margin-bottom:10px">
         <label class="form-label">Data</label>
         <input class="form-input" id="accontoData" type="date" style="margin-bottom:10px">
+        <label class="form-label">Modalità di pagamento</label>
+        <select class="form-input" id="accontoMetodo" style="margin-bottom:10px">
+            <option value="">— Scegli —</option>
+            <option>Contanti</option><option>Bonifico</option><option>Bonifico istantaneo</option>
+            <option>PayPal</option><option>Satispay</option><option>Revolut</option><option>Wise</option>
+            <option>Carta di credito</option><option>Bancomat</option><option>Postepay</option>
+            <option>Hype</option><option>N26</option><option>Assegno</option><option>Altro</option>
+        </select>
         <label class="form-label">Descrizione (opzionale)</label>
         <input class="form-input" id="accontoDescrizione" type="text" placeholder="es. Rimborso cena" style="margin-bottom:16px">
         <button onclick="confermaAcconto()" style="width:100%;padding:14px;border-radius:14px;border:none;background:var(--accent);color:white;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit">✓ Registra</button>
@@ -2612,6 +2620,7 @@ function apriModalAcconto() {
     document.getElementById('accontoImporto').value = '';
     document.getElementById('accontoData').value = new Date().toISOString().split('T')[0];
     document.getElementById('accontoDescrizione').value = '';
+    document.getElementById('accontoMetodo').value = '';
     document.getElementById('modalAcconto').classList.add('open');
 }
 
@@ -2625,7 +2634,9 @@ async function confermaAcconto() {
     const partA  = partecipantiAttuali.find(p => String(p.id) === String(idA));
     if (!partDa || !partA) return;
     const descCustom = document.getElementById('accontoDescrizione').value.trim();
-    const descrizione = descCustom || `Acconto ${partDa.nome} → ${partA.nome}`;
+    const metodo = document.getElementById('accontoMetodo').value;
+    // la modalità resta scritta nella descrizione, così si vede anche nell'elenco delle spese
+    const descrizione = (descCustom || `Acconto ${partDa.nome} → ${partA.nome}`) + (metodo ? ` · ${metodo}` : '');
     document.getElementById('modalAcconto').classList.remove('open');
     await apiPost('/sv_spese', {
         viaggio_id: viaggioCorrenteId, email_utente: userEmail,
