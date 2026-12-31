@@ -629,7 +629,7 @@
         @media (prefers-reduced-motion: reduce) { .bb *, .bb *::before { animation: none !important; transition: none !important; } }
     </style>
     <script src="/listando-ui.js?v=1"></script>
-    <link rel="stylesheet" href="/giochi-arcade.css?v=1">
+    <link rel="stylesheet" href="/giochi-arcade.css?v=2">
 </head>
 <body>
 
@@ -652,111 +652,6 @@
     <section class="screen on" id="sHub">
         <p class="hub-intro">Giochi da fare in compagnia: con un solo telefono che passa di mano, oppure ognuno con il proprio.</p>
         <div id="arSchede"></div>
-        <button class="game-card" onclick="gApri('unisono')" style="border-color:#f59e0b;box-shadow:0 6px 20px rgba(245,158,11,.14)">
-            <div class="gc-ico" data-ico="unisono" style="background:linear-gradient(#f59e0b, #f59e0b)"></div>
-            <div>
-                <div class="gc-title">Allunisono</div>
-                <div class="gc-desc">Tutta la squadra deve dare la stessa risposta nello stesso momento.</div>
-                <div class="gc-meta" style="color:#d97706">A SQUADRE · OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="xApri('beat')" style="border-color:#7c3aed;box-shadow:0 6px 20px rgba(124,58,237,.14)">
-            <div class="gc-ico" data-ico="beat" style="background:linear-gradient(#1e1b4b, #1e1b4b)"></div>
-            <div>
-                <div class="gc-title">Beat Battle</div>
-                <div class="gc-desc">Il party game musicale: quiz, ascolto dal vivo di canzoni vere, tararea o mima e sfida al buzzer.</div>
-                <div class="gc-meta" style="color:#6d28d9">DA SOLO, TUTTI CONTRO TUTTI O A SQUADRE · CONDUTTORE · 1–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="vai('dMode')">
-            <div class="gc-ico" data-ico="cluesync"></div>
-            <div>
-                <div class="gc-title">ClueSync</div>
-                <div class="gc-desc">Una parola segreta, un indizio a testa per farla indovinare.</div>
-                <div class="gc-meta">3–8 GIOCATORI · 20 MIN</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="kApri()" style="border-color:#0d9488;box-shadow:0 6px 20px rgba(13,148,136,.14)">
-            <div class="gc-ico" data-ico="cassaforte" style="background:linear-gradient(#0d9488, #0d9488)"></div>
-            <div>
-                <div class="gc-title">Il Codice Segreto</div>
-                <div class="gc-desc">Trova il codice di colori segreto. Vince chi lo indovina per primo.</div>
-                <div class="gc-meta" style="color:#0f766e">DA SOLO O IN GRUPPO · 4 MODALITÀ · 1–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="gApri('gregge')" style="border-color:#22c55e;box-shadow:0 6px 20px rgba(34,197,94,.14)">
-            <div class="gc-ico" data-ico="gregge" style="background:linear-gradient(#22c55e, #22c55e)"></div>
-            <div>
-                <div class="gc-title">Il Gregge</div>
-                <div class="gc-desc">Rispondi come la maggioranza per fare punti… e non restare la pecora nera!</div>
-                <div class="gc-meta" style="color:#16a34a">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="gApri('infiltrato')" style="border-color:#e11d48;box-shadow:0 6px 20px rgba(225,29,72,.12)">
-            <div class="gc-ico" data-ico="infiltrato" style="background:linear-gradient(#e11d48, #e11d48)"></div>
-            <div>
-                <div class="gc-title">L'Infiltrato</div>
-                <div class="gc-desc">Tutti conoscono la parola segreta tranne uno. Smascheratelo prima che la indovini!</div>
-                <div class="gc-meta" style="color:#e11d48">OGNUNO COL SUO TELEFONO · 3–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="xApri('lupus')" style="border-color:#1c2436;box-shadow:0 6px 20px rgba(13,18,28,.18)">
-            <div class="gc-ico" data-ico="lupus" style="background:linear-gradient(#2a3350, #2a3350);color:#d9a35b"></div>
-            <div>
-                <div class="gc-title">Lupus</div>
-                <div class="gc-desc">Lupi mannari nascosti nel villaggio: ruoli segreti, notti di paura, sospetti, bluff e votazioni.</div>
-                <div class="gc-meta" style="color:#a8732f">RUOLI SEGRETI · 6 MODALITÀ · STESSA STANZA O ONLINE · 5–20 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="xApri('memory')" style="border-color:#8b5cf6;box-shadow:0 6px 20px rgba(0,0,0,.08)">
-            <div class="gc-ico" data-ico="memory" style="background:linear-gradient(#8b5cf6, #8b5cf6)"></div>
-            <div>
-                <div class="gc-title">Memory Match</div>
-                <div class="gc-desc">Gira le carte e trova le coppie di illustrazioni uguali, da solo o in sfida.</div>
-                <div class="gc-meta" style="color:#7c3aed">DA SOLO O IN GRUPPO · 5 MODALITÀ · 1–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="xApri('mondi')" style="border-color:#6d28d9;box-shadow:0 6px 20px rgba(0,0,0,.08)">
-            <div class="gc-ico" data-ico="mondi" style="background:linear-gradient(#6d28d9, #6d28d9)"></div>
-            <div>
-                <div class="gc-title">Mondi Immaginari</div>
-                <div class="gc-desc">Un indizio, tante carte illustrate: trova quella del narratore senza farti ingannare.</div>
-                <div class="gc-meta" style="color:#9d174d">6 MODALITÀ · 3–8 GIOCATORI O ALLENAMENTO DA SOLO</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="nApri()" style="border-color:#f97316;box-shadow:0 6px 20px rgba(249,115,22,.12)">
-            <div class="gc-ico" data-ico="ncc" style="background:linear-gradient(#f97316, #f97316)"></div>
-            <div>
-                <div class="gc-title">Nomi Cose Città</div>
-                <div class="gc-desc">Il grande classico: esce una lettera e via a riempire le categorie prima che qualcuno gridi STOP!</div>
-                <div class="gc-meta" style="color:#f97316">OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="gApri('sintonia')" style="border-color:#06b6d4;box-shadow:0 6px 20px rgba(6,182,212,.14)">
-            <div class="gc-ico" data-ico="sintonia" style="background:linear-gradient(#06b6d4, #06b6d4)"></div>
-            <div>
-                <div class="gc-title">Sintonia</div>
-                <div class="gc-desc">Un indizio per centrare un punto nascosto tra due estremi: siete sulla stessa lunghezza d'onda?</div>
-                <div class="gc-meta" style="color:#0891b2">OGNUNO COL SUO TELEFONO · 2–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="xApri('collegamento')" style="border-color:#7c3aed;box-shadow:0 6px 20px rgba(124,58,237,.14)">
-            <div class="gc-ico" data-ico="collegamento" style="background:linear-gradient(#7c3aed, #7c3aed)"></div>
-            <div>
-                <div class="gc-title">The Link</div>
-                <div class="gc-desc">Tre parole apparentemente scollegate: scopri cosa le unisce prima degli altri e con meno indizi.</div>
-                <div class="gc-meta" style="color:#6d28d9">DA SOLO CONTRO L’APP O IN GRUPPO · 1–12 GIOCATORI</div>
-            </div>
-        </button>
-        <button class="game-card" onclick="xApri('tombola')" style="border-color:#dc2626;box-shadow:0 6px 20px rgba(0,0,0,.08)">
-            <div class="gc-ico" data-ico="tombola" style="background:linear-gradient(#dc2626, #dc2626)"></div>
-            <div>
-                <div class="gc-title">Tombola Party</div>
-                <div class="gc-desc">La tombola di sempre: cartelle, estrazione automatica, Smorfia napoletana e premi a punti.</div>
-                <div class="gc-meta" style="color:#b91c1c">DA SOLO O IN GRUPPO · CONDUTTORE · 1–20 GIOCATORI</div>
-            </div>
-        </button>
-        <div class="game-soon">🎲 Altri giochi in arrivo</div>
     </section>
 
     <!-- Giochi da soli o online: Sangue Freddo, Indomimando, Chi sarà?, Quattro in fila, Giallo a Villa Ortensia -->
@@ -1077,9 +972,10 @@
 <script src="/giochi-arcade.js?v=1"></script>
 <script src="/giochi-quattro.js?v=1"></script>
 <script src="/giochi-panico.js?v=1"></script>
-<script src="/giochi-chi.js?v=1"></script>
+<script src="/giochi-chi.js?v=2"></script>
 <script src="/giochi-mimo.js?v=1"></script>
 <script src="/giochi-giallo.js?v=1"></script>
+<script src="/giochi-hub.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════

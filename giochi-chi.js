@@ -55,13 +55,14 @@ function ritratto(c, cls) {
     if (c.taglio === 'ricci' && c.lunghi) back = [[26, 58], [27, 70], [31, 80], [74, 58], [73, 70], [69, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="${hc}"/>`).join('');
     const sorpreso = c.espr === 'sorpreso', serio = c.espr === 'serio';
     const occhio = x => `<ellipse cx="${x}" cy="51" rx="${sorpreso ? 4.4 : 3.8}" ry="${sorpreso ? 4.2 : 3.2}" fill="#fff"/><circle cx="${x + .3}" cy="51.4" r="${sorpreso ? 2.3 : 2.1}" fill="${ec}"/><circle cx="${x + .3}" cy="51.4" r="1" fill="#16181d"/><circle cx="${x + 1}" cy="50.5" r=".55" fill="#fff"/>`;
-    const sopr = sorpreso ? `<path d="M36 42 Q41 38.5 46 41.5" /><path d="M54 41.5 Q59 38.5 64 42" />` : serio ? `<path d="M36.5 45 L46 46.5" /><path d="M54 46.5 L63.5 45" />` : `<path d="M36.5 45 Q41 42.5 45.5 44.5" /><path d="M54.5 44.5 Q59 42.5 63.5 45" />`;
+    // sopracciglia sempre ad arco morbido: nessun volto deve sembrare arrabbiato
+    const sopr = sorpreso ? `<path d="M36 42.5 Q41 38.5 46 42" /><path d="M54 42 Q59 38.5 64 42.5" />` : `<path d="M36.5 45.2 Q41 42 45.5 44" /><path d="M54.5 44 Q59 42 63.5 45.2" />`;
     const bocca = c.espr === 'sorride' ? `<path d="M42 64 Q50 73 58 64 Q50 67.5 42 64Z" fill="#8a2b2b"/><path d="M44 64.6 Q50 66.6 56 64.6 L55.4 66 Q50 67.6 44.6 66Z" fill="#fff"/>`
-        : sorpreso ? `<ellipse cx="50" cy="66.5" rx="3.4" ry="4" fill="#8a2b2b"/>` : `<path d="M44.5 66.5 Q50 65.5 55.5 66.5" stroke="#8a2b2b" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+        : sorpreso ? `<path d="M45.5 64.5 Q50 63 54.5 64.5 Q54.5 71 50 71 Q45.5 71 45.5 64.5Z" fill="#8a2b2b"/>` : `<path d="M43.5 65 Q50 70.5 56.5 65" stroke="#8a2b2b" stroke-width="2.3" stroke-linecap="round" fill="none"/>`;
     const barba = c.barba === 'barba' ? `<path d="M28.5 52 C29 76 39 82 50 82 C61 82 71 76 71.5 52 C68 62 64 70 50 70.5 C36 70 32 62 28.5 52Z" fill="${hc}"/><path d="M41 62.5 Q46 59 50 61.5 Q54 59 59 62.5 Q54 64.5 50 63 Q46 64.5 41 62.5Z" fill="${hD}"/>` :
         c.barba === 'baffi' ? `<path d="M40 63 Q45.5 58.5 50 61.6 Q54.5 58.5 60 63 Q55 65.2 50 63.4 Q45 65.2 40 63Z" fill="${hc === CAPELLI.bianchi ? '#c9ced6' : hc}"/>` : '';
     const occhiali = c.occhiali ? `<g fill="rgba(255,255,255,.18)" stroke="#16181d" stroke-width="1.8"><rect x="33.5" y="45.5" width="13" height="11" rx="4"/><rect x="53.5" y="45.5" width="13" height="11" rx="4"/></g><path d="M46.5 50 Q50 48 53.5 50 M33.5 49 L29.5 47.5 M66.5 49 L70.5 47.5" stroke="#16181d" stroke-width="1.8" fill="none"/>` : '';
-    const guance = c.espr === 'sorride' ? `<circle cx="36" cy="60" r="3.6" fill="#f43f5e" opacity=".18"/><circle cx="64" cy="60" r="3.6" fill="#f43f5e" opacity=".18"/>` : '';
+    const guance = c.espr !== 'sorpreso' ? `<circle cx="36" cy="60" r="3.6" fill="#f43f5e" opacity=".18"/><circle cx="64" cy="60" r="3.6" fill="#f43f5e" opacity=".18"/>` : '';
     let cappello = '';
     if (c.cappello === 'bombetta') cappello = `<ellipse cx="50" cy="30" rx="30" ry="5.5" fill="#16181d"/><path d="M33 30 C33 12 67 12 67 30Z" fill="#16181d"/><path d="M33.5 26 H66.5 V29.5 H33.5Z" fill="#e8483f"/>`;
     if (c.cappello === 'paglia') cappello = `<ellipse cx="50" cy="30" rx="34" ry="7" fill="#e9c46a"/><path d="M34 30 C34 14 66 14 66 30Z" fill="#e9c46a"/><path d="M34.5 25.5 H65.5 V29.5 H34.5Z" fill="${c.nastro || '#f43f5e'}"/><path d="M20 30 Q50 38 80 30" stroke="#c9a03f" stroke-width="1.2" fill="none"/>`;
@@ -118,7 +119,7 @@ const DOM = [
     ['Capelli', [['Ha i capelli neri?', c => c.capelli === 'neri'], ['Ha i capelli castani?', c => c.capelli === 'castani'], ['Ha i capelli biondi?', c => c.capelli === 'biondi'], ['Ha i capelli rossi?', c => c.capelli === 'rossi'], ['Ha i capelli bianchi?', c => c.capelli === 'bianchi'],
         ['Ha i capelli lunghi?', c => c.taglio === 'lunghi' || !!c.lunghi], ['Ha i capelli ricci?', c => c.taglio === 'ricci'], ['Ha la coda di cavallo?', c => c.taglio === 'coda'], ['È calvo?', c => c.taglio === 'calvo']]],
     ['Viso', [['Ha gli occhi azzurri?', c => c.occhi === 'azzurri'], ['Ha gli occhi verdi?', c => c.occhi === 'verdi'], ['Ha gli occhi scuri?', c => c.occhi === 'scuri'], ['Ha la barba?', c => c.barba === 'barba'], ['Ha i baffi (senza barba)?', c => c.barba === 'baffi']]],
-    ['Espressione', [['Sorride?', c => c.espr === 'sorride'], ['Ha un’aria seria?', c => c.espr === 'serio'], ['Ha un’aria sorpresa?', c => c.espr === 'sorpreso']]],
+    ['Espressione', [['Ride a bocca aperta?', c => c.espr === 'sorride'], ['Sorride a bocca chiusa?', c => c.espr === 'serio'], ['Ha un’aria stupita?', c => c.espr === 'sorpreso']]],
     ['Accessori', [['Porta gli occhiali?', c => !!c.occhiali], ['Porta un cappello?', c => !!c.cappello], ['Porta gli orecchini?', c => c.acc === 'orecchini'], ['Porta una sciarpa?', c => c.acc === 'sciarpa'], ['Porta il papillon?', c => c.acc === 'papillon'], ['Porta una collana?', c => c.acc === 'collana']]]
 ];
 const DOMANDE = [].concat(...DOM.map(([, l]) => l));
