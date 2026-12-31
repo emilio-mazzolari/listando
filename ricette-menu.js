@@ -94,6 +94,13 @@ body.rm-modo .rm-solo-ric{display:none}
 .rm-piatto-t small{display:block;font-size:11.5px;color:#999;font-weight:700;margin-top:2px}
 .rm-piatto-t .rm-w{color:#c25e00}
 .rm-link{cursor:pointer;text-decoration:underline;text-decoration-color:#ddd;text-underline-offset:3px}
+.rm-port-tg{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;cursor:pointer;color:#555;flex-shrink:0}
+.rm-port-tg:hover{background:#fff}
+.rm-port-tg .rm-i{transition:transform .2s}
+.rm-port.chiusa .rm-port-tg .rm-i{transform:rotate(-90deg)}
+.rm-port-n{font-size:12px;font-weight:800;color:#888;white-space:nowrap}
+.rm-port.chiusa .rm-port-corpo{display:none}
+.rm-tutte{margin-left:auto;font-size:12px;font-weight:800;color:#0a9873;cursor:pointer;text-transform:none;letter-spacing:0}
 .rm-port .rm-add{border:none;border-top:1px dashed var(--grey);border-radius:0;padding:10px}
 .rm-ing{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--grey-light);font-size:13.5px;font-weight:700}
 .rm-ing span:last-child{color:var(--accent);font-weight:900;white-space:nowrap}
@@ -449,14 +456,14 @@ function renderEd() {
     <div class="rm-col rm-col2">
     <div class="rm-testata rm-o0"><h2>${esc(M.nome || 'Nuovo menu')}</h2><div>${[quando(M, true), M.persone + ' persone', M.ospiti.length ? M.ospiti.length + ' commensali' : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
     <div class="rm-sez rm-o3" style="--c:#0fba8d;--cb:#e7f8f2">
-        <div class="rm-sez-t">${I('portate')}Portate</div>
-        ${M.portate.map((p, i) => `<div class="rm-port">
-            <div class="rm-port-h"><input value="${esc(p.nome)}" oninput="rmPortNome(${i},this.value)" aria-label="Nome portata">
+        <div class="rm-sez-t">${I('portate')}Portate${M.portate.length > 1 ? `<span class="rm-tutte" role="button" onclick="rmPortTutte()">${M.portate.every(p => portChiusa(p)) ? 'Apri tutte' : 'Chiudi tutte'}</span>` : ''}</div>
+        ${M.portate.map((p, i) => `<div class="rm-port${portChiusa(p) ? ' chiusa' : ''}">
+            <div class="rm-port-h"><span class="rm-port-tg" role="button" tabindex="0" title="${portChiusa(p) ? 'Apri' : 'Chiudi'}" onclick="rmPortApri(${i})">${I('giu')}</span><input value="${esc(p.nome)}" oninput="rmPortNome(${i},this.value)" aria-label="Nome portata">${portChiusa(p) ? `<span class="rm-port-n">${p.piatti.length ? p.piatti.length + (p.piatti.length === 1 ? ' piatto' : ' piatti') : 'vuota'}</span>` : ''}
                 <button class="rm-mini" title="Su" onclick="rmPortSposta(${i},-1)" ${i ? '' : 'disabled style="opacity:.3"'}>${I('su')}</button>
                 <button class="rm-mini" title="Giù" onclick="rmPortSposta(${i},1)" ${i < M.portate.length - 1 ? '' : 'disabled style="opacity:.3"'}>${I('giu')}</button>
                 <button class="rm-mini" title="Togli portata" onclick="rmPortDel(${i})">${I('x')}</button></div>
-            ${p.piatti.map((x, j) => piattoHtml(x, i, j)).join('')}
-            <button class="rm-add" onclick="rmPick(${i})">${I('piu')} Aggiungi piatto</button>
+            <div class="rm-port-corpo">${p.piatti.map((x, j) => piattoHtml(x, i, j)).join('')}
+            <button class="rm-add" onclick="rmPick(${i})">${I('piu')} Aggiungi piatto</button></div>
         </div>`).join('')}
         <div class="form-label" style="margin-top:12px">Aggiungi portata</div>
         <div class="rm-chips">${PORTATE_EXTRA.map(n => `<button class="rm-chip" onclick="rmPortAdd('${n}')">+ ${n}</button>`).join('')}</div>
@@ -604,7 +611,14 @@ window.rmIntol = (i, k) => {
     o.intol = o.intol.includes(k) ? o.intol.filter(x => x !== k) : [...o.intol, k];
     segna(); renderEd();
 };
-window.rmPortNome = (i, v) => { M.portate[i].nome = v; segna(); };
+// portate chiuse: ricordate su questo dispositivo, per menu, senza toccare i dati salvati
+const chiaveChiuse = () => 'rm_chiuse_' + (M.id || 'nuovo');
+const chiuse = () => { try { return JSON.parse(localStorage.getItem(chiaveChiuse()) || '[]'); } catch (e) { return []; } };
+const portChiusa = p => chiuse().includes(p.nome);
+const salvaChiuse = l => localStorage.setItem(chiaveChiuse(), JSON.stringify([...new Set(l)]));
+window.rmPortApri = i => { const n = M.portate[i].nome, l = chiuse(); salvaChiuse(l.includes(n) ? l.filter(x => x !== n) : l.concat(n)); renderEd(); };
+window.rmPortTutte = () => { salvaChiuse(M.portate.every(p => portChiusa(p)) ? [] : M.portate.map(p => p.nome)); renderEd(); };
+window.rmPortNome = (i, v) => { const vecchio = M.portate[i].nome, l = chiuse(); if (l.includes(vecchio)) salvaChiuse(l.map(x => x === vecchio ? v : x)); M.portate[i].nome = v; segna(); };
 window.rmPortAdd = n => { M.portate.push({ nome: n, piatti: [] }); segna(); renderEd(); };
 window.rmPortDel = i => { const p = M.portate[i]; if (p.piatti.length && !confirm(`Togliere la portata "${p.nome}" con i suoi piatti?`)) return; M.portate.splice(i, 1); segna(); renderEd(); };
 window.rmPortSposta = (i, d) => { const j = i + d; if (j < 0 || j >= M.portate.length) return; [M.portate[i], M.portate[j]] = [M.portate[j], M.portate[i]]; segna(); renderEd(); };
