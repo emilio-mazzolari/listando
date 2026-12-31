@@ -629,6 +629,7 @@
         @media (prefers-reduced-motion: reduce) { .bb *, .bb *::before { animation: none !important; transition: none !important; } }
     </style>
     <script src="/listando-ui.js?v=1"></script>
+    <link rel="stylesheet" href="/giochi-arcade.css?v=1">
 </head>
 <body>
 
@@ -650,6 +651,7 @@
     <!-- HUB -->
     <section class="screen on" id="sHub">
         <p class="hub-intro">Giochi da fare in compagnia: con un solo telefono che passa di mano, oppure ognuno con il proprio.</p>
+        <div id="arSchede"></div>
         <button class="game-card" onclick="gApri('unisono')" style="border-color:#f59e0b;box-shadow:0 6px 20px rgba(245,158,11,.14)">
             <div class="gc-ico" data-ico="unisono" style="background:linear-gradient(#f59e0b, #f59e0b)"></div>
             <div>
@@ -756,6 +758,10 @@
         </button>
         <div class="game-soon">🎲 Altri giochi in arrivo</div>
     </section>
+
+    <!-- Giochi da soli o online: Sangue Freddo, Indomimando, Chi sarà?, Quattro in fila, Giallo a Villa Ortensia -->
+    <section class="screen arc" id="aHome"><div id="aHomeView"></div></section>
+    <section class="screen arc" id="aPlay"><div id="aView"></div></section>
 
     <!-- CLUESYNC: scelta modalità -->
     <section class="screen" id="dMode">
@@ -1068,6 +1074,12 @@
 <script src="/giochi-lupus-arte.js?v=3"></script>
 <script src="/giochi-lupus.js?v=6"></script>
 <script src="/giochi-lupus-tavolo.js?v=5"></script>
+<script src="/giochi-arcade.js?v=1"></script>
+<script src="/giochi-quattro.js?v=1"></script>
+<script src="/giochi-panico.js?v=1"></script>
+<script src="/giochi-chi.js?v=1"></script>
+<script src="/giochi-mimo.js?v=1"></script>
+<script src="/giochi-giallo.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ═════════════════════ Icone ═════════════════════
@@ -1130,10 +1142,12 @@ function vai(id) {
         : id[0] === 'x' && X.def ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:${X.def.colori[0]}">${ICO_PATHS[X.def.icona]}</svg>${esc(X.def.titolo)}`
         : id[0] === 'k' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#0d9488">${ICO_PATHS.cassaforte}</svg>Il Codice Segreto`
         : id[0] === 'g' && G.def ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:${G.def.colori[0]}">${ICO_PATHS[G.def.icona]}</svg>${esc(G.def.titolo)}`
+        : id[0] === 'a' && AR.def ? esc(AR.def.titolo)
         : id[0] === 'n' ? `<svg class="hdr-logo" viewBox="0 0 24 24" style="stroke:#f97316">${ICO_PATHS.ncc}</svg>Nomi Cose Città`
         : `<svg class="hdr-logo" viewBox="0 0 24 24">${ICO_PATHS.cluesync}</svg>ClueSync`;
     document.getElementById('hdrTitle').innerHTML = titolo.replace(/<svg[\s\S]*?<\/svg>/, ''); // solo il nome, senza simboli
     if (id === 'dMode') dMostraRipresa();
+    arApplicaTema();
     aggiornaPausa();
     window.scrollTo(0, 0);
 }
@@ -1183,6 +1197,8 @@ function indietro() {
     if (current === 'gPlay') { gEsci(); vai('sHub'); return; }
     if (current === 'kHome') { vai('sHub'); return; }
     if (current === 'xHome') { vai('sHub'); return; }
+    if (current === 'aHome') { arStacca(); vai('sHub'); return; }
+    if (current === 'aPlay') { arEsci(); return; }
     if (current === 'xPlay') { xEsci(); vai('sHub'); return; }
     if (current === 'kPlay') { kEsci(); vai('sHub'); return; }
     if (current === 'nPlay') { nEsci(); vai('sHub'); return; }
@@ -2238,7 +2254,7 @@ function nRender() {
     const q = new URLSearchParams(location.search);
     if (!q.get('stanza')) return;
     const gioco = q.get('gioco');
-    if (gioco === 'cassaforte' || (window.XGIOCHI && XGIOCHI[gioco])) return;
+    if (gioco === 'cassaforte' || (window.XGIOCHI && XGIOCHI[gioco]) || (window.ARGIOCHI && ARGIOCHI[gioco])) return;
     if (gioco === 'ncc') nApri();
     else if (gioco && GIOCHI[gioco]) gApri(gioco);
     else { vai('dMode'); mApri(); }
@@ -2246,7 +2262,7 @@ function nRender() {
 
 
 window.addEventListener('beforeunload', e => {
-    if (!['sHub', 'dMode', 'dSetup', 'dEnd', 'mHome', 'mPlay', 'nHome', 'nPlay', 'gHome', 'gPlay', 'kHome', 'kPlay', 'xHome', 'xPlay'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
+    if (!['sHub', 'dMode', 'dSetup', 'dEnd', 'mHome', 'mPlay', 'nHome', 'nPlay', 'gHome', 'gPlay', 'kHome', 'kPlay', 'xHome', 'xPlay', 'aHome', 'aPlay'].includes(current)) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
 <script src="/sidebar.js?v=2"></script>

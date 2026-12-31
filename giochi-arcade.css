@@ -1,0 +1,150 @@
+/* Giochi "arcade" di Listando: Sangue Freddo, Indomimando, Chi sarà?, Quattro in fila, Giallo a Villa Ortensia.
+   Tinte piatte, card con bordo, icone a linea (vedi STILE.md). Tema chiaro e scuro. */
+.arc {
+    --ac: #6a5ae0; --ac2: #feb310;
+    --a-bg: #f6f7f8; --a-card: #fff; --a-text: #16181d; --a-sub: #6b7280; --a-line: #e3e6e8; --a-soft: #f1f2f4;
+    --a-ok: #0fba8d; --a-ko: #e8483f;
+    color: var(--a-text);
+}
+body.arc-scuro { background: #12141a; }
+body.arc-scuro .page-header { background: #181b22; border-bottom-color: #232733; }
+body.arc-scuro .header-title { color: #f2f3f5; }
+body.arc-scuro .btn-back { background: #181b22; border-color: #2c313d; }
+body.arc-scuro .btn-back svg { stroke: #f2f3f5; }
+body.arc-scuro .arc { --a-bg: #12141a; --a-card: #1b1e26; --a-text: #f2f3f5; --a-sub: #9aa1ad; --a-line: #2c313d; --a-soft: #232733; }
+
+.arc .ar-card { background: var(--a-card); border: 2.5px solid var(--a-line); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+.arc .ar-card.ac { border-color: var(--ac); }
+.arc .ar-lbl { font-size: 11.5px; font-weight: 900; color: var(--a-sub); letter-spacing: .6px; text-transform: uppercase; margin-bottom: 8px; }
+.arc .ar-sub { font-size: 14px; color: var(--a-sub); font-weight: 600; line-height: 1.45; }
+.arc .ar-h { font-size: 22px; font-weight: 900; line-height: 1.15; }
+.arc .ar-c { text-align: center; }
+.arc svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+.arc .ar-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 16px; border-radius: 16px; border: 2.5px solid var(--ac); background: var(--ac); color: #fff; font-family: inherit; font-size: 16.5px; font-weight: 900; cursor: pointer; transition: transform .12s, filter .15s; min-height: 54px; }
+.arc .ar-btn:active { transform: scale(.97); }
+.arc .ar-btn:disabled { opacity: .45; cursor: default; transform: none; }
+.arc .ar-btn.sec { background: var(--a-card); color: var(--a-text); border-color: var(--a-line); }
+.arc .ar-btn.sec svg.i { color: var(--ac); }
+.arc .ar-btn.ko { background: var(--a-ko); border-color: var(--a-ko); }
+.arc .ar-btn.ok { background: var(--a-ok); border-color: var(--a-ok); }
+.arc .ar-btn.sm { padding: 10px 12px; min-height: 44px; font-size: 14.5px; border-radius: 14px; }
+.arc .ar-row { display: flex; gap: 10px; }
+.arc .ar-row > * { flex: 1; }
+.arc .ar-stack > * + * { margin-top: 10px; }
+.arc .ar-link { background: none; border: 0; color: var(--a-sub); font: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer; padding: 10px; display: inline-flex; align-items: center; gap: 6px; }
+.arc .ar-link.ko { color: var(--a-ko); }
+.arc .ar-inp { width: 100%; padding: 13px 14px; border-radius: 14px; border: 2.5px solid var(--a-line); background: var(--a-card); color: var(--a-text); font: inherit; font-size: 16px; font-weight: 700; outline: none; }
+.arc .ar-inp:focus { border-color: var(--ac); }
+.arc .ar-code-inp { text-transform: uppercase; letter-spacing: 5px; text-align: center; font-size: 21px; font-weight: 900; }
+.arc .ar-err { color: var(--a-ko); font-weight: 800; font-size: 14px; text-align: center; min-height: 20px; margin: 6px 0; }
+.arc .ar-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.arc .ar-chip { padding: 9px 14px; border-radius: 12px; border: 2px solid var(--a-line); background: var(--a-card); color: var(--a-sub); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; }
+.arc .ar-chip.on { border-color: var(--ac); color: var(--ac); background: color-mix(in srgb, var(--ac) 12%, var(--a-card)); }
+
+/* copertina del gioco */
+.arc .ar-cover { border-radius: 22px; overflow: hidden; border: 3px solid var(--ac); background: var(--ac); margin-bottom: 12px; position: relative; }
+.arc .ar-cover svg.cov { display: block; width: 100%; height: auto; }
+.arc .ar-cover .ar-cover-t { padding: 14px 16px; background: var(--a-card); border-top: 3px solid var(--ac); }
+.arc .ar-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.arc .ar-meta span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--a-sub); background: var(--a-soft); padding: 5px 9px; border-radius: 10px; }
+.arc .ar-meta svg.i { width: 14px; height: 14px; color: var(--ac); }
+
+/* scheda nella lista dei giochi */
+.game-card.ar-gc { padding: 0; overflow: hidden; flex-direction: column; align-items: stretch; gap: 0; box-shadow: none; }
+.game-card.ar-gc .ar-gc-cov { display: block; width: 100%; height: auto; aspect-ratio: 16 / 7; }
+.game-card.ar-gc .ar-gc-txt { padding: 12px 16px 14px; display: flex; align-items: center; gap: 12px; }
+.game-card.ar-gc .ar-gc-play { margin-left: auto; flex-shrink: 0; padding: 10px 16px; border-radius: 14px; color: #fff; font-weight: 900; font-size: 14px; }
+.game-card.ar-gc .gc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.ar-novita { font-size: 12px; font-weight: 900; color: #6b7280; letter-spacing: .6px; text-transform: uppercase; margin: 6px 2px 10px; }
+
+/* lobby */
+.arc .ar-code { font-size: 46px; font-weight: 900; letter-spacing: 12px; text-align: center; margin: 2px 0 6px; padding-left: 12px; color: var(--ac); }
+.arc .ar-pl { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1.5px solid var(--a-line); }
+.arc .ar-pl:first-of-type { border-top: 0; }
+.arc .ar-pl .nm { font-weight: 800; font-size: 15.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc .ar-pl .tu { color: var(--a-sub); font-weight: 700; font-size: 13px; }
+.arc .ar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--a-ok); flex-shrink: 0; }
+.arc .ar-dot.off { background: var(--a-line); }
+.arc .ar-tag { font-size: 12px; font-weight: 900; padding: 5px 9px; border-radius: 9px; background: var(--a-soft); color: var(--a-sub); white-space: nowrap; }
+.arc .ar-tag.ok { background: color-mix(in srgb, var(--a-ok) 16%, var(--a-card)); color: var(--a-ok); }
+.arc .ar-tag.ac { background: color-mix(in srgb, var(--ac) 14%, var(--a-card)); color: var(--ac); }
+.arc .ar-av { width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 15px; flex-shrink: 0; }
+
+/* barra in partita */
+.arc .ar-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 800; color: var(--a-sub); }
+.arc .ar-top .sp { flex: 1; }
+.arc .ar-ibtn { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--a-line); background: var(--a-card); color: var(--a-text); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.arc .ar-ibtn.off { color: var(--a-sub); }
+.arc .ar-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--a-card); border: 2px solid var(--a-line); border-radius: 12px; padding: 7px 10px; font-weight: 900; color: var(--a-text); }
+.arc .ar-pill svg.i { width: 16px; height: 16px; color: var(--ac); }
+
+/* timer */
+.arc .ar-timer { height: 12px; border-radius: 8px; background: var(--a-soft); overflow: hidden; margin: 6px 0 12px; }
+.arc .ar-timer i { display: block; height: 100%; width: calc(var(--p, 1) * 100%); background: var(--ac); border-radius: 8px; transition: width .2s linear; }
+.arc .ar-timer.poco i { background: var(--a-ko); animation: arPulse .5s infinite alternate; }
+@keyframes arPulse { to { opacity: .55; } }
+.arc .ar-secs { font-variant-numeric: tabular-nums; }
+
+/* classifica */
+.arc .ar-rank { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1.5px solid var(--a-line); font-weight: 800; }
+.arc .ar-rank:first-child { border-top: 0; }
+.arc .ar-rank .pos { width: 28px; height: 28px; border-radius: 9px; background: var(--a-soft); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: var(--a-sub); }
+.arc .ar-rank.p1 .pos { background: #feb310; color: #fff; }
+.arc .ar-rank.p2 .pos { background: #9aa1ad; color: #fff; }
+.arc .ar-rank.p3 .pos { background: #c98a52; color: #fff; }
+.arc .ar-rank .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc .ar-rank .pt { font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* statistiche */
+.arc .ar-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.arc .ar-stat { background: var(--a-soft); border-radius: 14px; padding: 10px 4px; text-align: center; }
+.arc .ar-stat b { display: block; font-size: 20px; font-weight: 900; color: var(--a-text); }
+.arc .ar-stat span { font-size: 11px; font-weight: 800; color: var(--a-sub); text-transform: uppercase; letter-spacing: .3px; }
+
+/* esito */
+.arc .ar-esito { text-align: center; padding: 22px 16px; border-radius: 22px; border: 3px solid var(--ac); background: var(--a-card); margin-bottom: 12px; animation: arPop .45s cubic-bezier(.2,1.4,.4,1); }
+.arc .ar-esito .big { width: 74px; height: 74px; border-radius: 22px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; background: var(--ac); color: #fff; }
+.arc .ar-esito .big svg.i { width: 40px; height: 40px; stroke-width: 2; }
+.arc .ar-esito.vinto .big { background: #feb310; }
+.arc .ar-esito.perso .big { background: var(--a-sub); }
+@keyframes arPop { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
+.arc .ar-in { animation: arIn .32s ease-out; }
+@keyframes arIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.arc .ar-shake { animation: arShake .4s; }
+@keyframes arShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.arc .ar-banner { border-radius: 16px; padding: 12px 14px; font-weight: 800; font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--ac) 12%, var(--a-card)); color: var(--a-text); border: 2px solid color-mix(in srgb, var(--ac) 40%, var(--a-card)); animation: arIn .3s; }
+.arc .ar-banner.ko { background: color-mix(in srgb, var(--a-ko) 12%, var(--a-card)); border-color: color-mix(in srgb, var(--a-ko) 40%, var(--a-card)); }
+.arc .ar-banner.ok { background: color-mix(in srgb, var(--a-ok) 12%, var(--a-card)); border-color: color-mix(in srgb, var(--a-ok) 40%, var(--a-card)); }
+.arc .ar-banner svg.i { color: var(--ac); }
+.arc .ar-banner.ko svg.i { color: var(--a-ko); }
+.arc .ar-banner.ok svg.i { color: var(--a-ok); }
+
+/* avviso a tutto schermo per il nuovo turno */
+.ar-flash { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 400; background: var(--ac, #6a5ae0); color: #fff; font-weight: 900; font-size: 22px; padding: 18px 26px; border-radius: 20px; pointer-events: none; animation: arFlash 1.4s forwards; font-family: 'Segoe UI', system-ui, sans-serif; text-align: center; max-width: 86vw; }
+@keyframes arFlash { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.8); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } 25% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%); } }
+
+/* tutorial e regole */
+.ar-modal { position: fixed; inset: 0; z-index: 300; background: rgba(10, 12, 18, .55); display: flex; align-items: flex-end; justify-content: center; animation: arFade .2s; }
+@keyframes arFade { from { opacity: 0; } }
+.ar-modal .ar-sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--a-card); border-radius: 24px 24px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); animation: arUp .28s cubic-bezier(.2,.9,.3,1); }
+@media (min-width: 700px) { .ar-modal { align-items: center; } .ar-modal .ar-sheet { border-radius: 24px; } }
+@keyframes arUp { from { transform: translateY(40px); opacity: .4; } }
+.ar-modal .ar-tut-ill { border-radius: 18px; overflow: hidden; border: 2.5px solid var(--a-line); margin-bottom: 14px; background: var(--a-soft); }
+.ar-modal .ar-tut-ill svg { display: block; width: 100%; height: auto; }
+.ar-modal .ar-dots { display: flex; gap: 6px; justify-content: center; margin: 12px 0; }
+.ar-modal .ar-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--a-line); }
+.ar-modal .ar-dots i.on { background: var(--ac); width: 22px; border-radius: 6px; }
+.arc .ar-rules ul, .ar-modal .ar-rules ul { padding-left: 18px; }
+.arc .ar-rules li, .ar-modal .ar-rules li { margin: 6px 0; font-size: 14.5px; line-height: 1.45; color: var(--a-text); font-weight: 600; }
+.arc .ar-rules b, .ar-modal .ar-rules b { font-weight: 900; }
+
+/* countdown di avvio */
+.arc .ar-count { font-size: 110px; font-weight: 900; text-align: center; color: var(--ac); line-height: 1; margin: 30px 0 10px; animation: arPop .5s; }
+
+@media (min-width: 900px) {
+    .wrap:has(> #aPlay.on) { max-width: 760px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .arc *, .ar-flash, .ar-modal * { animation: none !important; transition: none !important; }
+}
