@@ -114,6 +114,26 @@ function gConnetti() {
       });
     vai('gPlay'); gRender();
 }
+// Orologio dei giochi a tempo: l'arbitro fa avanzare le fasi scadute (s.scad), tutti aggiornano i conti alla rovescia
+let gPausaDa = 0;
+setInterval(() => {
+    const s = G.state; if (!s || current !== 'gPlay' || !G.def) return;
+    document.querySelectorAll('#gView [data-scad]').forEach(el => {
+        const r = Math.max(0, +el.dataset.scad - Date.now()), tot = +el.dataset.tot || 1;
+        const t = el.querySelector('.gt-n'), b = el.querySelector('.gt-b i');
+        if (t) t.textContent = Math.ceil(r / 1000);
+        if (b) b.style.width = Math.min(100, r / tot * 100) + '%';
+        el.classList.toggle('poco', r < 5000);
+    });
+    if (G.def.ogniTick) G.def.ogniTick(s, gCtx());
+    if (!G.def.tick || !gSonoArb() || s.closed) return;
+    if (s.paused) { gPausaDa = gPausaDa || Date.now(); return; }
+    if (gPausaDa) { if (s.scad) s.scad += Date.now() - gPausaDa; gPausaDa = 0; gInvia(); return; }
+    if (G.def.tick(s, gCtx())) gInvia();
+}, 400);
+function gTimerHtml(scad, tot) {
+    return `<div class="g-timer" data-scad="${scad}" data-tot="${tot}"><span class="gt-n">${Math.max(0, Math.ceil((scad - Date.now()) / 1000))}</span><span class="gt-b"><i style="width:${Math.max(0, Math.min(100, (scad - Date.now()) / tot * 100))}%"></i></span></div>`;
+}
 function gEsci() { if (G.ch) { try { sbClient().removeChannel(G.ch); } catch (e) {} G.ch = null; } }
 async function gChiudiStanza() {
     if (!confirm('Chiudere la stanza? La partita finisce per tutti.')) return;
@@ -267,7 +287,10 @@ const SPETTRI = [
     ['Lavoro noioso', 'Lavoro da sogno'], ['Vacanza rilassante', 'Vacanza faticosa'], ['Piatto semplice', 'Piatto raffinato'], ['Cosa da fare da soli', 'Cosa da fare in gruppo'], ['Sopportabile', 'Insopportabile'],
     ['Bugia innocente', 'Bugia grave'], ['Sottovoce', 'Urlato'], ['Abitudine sana', 'Vizio'], ['Film da ridere', 'Film da piangere'], ['Infantile', 'Maturo']
 ];
-const SIN = { val: 50, sentTurn: -1 };
+const SIN = { val: 50, sentTurn: -1, turn: -1, mosso: false, inviato: -1 };
+// secondi per scrivere l'indizio, per scegliere, per guardare il risultato
+const SIN_RITMI = { veloce: [20, 12, 5], normale: [30, 20, 7], calmo: [45, 30, 10] };
+const sinTempi = s => SIN_RITMI[s.ritmo] || SIN_RITMI.normale;
 const SIN_COL = ['#f43f5e', '#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1', '#84cc16', '#f97316', '#06b6d4', '#a855f7'];
 function sinPunti(d) { d = Math.abs(d); return d <= 4 ? 4 : d <= 11 ? 3 : d <= 18 ? 2 : 0; }
 function sinXY(v, r) { const a = Math.PI * (1 - v / 100); return [100 + r * Math.cos(a), 104 - r * Math.sin(a)]; }
@@ -312,7 +335,7 @@ function sinDialHandlers() {
         const p = pt.matrixTransform(svg.getScreenCTM().inverse());
         let a = Math.atan2(104 - p.y, p.x - 100);
         if (a < 0) a = p.x < 100 ? Math.PI : 0;
-        SIN.val = Math.round(Math.max(0, Math.min(100, (1 - a / Math.PI) * 100)) * 10) / 10;
+        SIN.val = Math.round(Math.max(0, Math.min(100, (1 - a / Math.PI) * 100)) * 10) / 10; SIN.mosso = true;
         sinAggiornaAgo();
     };
     let drag = false;
@@ -325,21 +348,23 @@ function sinAggiornaAgo() {
     const [x, y] = sinXY(SIN.val, 86);
     const l = g.querySelector('line'); l.setAttribute('x2', x.toFixed(2)); l.setAttribute('y2', y.toFixed(2));
 }
-function sinNudge(d) { SIN.val = Math.max(0, Math.min(100, SIN.val + d)); sinAggiornaAgo(); }
+function sinNudge(d) { SIN.val = Math.max(0, Math.min(100, SIN.val + d)); SIN.mosso = true; sinAggiornaAgo(); }
 
 registraGioco({
     id: 'sintonia', titolo: 'Sintonia', emoji: '📡', icona: 'sintonia', colori: ['#06b6d4', '#6366f1'], min: 2,
     sottotitolo: 'Leggi nella mente degli altri: un indizio per centrare un punto nascosto tra due estremi.',
     regole: `<ul class="rules">
-        <li>A turno un giocatore è il <b>sensitivo</b>: solo lui vede dove si trova il <b>bersaglio</b> sulla scala tra due estremi (es. Freddo ◀▶ Caldo).</li>
-        <li>Scrive un <b>indizio</b> che secondo lui sta proprio lì: per "Freddo ◀▶ Caldo" con il bersaglio a metà potrebbe dire "tè tiepido".</li>
-        <li>Gli altri, ognuno dal proprio telefono, ruotano la <b>manopola</b> dove pensano sia il bersaglio.</li>
-        <li>Punti a chi indovina: <b>4</b> al centro, <b>3</b> vicino, <b>2</b> ai bordi. Il sensitivo prende la <b>media</b> dei punti degli altri: conviene dare indizi chiari!</li>
+        <li>A turno un giocatore fa da <b>guida</b>: solo lui vede dove si trova il <b>bersaglio</b> sulla scala tra due estremi (es. Freddo ◀▶ Caldo).</li>
+        <li>Ha pochi secondi per scrivere un <b>indizio</b> che secondo lui sta proprio lì: per "Freddo ◀▶ Caldo" con il bersaglio a metà potrebbe dire "tè tiepido". Se il tempo scade, perde il turno.</li>
+        <li>Gli altri, ognuno dal proprio telefono, ruotano la <b>manopola</b> prima che scada il tempo: vale la posizione in cui la lasciano.</li>
+        <li>Punti a chi indovina: <b>4</b> al centro, <b>3</b> vicino, <b>2</b> ai bordi. La guida prende la <b>media</b> dei punti degli altri: conviene dare indizi chiari!</li>
+        <li>Il <b>ritmo</b> decide quanto tempo c'è: Veloce, Normale o Calmo.</li>
     </ul>`,
-    cfgDefault: { giri: 1 },
-    cfgHtml: c => gStepperHtml('Quante volte ognuno fa il sensitivo', 'giri', 1, 3, c.giri),
-    init: c => ({ cfg: c, giri: c.giri || 1, turn: 0, tot: 0, order: [], psy: '', card: null, target: 50, clue: '', guesses: {}, used: [], cambi: 0, last: {} }),
-    riassunto: s => `Ognuno fa il sensitivo <b>${s.giri}</b> ${s.giri > 1 ? 'volte' : 'volta'}`,
+    cfgDefault: { giri: 1, ritmo: 'normale' },
+    cfgHtml: c => gStepperHtml('Quante volte ognuno fa da guida', 'giri', 1, 3, c.giri) +
+        `<div class="hint" style="margin:12px 0 8px">Ritmo</div><div class="chips-wrap">${[['veloce', 'Veloce · 20 s'], ['normale', 'Normale · 30 s'], ['calmo', 'Calmo · 45 s']].map(([k, t]) => `<button class="chip-cat${(c.ritmo || 'normale') === k ? ' on' : ''}" onclick="gCfgSet('ritmo','${k}')">${t}</button>`).join('')}</div>`,
+    init: c => ({ cfg: c, giri: c.giri || 1, ritmo: c.ritmo || 'normale', scad: 0, saltato: false, turn: 0, tot: 0, order: [], psy: '', card: null, target: 50, clue: '', guesses: {}, used: [], cambi: 0, last: {} }),
+    riassunto: s => `Ognuno fa da guida <b>${s.giri}</b> ${s.giri > 1 ? 'volte' : 'volta'} · ritmo <b>${(s.ritmo || 'normale')}</b>: ${sinTempi(s)[0]} s per l'indizio, ${sinTempi(s)[1]} s per scegliere`,
     progresso: s => `Turno ${s.turn}/${s.tot}`,
     start(s) {
         s.order = gShuffle(gOnline(s).map(p => p.id));
@@ -355,13 +380,27 @@ registraGioco({
     },
     prossimo(s) {
         if (s.turn >= s.tot) { s.phase = 'end'; return; }
-        // salta i sensitivi non collegati
+        // salta le guide non collegate
         let id = s.order[s.turn % s.order.length], tries = 0;
         while (!G.present[id] && tries++ < s.order.length) { s.turn++; if (s.turn >= s.tot) { s.phase = 'end'; return; } id = s.order[s.turn % s.order.length]; }
         s.turn++;
-        s.psy = id; s.clue = ''; s.guesses = {}; s.cambi = 0; s.last = {};
+        s.psy = id; s.clue = ''; s.guesses = {}; s.cambi = 0; s.last = {}; s.saltato = false;
         this.nuovaCarta(s);
-        s.phase = 'clue';
+        s.phase = 'clue'; s.scad = Date.now() + sinTempi(s)[0] * 1000;
+    },
+    // fasi a tempo: indizio non arrivato = turno perso; scelte chiuse alla scadenza; risultato che passa da solo
+    tick(s) {
+        const now = Date.now();
+        if (!s.scad || now < s.scad) return false;
+        if (s.phase === 'clue') { s.saltato = true; s.last = {}; s.phase = 'reveal'; s.scad = now + 4000; return true; }
+        if (s.phase === 'guess' && now > s.scad + 1200) { this.rivela(s); return true; } // un attimo in più per le lancette inviate all'ultimo
+        if (s.phase === 'reveal') { this.prossimo(s); return true; }
+        return false;
+    },
+    // allo scadere, chi ha mosso la lancetta senza confermare la invia così com'è
+    ogniTick(s, ctx) {
+        if (s.phase !== 'guess' || s.psy === ctx.me || s.guesses[ctx.me] != null || !SIN.mosso || SIN.inviato === s.turn) return;
+        if (s.scad - Date.now() < 700) { SIN.inviato = s.turn; gAction('guess', { v: SIN.val }); }
     },
     indovini(s) { return s.players.filter(p => p.id !== s.psy && (G.present[p.id] || s.guesses[p.id] != null)); },
     forse(s) {
@@ -374,19 +413,19 @@ registraGioco({
         Object.entries(s.guesses).forEach(([id, v]) => { const p = sinPunti(v - s.target); pts[id] = p; somma += p; n++; s.scores[id] = (s.scores[id] || 0) + p; });
         const pp = n ? Math.round(somma / n) : 0;
         pts[s.psy] = pp; s.scores[s.psy] = (s.scores[s.psy] || 0) + pp;
-        s.last = pts; s.phase = 'reveal';
+        s.last = pts; s.phase = 'reveal'; s.scad = Date.now() + sinTempi(s)[2] * 1000;
     },
     presenze(s) { return this.forse(s); },
     azione(s, a, ctx) {
         switch (a.type) {
             case 'card':
                 if (s.phase !== 'clue' || a.from !== s.psy || s.cambi >= 2) return false;
-                s.cambi++; this.nuovaCarta(s); return true;
+                s.cambi++; this.nuovaCarta(s); s.scad += 5000; return true;
             case 'clue': {
                 if (s.phase !== 'clue' || a.from !== s.psy) return false;
                 const v = String(a.text || '').trim().slice(0, 60);
                 if (!v) return false;
-                s.clue = v; s.phase = 'guess'; return true;
+                s.clue = v; s.phase = 'guess'; s.scad = Date.now() + sinTempi(s)[1] * 1000; return true;
             }
             case 'guess': {
                 if (s.phase !== 'guess' || a.from === s.psy) return false;
@@ -398,27 +437,29 @@ registraGioco({
                 if (s.phase !== 'guess' || a.from !== ctx.arbId || !Object.keys(s.guesses).length) return false;
                 this.rivela(s); return true;
             case 'next':
-                if (s.phase !== 'reveal' || a.from !== ctx.arbId) return false;
+                if (s.phase !== 'reveal' || !(a.from === ctx.arbId || a.from === s.psy)) return false;
                 this.prossimo(s); return true;
         }
         return false;
     },
-    onState(prev, s) { if (!prev || prev.turn !== s.turn) { SIN.val = 50; } },
+    onState(prev, s) {},
     render(s, ctx) {
         const io = ctx.me, psyName = gNome(s, s.psy), sonoPsy = s.psy === io;
+        if (SIN.turn !== s.turn) { SIN.turn = s.turn; SIN.val = 50; SIN.mosso = false; }
+        const T = sinTempi(s), timer = tot => s.scad ? gTimerHtml(s.scad, tot * 1000) : '';
         const col = id => SIN_COL[Math.max(0, s.players.findIndex(p => p.id === id)) % SIN_COL.length];
         if (s.phase === 'clue') {
-            if (sonoPsy) return `<div class="hint center">Sei il <b>sensitivo</b>! Solo tu vedi il bersaglio.</div>
+            if (sonoPsy) return `${timer(T[0])}<div class="hint center">Tocca a te fare da <b>guida</b>: solo tu vedi il bersaglio. Scrivi l'indizio prima che scada il tempo!</div>
                 ${sinCarta(s.card)}${sinQuadrante({ target: s.target })}
-                ${s.cambi < 2 ? `<div class="center"><button class="link-btn" onclick="gAction('card')">🔄 Cambia carta (${2 - s.cambi} rimaste)</button></div>` : ''}
+                ${s.cambi < 2 ? `<div class="center"><button class="link-btn" onclick="gAction('card')">🔄 Cambia carta (${2 - s.cambi} rimaste, +5 s)</button></div>` : ''}
                 <div class="box"><div class="lbl">Il tuo indizio</div>
                 <input class="inp" id="sinClue" data-keep="sinclue${s.turn}" maxlength="60" placeholder="Una parola o una frase breve" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('clue',{text:gInputVal('sinClue')})">
                 <button class="big-btn" style="margin-top:10px" onclick="gAction('clue',{text:gInputVal('sinClue')})">Invia indizio</button></div>`;
-            return `<div class="box center"><div class="ico-big">${ICO.sintonia}</div><div class="hint">Il sensitivo è</div><div class="who">${esc(psyName)}</div><div class="hint">sta cercando l'indizio giusto…</div></div>${sinCarta(s.card)}${sinQuadrante({})}`;
+            return `${timer(T[0])}<div class="box center"><div class="ico-big">${ICO.sintonia}</div><div class="hint">Fa da guida</div><div class="who">${esc(psyName)}</div><div class="hint">sta cercando l'indizio giusto… tenetevi pronti!</div></div>${sinCarta(s.card)}${sinQuadrante({})}`;
         }
         if (s.phase === 'guess') {
             const ind = this.indovini(s), fatti = ind.filter(p => s.guesses[p.id] != null).length;
-            const clue = `<div class="sin-clue"><div class="wl">Indizio di ${esc(psyName)}</div><div class="w">“${esc(s.clue)}”</div></div>`;
+            const clue = timer(T[1]) + `<div class="sin-clue"><div class="wl">Indizio di ${esc(psyName)}</div><div class="w">“${esc(s.clue)}”</div></div>`;
             if (sonoPsy) return clue + sinCarta(s.card) + sinQuadrante({ target: s.target }) + `<div class="hint center">Gli altri stanno ruotando la manopola: <b>${fatti}/${ind.length}</b></div>`;
             const mio = s.guesses[io];
             if (mio != null) return clue + sinCarta(s.card) + sinQuadrante({ needles: [{ v: mio, col: col(io), big: true }] }) +
@@ -430,14 +471,18 @@ registraGioco({
                  <button class="big-btn" onclick="gAction('guess',{v:SIN.val})">🎯 Conferma</button>
                  <div class="hint center" style="margin-top:8px">Hanno risposto: ${fatti}/${ind.length}</div>`;
         }
+        if (s.phase === 'reveal' && s.saltato) {
+            return `<div class="box center"><div class="ico-big">${ICO.sintonia}</div><div class="who" style="font-size:22px">Tempo scaduto!</div><div class="hint">${esc(psyName)} non ha dato l'indizio in tempo: turno perso.</div></div>` +
+                (s.turn >= s.tot ? '' : `<div class="hint center">Si passa al prossimo turno…</div>`) + timer(4);
+        }
         if (s.phase === 'reveal') {
             const needles = Object.entries(s.guesses).map(([id, v]) => ({ v, col: col(id), label: gNome(s, id).slice(0, 1).toUpperCase() }));
             const righe = Object.entries(s.last).sort((a, b) => b[1] - a[1]).map(([id, p]) =>
-                `<div><span style="width:14px;height:14px;border-radius:50%;background:${id === s.psy ? '#1e293b' : col(id)};display:inline-block;margin-top:3px"></span><b>${esc(gNome(s, id))}${id === s.psy ? ' (sensitivo)' : ''}</b><span style="font-weight:900;color:${p ? 'var(--ok)' : '#999'}">+${p}</span></div>`).join('');
+                `<div><span style="width:14px;height:14px;border-radius:50%;background:${id === s.psy ? '#1e293b' : col(id)};display:inline-block;margin-top:3px"></span><b>${esc(gNome(s, id))}${id === s.psy ? ' (guida)' : ''}</b><span style="font-weight:900;color:${p ? 'var(--ok)' : '#999'}">+${p}</span></div>`).join('');
             return `<div class="sin-clue"><div class="wl">Indizio di ${esc(psyName)}</div><div class="w">“${esc(s.clue)}”</div></div>` +
                 sinCarta(s.card) + sinQuadrante({ target: s.target, needles }) +
                 `<div class="box"><div class="lbl">Punti del turno</div><div class="history">${righe}</div></div>` +
-                (ctx.isArb ? `<button class="big-btn" onclick="gAction('next')">${s.turn >= s.tot ? 'Classifica finale 🏁' : 'Prossimo turno →'}</button>` : `<div class="hint center">In attesa di ${esc(gNome(s, ctx.arbId))}…</div>`);
+                timer(T[2]) + (ctx.isArb || sonoPsy ? `<button class="big-btn" onclick="gAction('next')">${s.turn >= s.tot ? 'Classifica finale 🏁' : 'Prossimo turno subito →'}</button>` : `<div class="hint center">${s.turn >= s.tot ? 'Tra poco la classifica finale…' : 'Tra poco il prossimo turno…'}</div>`);
         }
         return '';
     },
