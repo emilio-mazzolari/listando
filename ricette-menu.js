@@ -90,13 +90,11 @@ body.rm-modo .rm-solo-ric{display:none}
 .rm-mini{width:30px;height:30px;border-radius:9px;border:none;background:var(--white);cursor:pointer;color:#777;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .rm-piatto{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--grey-light)}
 .rm-piatto img,.rm-ph{width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#fff1e8;display:flex;align-items:center;justify-content:center;color:var(--accent)}
-.rm-fatto{width:30px;height:30px;border-radius:50%;border:2.5px solid #cfd4d8;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:transparent;padding:0;transition:background .15s,border-color .15s}
+.rm-fatto{width:22px;height:22px;border-radius:50%;border:2px solid #cfd4d8;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:transparent;padding:0;transition:background .15s,border-color .15s}
 .rm-fatto:hover{border-color:#0fba8d;color:#0fba8d}
-.rm-fatto .rm-i{width:17px;height:17px;stroke-width:3}
+.rm-fatto .rm-i{width:13px;height:13px;stroke-width:3.2}
 .rm-piatto.fatto{background:#e7f8f2}
 .rm-piatto.fatto .rm-fatto{background:#0fba8d;border-color:#0fba8d;color:#fff}
-.rm-piatto.fatto .rm-piatto-t>span,.rm-piatto.fatto .rm-piatto-t>.rm-nome{text-decoration:line-through;text-decoration-thickness:2px;color:#6b8f82}
-.rm-piatto.fatto img,.rm-piatto.fatto .rm-ph{opacity:.55}
 .rm-pronti{font-size:12px;font-weight:800;color:#0a9873;white-space:nowrap}
 .rm-piatto-t{flex:1;min-width:0;font-size:14px;font-weight:800}
 .rm-piatto-t small{display:block;font-size:11.5px;color:#999;font-weight:700;margin-top:2px}
