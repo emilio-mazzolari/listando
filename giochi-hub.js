@@ -110,7 +110,7 @@ const DUR_AR = { panico: 3, mimo: 15, chi: 8, quattro: 5, giallo: 25 }, DIFF_AR 
 function scheda(x) {
     if (x.ar) {
         const d = ARGIOCHI[x.id]; if (!d) return null;
-        return { id: x.id, t: d.titolo, c: d.colore, ct: d.coloreTesto, b: d.breve, min: d.id === 'chi' || d.id === 'quattro' ? 2 : d.min === 2 && d.id === 'mimo' ? 1 : d.min, max: d.max, dur: DUR_AR[x.id], d: DIFF_AR[x.id], tipi: TIPI_AR[x.id], solo: 1, online: 1, nuovo: 1, go: `arApri('${x.id}')`, cop: d.copertina };
+        return { id: x.id, t: d.titolo, c: d.colore, ct: d.coloreTesto, b: d.breve, min: d.id === 'chi' || d.id === 'quattro' ? 2 : d.min === 2 && d.id === 'mimo' ? 1 : d.min, max: d.max, dur: DUR_AR[x.id], d: DIFF_AR[x.id], tipi: TIPI_AR[x.id], solo: 1, online: 1, telefono: x.id === 'mimo' ? 1 : 0, nuovo: 1, go: `arApri('${x.id}')`, cop: d.copertina };
     }
     return Object.assign({ cop: COP[x.id] }, x);
 }

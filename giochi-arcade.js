@@ -116,7 +116,7 @@ function arCoriandoli() {
 function arStatsTutte() { try { return JSON.parse(localStorage.getItem('arc_stats') || '{}'); } catch (e) { return {}; } }
 function arStats(id) { return Object.assign({ giocate: 0, vinte: 0, pari: 0, perse: 0, punti: 0, record: 0, serie: 0, serieMax: 0, top: [] }, arStatsTutte()[id] || {}); }
 function arRegistraEsito(s) {
-    const def = AR.def; if (!def || !s || !s.fine || !(s.inGioco || []).includes(AR.me)) return;
+    const def = AR.def; if (!def || !s || !s.fine || s.tel || !(s.inGioco || []).includes(AR.me)) return;
     const chiave = (AR.locale ? 'solo' : AR.code) + '-' + s.partite + '-' + (s.g && s.g.seed || '');
     let fatti; try { fatti = JSON.parse(localStorage.getItem('arc_fatti') || '[]'); } catch (e) { fatti = []; }
     if (fatti.includes(chiave)) return;
@@ -183,10 +183,11 @@ function arRenderHome() {
     ${solo || ses ? `<div class="ar-card ac"><div class="ar-lbl">Partita in corso</div><div class="ar-stack">
         ${solo ? `<button class="ar-btn" onclick="arRiprendiSolo()">${arI('rientra')}Riprendi la partita da solo</button>` : ''}
         ${ses ? `<button class="ar-btn${solo ? ' sec' : ''}" onclick="arRientra()">${arI('rientra')}Rientra nella stanza ${esc(ses.code)}</button>` : ''}</div></div>` : ''}
-    <div class="ar-card"><div class="ar-lbl">${arI('solo', 'style="width:15px;height:15px;vertical-align:-3px"')} Gioca da solo</div>
+    <div class="ar-card"><div class="ar-lbl">${arI('solo', 'style="width:15px;height:15px;vertical-align:-3px"')} ${def.soloTitolo || 'Gioca da solo'}</div>
         <div class="ar-sub">${def.soloTesto}</div>
-        ${arCfgHtml(def.soloCfg, AR.cfg, 'arCfgSet')}
-        <button class="ar-btn" style="margin-top:14px" onclick="arSolo()">${arI('via')}Inizia da solo</button></div>
+        ${arCfgHtml(def.soloCfg, AR.cfg, 'arCfgSet')}${def.soloExtra ? def.soloExtra(AR.cfg) : ''}
+        <div class="ar-sub" id="arSoloErr" style="color:var(--a-ko);font-weight:800;margin-top:8px"></div>
+        <button class="ar-btn" style="margin-top:10px" onclick="arSolo()">${arI('via')}${def.soloBottone ? def.soloBottone(AR.cfg) : 'Inizia da solo'}</button></div>
     <div class="ar-card"><div class="ar-lbl">${arI('online', 'style="width:15px;height:15px;vertical-align:-3px"')} Gioca online</div>
         <div class="ar-sub" style="margin-bottom:10px">${def.onlineTesto}</div>
         <input class="ar-inp" id="arName" maxlength="16" placeholder="Il tuo nome" value="${esc(nome)}" autocomplete="off">
@@ -263,6 +264,8 @@ function arCtx() {
 function arSolo() {
     const def = AR.def;
     localStorage.setItem('arc_cfg_' + def.id, JSON.stringify(AR.cfg));
+    const errore = def.soloErrore && def.soloErrore(AR.cfg);
+    if (errore) { const e = document.getElementById('arSoloErr'); if (e) e.textContent = errore; else alert(errore); return; }
     const parti = () => {
         arStacca();
         AR.locale = true; AR.code = ''; AR.me = mId(); AR.name = localStorage.getItem('giochi_nome') || 'Tu';
@@ -592,7 +595,7 @@ function arRender() {
     const scrollY = window.scrollY;
     const s = AR.state, ctx = arCtx(), def = AR.def;
     let h = '';
-    const barra = `<div class="ar-top">${AR.locale ? `<span class="ar-pill">${arI('solo')}Da solo</span>` : `<span class="ar-pill" title="Codice stanza">${arI(AR.ch ? 'wifi' : 'nowifi')}${esc(AR.code)}</span>`}
+    const barra = `<div class="ar-top">${AR.locale ? `<span class="ar-pill">${arI('solo')}${s.tel ? 'Un telefono' : 'Da solo'}</span>` : `<span class="ar-pill" title="Codice stanza">${arI(AR.ch ? 'wifi' : 'nowifi')}${esc(AR.code)}</span>`}
         <span class="sp"></span>
         <button class="ar-ibtn" onclick="arRegole()" aria-label="Regole">${arI('regole')}</button>
         <button class="ar-ibtn${arSuoniOn() ? '' : ' off'}" onclick="arToggleSuoni()" aria-label="Suoni">${arI(arSuoniOn() ? 'suono' : 'muto')}</button>
@@ -675,7 +678,7 @@ function arFine(s, ctx) {
             <div class="ar-h">${esc(titolo)}</div>${f.testo ? `<div class="ar-sub" style="margin-top:6px">${f.testo}</div>` : ''}
             ${rec ? `<div class="ar-banner ok" style="margin:12px 0 0;justify-content:center">${arI('stella')}Nuovo record personale!</div>` : ''}</div>
         ${def.renderFine ? def.renderFine(s, ctx) : ''}
-        ${f.punti ? `<div class="ar-card"><div class="ar-lbl">Classifica</div>${cl.map((x, i) => `<div class="ar-rank p${i + 1}"><span class="pos">${i + 1}</span>${arAvatar(arGiocatore(s, x.id))}<span class="nm">${esc(x.n)}${x.id === AR.me ? ' (tu)' : ''}</span><span class="pt">${x.t}</span></div>`).join('')}</div>` : ''}
+        ${f.punti ? `<div class="ar-card"><div class="ar-lbl">Classifica</div>${cl.map((x, i) => `<div class="ar-rank p${i + 1}"><span class="pos">${i + 1}</span>${arAvatar(arGiocatore(s, x.id))}<span class="nm">${esc(x.n)}${x.id === AR.me && !s.tel ? ' (tu)' : ''}</span><span class="pt">${x.t}</span></div>`).join('')}</div>` : ''}
         ${AR.locale ? `<button class="ar-btn" onclick="arRicomincia()">${arI('rientra')}Gioca ancora</button>`
             : `<button class="ar-btn${io_pronto ? ' sec' : ''}" onclick="arAction('pronto',{v:${!io_pronto}})">${arI(io_pronto ? 'attesa' : 'rientra')}${io_pronto ? 'Aspetto gli altri… (annulla)' : 'Rivincita'}</button>
                <div class="ar-sub ar-c" style="margin-top:8px">Pronti per la rivincita: ${pronti} di ${on.length}. Si riparte quando tutti hanno premuto Rivincita.</div>
