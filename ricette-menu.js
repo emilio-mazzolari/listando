@@ -90,6 +90,14 @@ body.rm-modo .rm-solo-ric{display:none}
 .rm-mini{width:30px;height:30px;border-radius:9px;border:none;background:var(--white);cursor:pointer;color:#777;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .rm-piatto{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--grey-light)}
 .rm-piatto img,.rm-ph{width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#fff1e8;display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.rm-fatto{width:30px;height:30px;border-radius:50%;border:2.5px solid #cfd4d8;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:transparent;padding:0;transition:background .15s,border-color .15s}
+.rm-fatto:hover{border-color:#0fba8d;color:#0fba8d}
+.rm-fatto .rm-i{width:17px;height:17px;stroke-width:3}
+.rm-piatto.fatto{background:#e7f8f2}
+.rm-piatto.fatto .rm-fatto{background:#0fba8d;border-color:#0fba8d;color:#fff}
+.rm-piatto.fatto .rm-piatto-t>span,.rm-piatto.fatto .rm-piatto-t>.rm-nome{text-decoration:line-through;text-decoration-thickness:2px;color:#6b8f82}
+.rm-piatto.fatto img,.rm-piatto.fatto .rm-ph{opacity:.55}
+.rm-pronti{font-size:12px;font-weight:800;color:#0a9873;white-space:nowrap}
 .rm-piatto-t{flex:1;min-width:0;font-size:14px;font-weight:800}
 .rm-piatto-t small{display:block;font-size:11.5px;color:#999;font-weight:700;margin-top:2px}
 .rm-piatto-t .rm-w{color:#c25e00}
@@ -458,7 +466,7 @@ function renderEd() {
     <div class="rm-sez rm-o3" style="--c:#0fba8d;--cb:#e7f8f2">
         <div class="rm-sez-t">${I('portate')}Portate${M.portate.length > 1 ? `<span class="rm-tutte" role="button" onclick="rmPortTutte()">${M.portate.every(p => portChiusa(p)) ? 'Apri tutte' : 'Chiudi tutte'}</span>` : ''}</div>
         ${M.portate.map((p, i) => `<div class="rm-port${portChiusa(p) ? ' chiusa' : ''}">
-            <div class="rm-port-h"><span class="rm-port-tg" role="button" tabindex="0" title="${portChiusa(p) ? 'Apri' : 'Chiudi'}" onclick="rmPortApri(${i})">${I('giu')}</span><input value="${esc(p.nome)}" oninput="rmPortNome(${i},this.value)" aria-label="Nome portata">${portChiusa(p) ? `<span class="rm-port-n">${p.piatti.length ? p.piatti.length + (p.piatti.length === 1 ? ' piatto' : ' piatti') : 'vuota'}</span>` : ''}
+            <div class="rm-port-h"><span class="rm-port-tg" role="button" tabindex="0" title="${portChiusa(p) ? 'Apri' : 'Chiudi'}" onclick="rmPortApri(${i})">${I('giu')}</span><input value="${esc(p.nome)}" oninput="rmPortNome(${i},this.value)" aria-label="Nome portata">${p.piatti.length && p.piatti.some(x => x.fatto) ? `<span class="rm-pronti">${p.piatti.filter(x => x.fatto).length}/${p.piatti.length} pronti</span>` : ''}${portChiusa(p) ? `<span class="rm-port-n">${p.piatti.length ? p.piatti.length + (p.piatti.length === 1 ? ' piatto' : ' piatti') : 'vuota'}</span>` : ''}
                 <button class="rm-mini" title="Su" onclick="rmPortSposta(${i},-1)" ${i ? '' : 'disabled style="opacity:.3"'}>${I('su')}</button>
                 <button class="rm-mini" title="Giù" onclick="rmPortSposta(${i},1)" ${i < M.portate.length - 1 ? '' : 'disabled style="opacity:.3"'}>${I('giu')}</button>
                 <button class="rm-mini" title="Togli portata" onclick="rmPortDel(${i})">${I('x')}</button></div>
@@ -481,9 +489,10 @@ function piattoHtml(x, i, j) {
     const gu = gusti(x);
     const w = [...c.map(k => `<span class="rm-w">${I('avviso')} contiene ${k.reg.cosa}: ${k.chi.map(o => esc(nomeOsp(o))).join(', ')}</span>`),
         ...gu.nonPiace.map(z => `<span class="rm-w">${I('no')} non piace a ${esc(nomeOsp(z.o))}: ${esc(z.g)}</span>`)].join('<br>');
-    return `<div class="rm-piatto">${img}
-        <div class="rm-piatto-t">${r && ricette.some(z => z.id === r.id) ? `<span class="rm-link" onclick="apriDettaglio(${r.id})">${esc(r.titolo)}</span>` : esc(nomePiatto(x))}
-            <small>${sub.join('')}</small>${w ? `<small>${w}</small>` : ''}</div>
+    return `<div class="rm-piatto${x.fatto ? ' fatto' : ''}">
+        <button class="rm-fatto" title="${x.fatto ? 'Pronto: tocca per togliere' : 'Segna come pronto'}" aria-pressed="${x.fatto ? 'true' : 'false'}" onclick="rmFatto(${i},${j})">${I('ok')}</button>${img}
+        <div class="rm-piatto-t">${r && ricette.some(z => z.id === r.id) ? `<span class="rm-link" onclick="apriDettaglio(${r.id})">${esc(r.titolo)}</span>` : `<span class="rm-nome">${esc(nomePiatto(x))}</span>`}
+            <small>${x.fatto ? '<b style="color:#0a9873">Pronto</b> · ' : ''}${sub.join('')}</small>${w ? `<small>${w}</small>` : ''}</div>
         <button class="rm-mini" title="Su" onclick="rmPiattoSposta(${i},${j},-1)" ${j ? '' : 'disabled style="opacity:.3"'}>${I('su')}</button>
         <button class="rm-x" title="Togli" onclick="rmPiattoDel(${i},${j})">${I('x')}</button></div>`;
 }
@@ -618,6 +627,7 @@ const portChiusa = p => chiuse().includes(p.nome);
 const salvaChiuse = l => localStorage.setItem(chiaveChiuse(), JSON.stringify([...new Set(l)]));
 window.rmPortApri = i => { const n = M.portate[i].nome, l = chiuse(); salvaChiuse(l.includes(n) ? l.filter(x => x !== n) : l.concat(n)); renderEd(); };
 window.rmPortTutte = () => { salvaChiuse(M.portate.every(p => portChiusa(p)) ? [] : M.portate.map(p => p.nome)); renderEd(); };
+window.rmFatto = (i, j) => { const x = M.portate[i].piatti[j]; x.fatto = !x.fatto; segna(); renderEd(); };
 window.rmPortNome = (i, v) => { const vecchio = M.portate[i].nome, l = chiuse(); if (l.includes(vecchio)) salvaChiuse(l.map(x => x === vecchio ? v : x)); M.portate[i].nome = v; segna(); };
 window.rmPortAdd = n => { M.portate.push({ nome: n, piatti: [] }); segna(); renderEd(); };
 window.rmPortDel = i => { const p = M.portate[i]; if (p.piatti.length && !confirm(`Togliere la portata "${p.nome}" con i suoi piatti?`)) return; M.portate.splice(i, 1); segna(); renderEd(); };
@@ -679,7 +689,7 @@ window.rmSalva = async function () {
         ospiti: (salvaRubrica(M.ospiti), M.ospiti).filter(o => (o.nome || '').trim() || (o.cognome || '').trim() || (o.intol || []).length || o.note || o.email || (o.piace || []).length || (o.nonPiace || []).length)
             .map(o => ({ nome: (o.nome || '').trim(), cognome: (o.cognome || '').trim(), intol: o.intol || [], note: o.note || '', piace: ordinaGusti(o.piace), nonPiace: ordinaGusti(o.nonPiace), email: o.email || '', tel: o.tel || '', profilo: o.profilo || '', invito: o.email ? (o.invito || '') : '' })),
         // il titolo resta salvato col piatto: serve a chi vede il menu senza avere la ricetta
-        portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti.map(x => x.ricetta_id ? { ricetta_id: x.ricetta_id, titolo: nomePiatto(x) } : x) })),
+        portate: M.portate.map(p => ({ nome: (p.nome || '').trim() || 'Portata', piatti: p.piatti.map(x => x.ricetta_id ? Object.assign({ ricetta_id: x.ricetta_id, titolo: nomePiatto(x) }, x.fatto ? { fatto: true } : {}) : x) })),
         note: M.note || '', link_token: M.link_token || null, updated_at: new Date().toISOString()
     };
     const altrui = M._altrui, ro = M._altruiDa;
