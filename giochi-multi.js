@@ -134,6 +134,7 @@ function gInvia() {
     gRender();
 }
 function gAction(type, data) {
+    if (G.state && G.state.phase === 'lobby') G.msg = '';
     const a = Object.assign({ type, from: G.me }, data || {});
     if (gSonoArb()) gAzione(a); else if (G.ch) G.ch.send({ type: 'broadcast', event: 'action', payload: a });
 }
@@ -161,6 +162,8 @@ function gAzione(a) {
     if (pz === 'ignora') return;
     if (a.type === 'start') {
         if (s.phase !== 'lobby' || a.from !== ctx.arbId || gOnline(s).length < G.def.min) return;
+        const nonPronto = G.def.prontoPerIniziare && G.def.prontoPerIniziare(s);
+        if (nonPronto) return gRifiuta(a.from, nonPronto);
         s.scores = {}; s.players.forEach(p => s.scores[p.id] = 0);
         G.def.start(s, ctx);
         return gInvia();
@@ -200,7 +203,7 @@ function gRender() {
                     <div style="font-size:46px;font-weight:900;letter-spacing:10px;margin:4px 0 8px">${esc(G.code)}</div>
                     <button class="ghost-btn" style="margin-top:0" onclick="gCondividi()">📤 Invita gli amici</button></div>
                  ${G.def.riassunto ? `<div class="box"><div class="hint">${G.def.riassunto(s)}</div></div>` : ''}
-                 <div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${esc(p.name)}${p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : ''}</span></div>`).join('')}</div></div>
+                 ${err}${G.def.lobbyHtml ? G.def.lobbyHtml(s, ctx, online) : `<div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${esc(p.name)}${p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : ''}</span></div>`).join('')}</div></div>`}
                  ${ctx.isArb
                     ? `<button class="big-btn" ${online.length < G.def.min ? 'disabled' : ''} onclick="gAction('start')">▶ Inizia</button>${online.length < G.def.min ? `<div class="hint center" style="margin-top:8px">Servono almeno ${G.def.min} giocatori</div>` : ''}`
                     : `<div class="hint center">In attesa che ${esc(arbName)} avvii la partita…</div>`}`;
@@ -221,7 +224,7 @@ function gRender() {
     }
     el.innerHTML = h;
     el.querySelectorAll('input[data-keep]').forEach(i => {
-        if (keep[i.dataset.keep] !== undefined && !i.value) i.value = keep[i.dataset.keep];
+        if (keep[i.dataset.keep] !== undefined && (!i.value || i.dataset.keep === focusKeep)) i.value = keep[i.dataset.keep];
         i.addEventListener('input', () => { if (G.msg) { G.msg = ''; const e = el.querySelector('.err'); if (e) e.remove(); } });
     });
     if (focusKeep) { const f = el.querySelector(`input[data-keep="${focusKeep}"]`); if (f) { f.focus(); const l = f.value.length; f.setSelectionRange && f.setSelectionRange(l, l); } }
@@ -921,6 +924,7 @@ const UNI_DOMANDE = [
 const UNI_PUNTI = [1, 3, 6, 10, 15, 21];
 const UNI_SQUADRE = [['Corallo', '#f43f5e'], ['Menta', '#10b981'], ['Lavanda', '#8b5cf6']];
 const UNI = { revId: -1, t: 0 };
+const uniNomeSq = (s, i) => ((s.nomiSq || [])[i] || UNI_SQUADRE[i][0]);
 
 registraGioco({
     id: 'unisono', titolo: 'Allunisono', emoji: '🎶', icona: 'unisono', colori: ['#f59e0b', '#ec4899'], min: 2,
@@ -937,14 +941,59 @@ registraGioco({
     cfgHtml: c => `<div class="hint" style="margin:12px 0 8px">Squadre</div><div class="chips-wrap">${[1, 2, 3].map(n => `<button class="chip-cat${c.squadre === n ? ' on' : ''}" onclick="gCfgSet('squadre',${n})">${n === 1 ? 'Tutti insieme' : n + ' squadre'}</button>`).join('')}</div>` +
         (c.squadre === 1 ? gStepperHtml('Numero di serie', 'serie', 3, 15, c.serie) : gChipsHtml('Punti per vincere', 'target', [20, 30, 40, 50], c.target)),
     init: c => ({ cfg: c, nSq: c.squadre || 2, target: c.target || 30, maxSerie: c.serie || 6, teams: [], turnTeam: 0, serie: 0, streak: 0, pending: 0, card: '', answers: {}, usedQ: [], esito: '', revId: 0, storia: [] }),
-    riassunto: s => s.nSq === 1 ? `Tutti in una squadra · <b>${s.maxSerie}</b> serie` : `<b>${s.nSq}</b> squadre · vince chi arriva a <b>${s.target}</b> punti`,
-    progresso: s => s.nSq === 1 ? `Serie ${s.serie}/${s.maxSerie}` : `Obiettivo ${s.target} punti`,
+    riassunto: s => s.nSq === 1 ? `Tutti in una squadra · <b>${s.maxSerie}</b> serie` : `<b>${s.nSq}</b> squadre${s.simul ? ' <b>tutte insieme</b>' : ' a turno'} · vince chi arriva a <b>${s.target}</b> punti`,
+    progresso: s => s.nSq === 1 ? `Serie ${s.serie}/${s.maxSerie}` : `${s.simul ? 'Carta ' + s.serie + ' · ' : ''}Obiettivo ${s.target} punti`,
+    // squadre decise a mano: chi non ha scelto va nella squadra più piccola
+    squadreScelte(s) {
+        const on = gOnline(s).map(p => p.id), sc = s.scelte || {};
+        const teams = UNI_SQUADRE.slice(0, s.nSq).map(() => []);
+        on.filter(id => sc[id] != null && sc[id] < s.nSq).forEach(id => teams[sc[id]].push(id));
+        gShuffle(on.filter(id => !(sc[id] != null && sc[id] < s.nSq))).forEach(id => teams.slice().sort((a, b) => a.length - b.length)[0].push(id));
+        return teams;
+    },
+    prontoPerIniziare(s) {
+        if (s.nSq === 1 || s.modoSq !== 'scelte') return '';
+        const t = this.squadreScelte(s), corta = t.findIndex(m => m.length < 2);
+        return corta >= 0 ? `La squadra ${uniNomeSq(s, corta)} ha bisogno di almeno 2 giocatori` : '';
+    },
+    lobbyHtml(s, ctx, online) {
+        const nome = p => esc(p.name) + (p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : '');
+        const sqChip = ctx.isArb ? `<div class="chips-wrap" style="margin-bottom:10px">${[1, 2, 3].map(n => `<button class="chip-cat${s.nSq === n ? ' on' : ''}" onclick="gAction('uniSq',{n:${n}})">${n === 1 ? 'Tutti insieme' : n + ' squadre'}</button>`).join('')}</div>` : '';
+        if (s.nSq === 1) return `<div class="box"><div class="lbl">Squadre</div>${sqChip}<div class="lbl" style="margin-top:6px">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${nome(p)}</span></div>`).join('')}</div></div>`;
+        const scelte = s.modoSq === 'scelte';
+        let h = `<div class="box"><div class="lbl">Squadre</div>${sqChip}
+            <div class="seg-uni">${[['caso', 'A caso'], ['scelte', 'Le decidiamo noi']].map(([k, t]) => `<button class="${(s.modoSq || 'caso') === k ? 'on' : ''}" ${ctx.isArb ? `onclick="gAction('uniModo',{m:'${k}'})"` : 'disabled'}>${t}</button>`).join('')}</div>`;
+        h += `<div class="lbl" style="margin-top:14px">Come si gioca</div><div class="seg-uni">${[[0, 'A turno'], [1, 'Tutte insieme']].map(([k, t]) => `<button class="${!!s.simul === !!k ? 'on' : ''}" ${ctx.isArb ? `onclick="gAction('uniSimul',{v:${k}})"` : 'disabled'}>${t}</button>`).join('')}</div>
+            <div class="hint" style="margin:8px 0 14px">${s.simul ? 'Stessa carta per tutte le squadre nello stesso momento: ogni squadra affiatata prende punti, e più carte di fila azzecca più valgono.' : 'Una squadra alla volta: dopo ogni successo decide se incassare o rischiare.'}</div>
+            <div class="lbl">Nomi delle squadre</div>
+            <div class="uni-nomi">${UNI_SQUADRE.slice(0, s.nSq).map(([n, c], i) => ctx.isArb
+                ? `<input class="inp" style="--tc:${c}" data-keep="uniNome${i}" maxlength="18" value="${esc(uniNomeSq(s, i))}" placeholder="${n}" onchange="gAction('uniNome',{i:${i},n:this.value})" onkeydown="if(event.key==='Enter')this.blur()">`
+                : `<div class="uni-nome" style="--tc:${c}">${esc(uniNomeSq(s, i))}</div>`).join('')}</div>
+            <div class="lbl" style="margin-top:14px">Chi sta con chi</div>`;
+        if (!scelte) return h + `<div class="hint" style="margin-top:10px">L'app divide i ${online.length} giocatori in ${s.nSq} squadre al momento di iniziare.</div><div class="clues" style="margin-top:10px">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${nome(p)}</span></div>`).join('')}</div></div>`;
+        const sc = s.scelte || {};
+        h += `<div class="hint" style="margin:10px 0">${ctx.isArb ? 'Tocca il colore per mettere ognuno nella sua squadra.' : 'Scegli la tua squadra: chi avvia la partita può spostare tutti.'} Chi resta senza squadra va in quella più piccola.</div>`;
+        h += `<div class="uni-sq-liste">${UNI_SQUADRE.slice(0, s.nSq).map(([n, c], i) => { const m = online.filter(p => sc[p.id] === i); return `<div class="uni-sq-col" style="--tc:${c}"><b>${esc(uniNomeSq(s, i))}</b> <span>${m.length}</span></div>`; }).join('')}</div>`;
+        h += online.map(p => {
+            const puo = ctx.isArb || p.id === G.me;
+            return `<div class="uni-sq-riga"><span>${nome(p)}</span><div>${UNI_SQUADRE.slice(0, s.nSq).map(([n, c], i) => `<button class="uni-sq-b${sc[p.id] === i ? ' on' : ''}" style="--tc:${c}" ${puo ? `onclick="gAction('uniSquadra',{id:'${p.id}',t:${i}})"` : 'disabled'}>${esc(uniNomeSq(s, i))}</button>`).join('')}</div></div>`;
+        }).join('');
+        return h + '</div>';
+    },
     start(s) {
-        const on = gShuffle(gOnline(s).map(p => p.id));
-        const n = Math.max(1, Math.min(s.nSq, Math.floor(on.length / 2)));
-        s.teams = UNI_SQUADRE.slice(0, n).map(([name, col]) => ({ name, col, members: [], score: 0 }));
-        on.forEach((id, i) => s.teams[i % n].members.push(id));
+        let n;
+        if (s.modoSq === 'scelte' && s.nSq > 1) {
+            const m = this.squadreScelte(s); n = m.length;
+            s.teams = UNI_SQUADRE.slice(0, n).map(([name, col], i) => ({ name: uniNomeSq(s, i), col, members: m[i], score: 0 }));
+        } else {
+            const on = gShuffle(gOnline(s).map(p => p.id));
+            n = Math.max(1, Math.min(s.nSq, Math.floor(on.length / 2)));
+            s.teams = UNI_SQUADRE.slice(0, n).map(([name, col], i) => ({ name: uniNomeSq(s, i), col, members: [], score: 0 }));
+            on.forEach((id, i) => s.teams[i % n].members.push(id));
+        }
         s.turnTeam = Math.floor(Math.random() * n) - 1; s.serie = 0; s.usedQ = []; s.storia = [];
+        if (s.simul && n > 1) { s.turnTeam = 0; s.teams.forEach(t => { t.streak = 0; t.gain = 0; t.ok = null; }); s.serie = 1; return this.carta(s); }
+        s.simul = false;
         this.nuovaSerie(s);
     },
     team(s) { return s.teams[s.turnTeam]; },
@@ -968,8 +1017,87 @@ registraGioco({
     },
     sync(s) { s.teams.forEach(t => t.members.forEach(id => s.scores[id] = t.score)); },
     rispondenti(s) { return this.team(s).members.filter(id => G.present[id] || s.answers[id] != null); },
+    rispDi(s, t) { return t.members.filter(id => G.present[id] || s.answers[id] != null); },
+    // modalità "tutte insieme": ogni squadra confronta le proprie risposte sulla stessa carta
+    simRivela(s) {
+        s.revId++; s.phase = 'reveal';
+        s.teams.forEach(t => {
+            const vals = t.members.map(id => s.answers[id]).filter(Boolean);
+            t.ok = vals.length >= 2 && vals.every(v => radice(v) === radice(vals[0]));
+            t.gain = 0;
+            if (t.ok) this.simPunti(t); else t.streak = 0;
+        });
+        this.sync(s);
+    },
+    simPunti(t) { t.streak = (t.streak || 0) + 1; t.gain = UNI_PUNTI[Math.min(t.streak, UNI_PUNTI.length) - 1]; t.score += t.gain; t.ok = true; },
+    simAzione(s, a, ctx) {
+        const t = this.teamDi(s, a.from);
+        switch (a.type) {
+            case 'answer': {
+                if (s.phase !== 'answer' || !t) return false;
+                const v = String(a.text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+                if (!v) { ctx.rifiuta(a.from, 'Scrivi una risposta'); return false; }
+                s.answers[a.from] = v.toLocaleUpperCase('it-IT'); this.forse(s); return true;
+            }
+            case 'unanswer':
+                if (s.phase !== 'answer' || !t) return false;
+                delete s.answers[a.from]; return true;
+            case 'reveal':
+                if (s.phase !== 'answer' || a.from !== ctx.arbId || !Object.keys(s.answers).length) return false;
+                this.simRivela(s); return true;
+            case 'accept': {
+                const q = s.teams[a.t];
+                if (s.phase !== 'reveal' || !q || q.ok || !(q.members.includes(a.from) || a.from === ctx.arbId)) return false;
+                this.simPunti(q); this.sync(s); return true;
+            }
+            case 'next':
+                if (s.phase !== 'reveal' || !(t || a.from === ctx.arbId)) return false;
+                if (s.teams.some(q => q.score >= s.target)) { this.fine(s); return true; }
+                s.serie++; s.teams.forEach(q => { q.ok = null; q.gain = 0; }); this.carta(s); return true;
+        }
+        return false;
+    },
+    simRender(s, ctx) {
+        const io = ctx.me, mt = this.teamDi(s, io);
+        const carta = `<div class="uni-card"><div class="wl">Carta ${s.serie} · tutte le squadre insieme</div><div class="w">${esc(s.card)}</div></div>`;
+        const stato = `<div class="uni-sim">${s.teams.map((t, i) => {
+            const r = this.rispDi(s, t), f = r.filter(id => s.answers[id] != null).length;
+            return `<div class="uni-sim-t${t === mt ? ' mia' : ''}" style="--tc:${t.col}"><b>${esc(t.name)}</b><span>${s.phase === 'answer' ? `${f}/${r.length} risposte` : t.ok ? `+${t.gain} · serie di ${t.streak}` : 'stonati'}</span>${t.streak > 0 && s.phase === 'answer' ? `<small>serie di ${t.streak}: la prossima vale ${UNI_PUNTI[Math.min(t.streak, UNI_PUNTI.length - 1)]}</small>` : ''}</div>`;
+        }).join('')}</div>`;
+        if (s.phase === 'answer') {
+            let body;
+            if (!mt) body = `<div class="box center"><div class="hint">Le squadre stanno scrivendo…</div></div>`;
+            else if (s.answers[io] != null) body = `<div class="box center"><div class="hint">La tua risposta</div><div class="who" style="font-size:26px">${esc(s.answers[io])}</div><div class="hint">Aspettiamo tutti: le risposte escono insieme</div><button class="link-btn" onclick="gAction('unanswer')">✏️ Cambia risposta</button></div>`;
+            else body = `<div class="box"><div class="lbl">Pensa come la squadra ${esc(mt.name)}!</div>
+                <input class="inp upper" autocapitalize="characters" id="uniAns" data-keep="uni${s.revId}" maxlength="40" placeholder="La tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')gAction('answer',{text:gInputVal('uniAns')})">
+                <button class="big-btn" style="margin-top:10px" onclick="gAction('answer',{text:gInputVal('uniAns')})">Invia</button>
+                <div class="hint center" style="margin-top:8px">Niente suggerimenti, anche l'altra squadra ascolta! 🤫</div></div>`;
+            const tot = s.teams.reduce((n, t) => n + this.rispDi(s, t).length, 0), fatti = Object.keys(s.answers).length;
+            return carta + stato + body + (ctx.isArb && fatti && fatti < tot ? `<button class="ghost-btn" onclick="gAction('reveal')">Rivela senza aspettare</button>` : '') + this.tabellone(s);
+        }
+        if (s.phase === 'reveal') {
+            if (UNI.revId !== s.revId) { UNI.revId = s.revId; UNI.t = Date.now(); }
+            const el = Date.now() - UNI.t;
+            if (el < 2400) {
+                setTimeout(() => { if (current === 'gPlay') gRender(); }, 800 - (el % 800) + 10);
+                return carta + `<div class="uni-count">${3 - Math.floor(el / 800)}</div><div class="hint center">Tutti insieme…</div>`;
+            }
+            const blocchi = s.teams.map((t, i) => `<div class="uni-sim-esito" style="--tc:${t.col}">
+                <div class="uni-sim-h"><b>${esc(t.name)}</b><span class="${t.ok ? 'ok' : 'ko'}">${t.ok ? `All'unisono! +${t.gain}` : 'Stonati'}</span></div>
+                <div class="uni-answers">${t.members.map(id => `<div class="${t.ok ? 'ok' : 'ko'}"><b>${esc(s.answers[id] || '—')}</b><span>${esc(gNome(s, id))}</span></div>`).join('')}</div>
+                ${!t.ok && (t === mt || ctx.isArb) ? `<button class="uni-uguali" onclick="gAction('accept',{t:${i}})"><span class="uu-ico">🤝</span><span><b>Ma erano uguali!</b><small>Sinonimi, plurali, stessa cosa: punti alla squadra ${esc(t.name)}</small></span></button>` : ''}</div>`).join('');
+            const vince = s.teams.some(q => q.score >= s.target);
+            return carta + blocchi + this.tabellone(s) + (mt || ctx.isArb ? `<button class="big-btn" onclick="gAction('next')">${vince ? '🏆 Vittoria!' : 'Prossima carta →'}</button>` : '');
+        }
+        return '';
+    },
     forse(s) {
         if (s.phase !== 'answer') return false;
+        if (s.simul) {
+            const tutti = s.teams.every(t => { const r = this.rispDi(s, t); return r.every(id => s.answers[id] != null); });
+            if (tutti && Object.keys(s.answers).length) { this.simRivela(s); return true; }
+            return false;
+        }
         const r = this.rispondenti(s);
         if (r.length && r.every(id => s.answers[id] != null)) { this.rivela(s); return true; }
         return false;
@@ -1005,6 +1133,17 @@ registraGioco({
         return this.forse(s) || ch;
     },
     azione(s, a, ctx) {
+        if (s.phase === 'lobby') {
+            if (a.type === 'uniSq' && a.from === ctx.arbId && [1, 2, 3].includes(a.n)) { s.nSq = a.n; s.cfg = Object.assign({}, s.cfg, { squadre: a.n }); return true; }
+            if (a.type === 'uniNome' && a.from === ctx.arbId && a.i >= 0 && a.i < 3) { s.nomiSq = (s.nomiSq || []).slice(); s.nomiSq[a.i] = String(a.n || '').trim().replace(/\s+/g, ' ').slice(0, 18); return true; }
+            if (a.type === 'uniSimul' && a.from === ctx.arbId) { s.simul = !!a.v; return true; }
+            if (a.type === 'uniModo' && a.from === ctx.arbId && ['caso', 'scelte'].includes(a.m)) { s.modoSq = a.m; return true; }
+            if (a.type === 'uniSquadra' && (a.from === ctx.arbId || a.from === a.id) && a.t >= 0 && a.t < s.nSq) {
+                s.scelte = Object.assign({}, s.scelte); if (s.scelte[a.id] === a.t) delete s.scelte[a.id]; else s.scelte[a.id] = a.t; return true;
+            }
+            return false;
+        }
+        if (s.simul && a.type !== 'again') return this.simAzione(s, a, ctx);
         const mioTeam = this.team(s) && this.team(s).members.includes(a.from);
         switch (a.type) {
             case 'answer': {
@@ -1049,7 +1188,7 @@ registraGioco({
     },
     tabellone(s) {
         if (s.nSq === 1) return `<div class="box center"><div class="lbl">Punti della squadra</div><div class="final-score" style="font-size:48px">${s.teams[0].score}</div></div>`;
-        return `<div class="uni-teams">${s.teams.map((t, i) => `<div class="uni-team${i === s.turnTeam ? ' on' : ''}" style="--tc:${t.col}">
+        return `<div class="uni-teams">${s.teams.map((t, i) => `<div class="uni-team${i === s.turnTeam && !s.simul ? ' on' : ''}" style="--tc:${t.col}">
             <div class="ut-name">${esc(t.name)}</div><div class="ut-score">${t.score}<small>/${s.target}</small></div>
             <div class="ut-bar"><i style="width:${Math.min(100, t.score / s.target * 100)}%"></i></div>
             <div class="ut-mem">${t.members.map(id => esc(gNome(s, id))).join(', ')}</div></div>`).join('')}</div>`;
@@ -1063,6 +1202,7 @@ registraGioco({
             return `<div class="box center"><div class="emoji-big">🏆</div><div class="who" style="font-size:24px">${titolo}</div><div class="hint">${rec}</div></div>` + this.tabellone(s) +
                 (ctx.isArb ? `<button class="big-btn" onclick="gAction('again')">🔁 Gioca ancora</button>` : '');
         }
+        if (s.simul) return this.simRender(s, ctx);
         const head = `<div class="uni-turn" style="--tc:${t.col}">Tocca alla squadra <b>${esc(t.name)}</b></div>`;
         const carta = `<div class="uni-card"><div class="wl">Carta ${s.phase === 'answer' || s.esito === 'ko' ? s.streak + 1 : s.streak} della serie</div><div class="w">${esc(s.card)}</div></div>`;
         if (s.phase === 'answer') {

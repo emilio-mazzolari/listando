@@ -497,6 +497,35 @@
         .uni-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
         .uni-team { background: #fff; border-radius: 18px; padding: 12px 14px; border: 3px solid transparent; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
         .uni-team.on { border-color: var(--tc); }
+        .seg-uni { display: flex; gap: 4px; background: #f1f2f4; border-radius: 14px; padding: 4px; }
+        .seg-uni button { flex: 1; padding: 10px; border: none; border-radius: 11px; background: none; font: inherit; font-size: 14px; font-weight: 800; color: #6b7280; cursor: pointer; }
+        .seg-uni button.on { background: #fff; color: #16181d; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        .seg-uni button:disabled { cursor: default; }
+        .uni-sq-liste { display: flex; gap: 6px; margin-bottom: 8px; }
+        .uni-sq-col { flex: 1; border-radius: 12px; padding: 8px 10px; background: color-mix(in srgb, var(--tc) 12%, #fff); color: var(--tc); font-size: 13px; display: flex; justify-content: space-between; }
+        .uni-sq-col span { font-weight: 900; }
+        .uni-sq-riga { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid #eef0f2; font-size: 15px; font-weight: 800; }
+        .uni-sq-riga > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .uni-sq-riga > div { display: flex; gap: 5px; flex-shrink: 0; }
+        .uni-sq-b { padding: 7px 10px; border-radius: 10px; border: 2px solid color-mix(in srgb, var(--tc) 35%, #fff); background: #fff; color: var(--tc); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+        .uni-sq-b.on { background: var(--tc); border-color: var(--tc); color: #fff; }
+        .uni-sq-b:disabled { cursor: default; opacity: .75; }
+        .uni-nomi { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+        .uni-nomi .inp { margin: 0; border-color: var(--tc); color: var(--tc); font-weight: 900; }
+        .uni-nome { padding: 10px 12px; border-radius: 12px; border: 2.5px solid var(--tc); color: var(--tc); font-weight: 900; }
+        .uni-sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .uni-sim-t { background: #fff; border-radius: 14px; padding: 10px 12px; border: 2.5px solid color-mix(in srgb, var(--tc) 30%, #fff); }
+        .uni-sim-t.mia { border-color: var(--tc); }
+        .uni-sim-t b { display: block; color: var(--tc); font-size: 15px; }
+        .uni-sim-t span { font-size: 13px; font-weight: 800; color: #6b7280; }
+        .uni-sim-t small { display: block; font-size: 11.5px; font-weight: 700; color: #9ca3af; margin-top: 2px; }
+        .uni-sim-esito { background: #fff; border-radius: 18px; padding: 12px; margin-bottom: 10px; border-left: 6px solid var(--tc); }
+        .uni-sim-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .uni-sim-h b { color: var(--tc); font-size: 17px; }
+        .uni-sim-h span { font-size: 13px; font-weight: 900; padding: 4px 10px; border-radius: 10px; color: #fff; }
+        .uni-sim-h span.ok { background: #0fba8d; } .uni-sim-h span.ko { background: #e8483f; }
+        .uni-sim-esito .uni-answers { margin: 0; }
+        .uni-sim-esito .uni-uguali { margin-top: 8px; }
         .ut-name { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px; color: var(--tc); }
         .ut-score { font-size: 28px; font-weight: 900; } .ut-score small { font-size: 13px; color: #aaa; }
         .ut-bar { height: 8px; background: var(--grey-light); border-radius: 6px; overflow: hidden; margin: 4px 0 6px; }
@@ -955,7 +984,7 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=8"></script>
+<script src="/giochi-multi.js?v=9"></script>
 <script src="/giochi-cassaforte.js?v=3"></script>
 <script src="/giochi-srv.js?v=8"></script>
 <script src="/giochi-collegamento.js?v=4"></script>
