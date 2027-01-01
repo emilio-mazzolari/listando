@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ricetta - Listando</title>
+<link rel="apple-touch-icon" href="/icon-pwa-512.png">
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f4f1ec;color:#2a2a2a;min-height:100vh;padding:24px 16px 60px}
+  .card{max-width:640px;margin:0 auto;background:#fff;border-radius:26px;box-shadow:0 10px 40px rgba(0,0,0,.08);overflow:hidden}
+  .media{width:100%;max-height:380px;object-fit:cover;display:block;background:#fbf7f1}
+  .top{padding:24px 24px 6px}
+  .cat{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#ff6b35;background:#fff1e8;border-radius:10px;padding:5px 10px}
+  h1{font-size:28px;line-height:1.15;font-weight:900;margin-top:10px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .meta span{font-size:13px;font-weight:800;color:#6b6258;background:#f4f1ec;border-radius:10px;padding:6px 10px}
+  .body{padding:10px 24px 26px}
+  h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a0785a;font-weight:900;margin:22px 0 10px}
+  .ing{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #f0ebe4;font-size:15px}
+  .ing b{min-width:82px;color:#ff6b35;font-weight:900}
+  .ing small{display:block;color:#9a8f84;font-weight:700;font-size:12px;margin-top:2px}
+  .step{display:flex;gap:12px;margin-bottom:14px;font-size:15px;line-height:1.55}
+  .step i{flex:0 0 28px;height:28px;border-radius:50%;background:#ff6b35;color:#fff;font-style:normal;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .plain{font-size:15px;line-height:1.6;white-space:pre-wrap}
+  .note{margin-top:18px;background:#fbf7f1;border-radius:16px;padding:14px 16px;font-size:14px;color:#6b5a48;line-height:1.5;white-space:pre-wrap}
+  .fonte{display:inline-block;margin-top:12px;font-size:13px;font-weight:800;color:#3384d4;text-decoration:none}
+  .azioni{max-width:640px;margin:16px auto 0;display:flex;flex-direction:column;gap:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:15px;border-radius:16px;font-family:inherit;font-size:16px;font-weight:900;text-decoration:none;border:none;cursor:pointer}
+  .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .pri{background:#ff6b35;color:#fff}
+  .sec{background:#fff;color:#2a2a2a;border:2px solid #e6dfd6}
+  .foot{max-width:640px;margin:18px auto 0;text-align:center;font-size:12px;color:#9a8f84;font-weight:600}
+  .foot a{color:#ff6b35;font-weight:800;text-decoration:none}
+  .msg{max-width:560px;margin:60px auto;text-align:center;color:#888;font-weight:700}
+</style>
+</head>
+<body>
+<div id="c"><div class="msg">Caricamento della ricetta…</div></div>
+<div class="foot">Ricetta condivisa con <a href="/">Listando</a></div>
+<script>
+// Pagina pubblica, sola lettura: chi ha il link (con la chiave) vede la ricetta anche senza account.
+// Chi usa Listando può salvarla tra le proprie ricette.
+const U = 'https://eejdpophfxsrqdvsucye.supabase.co', K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlamRwb3BoZnhzcnFkdnN1Y3llIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTMzMDQsImV4cCI6MjA5MzIyOTMwNH0.mpxbwlJyIdZgqKIdutHbLd85JR1P11yiglbYeApi17k';
+const q = new URLSearchParams(location.search), id = parseInt(q.get('r')), k = q.get('k') || '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const ICO = {
+  salva: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  condividi: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  stampa: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>'
+};
+(async () => {
+  const c = document.getElementById('c');
+  if (!id || !k) { c.innerHTML = '<div class="msg">Link della ricetta non valido.</div>'; return; }
+  try {
+    const r = await fetch(U + '/rest/v1/ricette?select=titolo,categoria,porzioni,tempo_prep,procedura,fonte,note,ingredienti,media_url,media_tipo&id=eq.' + id + '&link_token=eq.' + encodeURIComponent(k), { headers: { apikey: K, Authorization: 'Bearer ' + K } });
+    const x = (await r.json())[0];
+    if (!x) { c.innerHTML = '<div class="msg">Questa ricetta non è più disponibile.</div>'; return; }
+    document.title = (x.titolo || 'Ricetta') + ' - Listando';
+    const media = x.media_url ? (x.media_tipo === 'video' ? '<video class="media" src="' + esc(x.media_url) + '" controls playsinline></video>' : '<img class="media" src="' + esc(x.media_url) + '" alt="">') : '';
+    const meta = [x.porzioni ? 'Per ' + x.porzioni + ' person' + (x.porzioni == 1 ? 'a' : 'e') : '', x.tempo_prep ? x.tempo_prep + ' minuti' : ''].filter(Boolean);
+    const ings = Array.isArray(x.ingredienti) ? x.ingredienti : [];
+    const passi = String(x.procedura || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const isUrl = /^https?:\/\//.test(x.fonte || '');
+    c.innerHTML = '<div class="card">' + media + '<div class="top">' + (x.categoria ? '<span class="cat">' + esc(x.categoria) + '</span>' : '') +
+      '<h1>' + esc(x.titolo || 'Ricetta') + '</h1>' + (meta.length ? '<div class="meta">' + meta.map(m => '<span>' + esc(m) + '</span>').join('') + '</div>' : '') +
+      (isUrl ? '<a class="fonte" href="' + esc(x.fonte) + '" target="_blank" rel="noopener">Ricetta originale ↗</a>' : '') + '</div><div class="body">' +
+      (ings.length ? '<h2>Ingredienti</h2>' + ings.map(i => '<div class="ing"><b>' + esc([i.quantita, i.unita].filter(v => v !== '' && v != null).join(' ')) + '</b><span>' + esc(cap(i.nome || '')) +
+        (Array.isArray(i.alternative) && i.alternative.length ? '<small>oppure ' + i.alternative.map(esc).join(', ') + '</small>' : '') + '</span></div>').join('') : '') +
+      (passi.length ? '<h2>Procedura</h2>' + (passi.length > 1 ? passi.map((s, n) => '<div class="step"><i>' + (n + 1) + '</i><span>' + esc(s) + '</span></div>').join('') : '<div class="plain">' + esc(x.procedura) + '</div>') : '') +
+      (x.note ? '<div class="note">' + esc(x.note) + '</div>' : '') + (!isUrl && x.fonte ? '<div class="note">Fonte: ' + esc(x.fonte) + '</div>' : '') + '</div></div>' +
+      '<div class="azioni"><a class="btn pri" href="/ricette.html?salva=' + id + '&k=' + encodeURIComponent(k) + '">' + ICO.salva + 'Salva nelle mie ricette di Listando</a>' +
+      '<button class="btn sec" onclick="inoltra()">' + ICO.condividi + 'Inoltra ad altri</button>' +
+      '<button class="btn sec" onclick="print()">' + ICO.stampa + 'Stampa</button></div>';
+    window.inoltra = () => { const t = x.titolo || 'Ricetta'; if (navigator.share) navigator.share({ title: t, text: t, url: location.href }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(t + '\n' + location.href), '_blank'); };
+  } catch (e) { c.innerHTML = '<div class="msg">Non riesco a caricare la ricetta. Riprova tra poco.</div>'; }
+})();
+</script>
+</body>
+</html>

@@ -152,6 +152,7 @@ const STATEMENTS = [
         updated_at timestamptz DEFAULT now()
     ); ALTER TABLE spesa_liste_utente DISABLE ROW LEVEL SECURITY -- spesa_liste_utente`,
     `ALTER TABLE ricette_menu ADD COLUMN IF NOT EXISTS link_token text -- ricette_menu_link`,
+    `ALTER TABLE ricette ADD COLUMN IF NOT EXISTS link_token text -- ricette_link`,
     `CREATE TABLE IF NOT EXISTS ricette_menu_condivisioni (
         id bigint generated always as identity primary key,
         menu_id bigint not null references ricette_menu(id) on delete cascade,
@@ -1126,6 +1127,32 @@ module.exports = async function handler(req, res) {
         return res.json({ songs });
     }
 
+    if (req.query?.action === 'notifica-ricetta') {
+        const { email_dest, email_mitt, titolo } = req.body || {};
+        if (!email_dest || !email_mitt || !titolo) return res.status(400).json({ error: 'parametri mancanti' });
+        const RESEND_KEY = process.env.RESEND_API_KEY;
+        if (!RESEND_KEY) return res.status(500).json({ error: 'RESEND_API_KEY non configurata' });
+        const h = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const mitt = h(String(email_mitt).split('@')[0]);
+        const r = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                from: 'Listando <onboarding@resend.dev>',
+                to: email_dest,
+                subject: `${mitt} ti ha mandato la ricetta «${String(titolo).slice(0, 80)}»`,
+                html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+                    <h2 style="margin:0 0 16px;color:#ff6b35">Una ricetta per te</h2>
+                    <p style="font-size:15px;line-height:1.6;margin:0 0 12px"><strong>${mitt}</strong> ti ha mandato una ricetta. La trovi già tra le tue ricette di Listando:</p>
+                    <div style="background:#fff5f0;border-radius:12px;padding:16px;font-size:16px;font-weight:700;color:#111">${h(titolo)}</div>
+                    <p style="margin-top:20px"><a href="https://listando.it/ricette.html" style="background:#ff6b35;color:white;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px">Apri le ricette</a></p>
+                    <p style="margin-top:24px;font-size:12px;color:#aaa">Listando · listando.it</p>
+                </div>`
+            })
+        });
+        if (!r.ok) { const e = await r.text(); return res.status(500).json({ error: e }); }
+        return res.status(200).json({ ok: true });
+    }
     if (req.query?.action === 'notifica-menu') {
         const { email_dest, email_mitt, titolo, id, modifica } = req.body || {};
         if (!email_dest || !email_mitt || !titolo || !id) return res.status(400).json({ error: 'parametri mancanti' });

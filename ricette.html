@@ -237,6 +237,17 @@
             background: rgba(0,0,0,0.5); align-items: flex-end; justify-content: center;
         }
         .modal-overlay.open { display: flex; }
+        .cond-sez { background: var(--grey-light); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+        .cond-sez .form-label { margin-bottom: 4px; }
+        .cond-hint { font-size: 13px; color: #777; font-weight: 600; line-height: 1.4; margin-bottom: 10px; }
+        .cond-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .cond-btn { flex: 1; min-width: 140px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 14px; border: 2px solid var(--grey); background: var(--white); font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; color: #222; }
+        .cond-btn.wa { background: #0fba8d; border-color: #0fba8d; color: #fff; }
+        .cond-btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .cond-btn:disabled { opacity: .6; cursor: default; }
+        .cond-row { display: flex; gap: 8px; }
+        .cond-row .form-input { flex: 1; min-width: 0; }
+        .cond-esito { font-size: 13px; font-weight: 800; margin-top: 8px; }
         .modal-box {
             background: var(--white); border-radius: 28px 28px 0 0;
             padding: 20px; padding-bottom: max(20px, env(safe-area-inset-bottom, 20px));
@@ -563,12 +574,16 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="modal-overlay" id="modalCondividi" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" id="condBox"></div>
+</div>
+
 <script>
 const SUPABASE_URL = 'https://eejdpophfxsrqdvsucye.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlamRwb3BoZnhzcnFkdnN1Y3llIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTMzMDQsImV4cCI6MjA5MzIyOTMwNH0.mpxbwlJyIdZgqKIdutHbLd85JR1P11yiglbYeApi17k';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const userEmail = localStorage.getItem('userEmail');
-if (!userEmail) location.href = 'login.html';
+if (!userEmail) { if (/[?&]salva=/.test(location.search)) localStorage.setItem('pendingUrl', location.pathname + location.search); location.href = 'login.html'; }
 
 const CATEGORIE = ['Tutte','Antipasti','Primi','Secondi','Contorni','Dolci','Bevande','Altro'];
 const CAT_COLOR = { Antipasti:'#f7931e', Primi:'#feb310', Secondi:'#e8483f', Contorni:'#0fba8d', Dolci:'#f43f5e', Bevande:'#3384d4', Altro:'#999' };
@@ -586,6 +601,10 @@ function catIcon(cat, size = 14) {
     return `<svg class="cat-ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAT_SVG[cat] || CAT_SVG.Altro}</svg>`;
 }
 const META_SVG = {
+    condividi: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+    wa: '<path d="M20.5 11.6a8.6 8.6 0 0 1-12.7 7.5L3.5 20.5l1.4-4.1a8.6 8.6 0 1 1 15.6-4.8z"/><path d="M9 8.2c.2-.5.6-.5.9-.5l.6.1 1 2.2-.6.9c.5 1 1.3 1.8 2.3 2.3l.9-.6 2.2 1-.1.6c0 .3-.2.8-.6 1-.5.3-1.2.4-2 .2A8.3 8.3 0 0 1 8.9 10.2c-.2-.8 0-1.6.1-2z"/>',
+    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
+    posta: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
     tempo: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     persone: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.3c1.8.8 3 2.7 3 5.7"/>',
     ingr: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
@@ -1231,6 +1250,7 @@ function apriDettaglio(id) {
         <div class="detail-content det-o4 det-azioni">
             ${spesaHtml}
             <button class="btn-spesa" style="background:var(--accent);margin-top:10px" onclick="rmDaRicetta(${id})">Aggiungi a un menu</button>
+            <button class="btn-spesa" style="background:#0fba8d;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px" onclick="apriCondividiRicetta(${id})">${ico('condividi', 18)} Condividi la ricetta</button>
             <div class="detail-actions">
                 <button class="btn-detail-action btn-detail-edit" onclick="apriModifica(${id})">${ico('matita')} Modifica</button>
                 <button class="btn-detail-action btn-detail-del" onclick="eliminaDaDettaglio(${id})">${ico('cestino')} Elimina</button>
@@ -1687,7 +1707,93 @@ function toast(msg) {
     toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
+// ── Condividere una ricetta ──
+// Con chiunque: link pubblico in sola lettura (ricetta-vedi.html, chiave casuale). Con chi ha Listando: copia diretta tra le sue ricette.
+let condRicId = null;
+function apriCondividiRicetta(id) {
+    const r = ricette.find(x => x.id === id); if (!r) return;
+    condRicId = id;
+    document.getElementById('condBox').innerHTML = `<div class="modal-handle"></div>
+        <div class="modal-title">Condividi «${esc(r.titolo)}»</div>
+        <div class="cond-sez">
+            <div class="form-label">Con chiunque, anche senza Listando</div>
+            <div class="cond-hint">Riceve un link: vede foto, ingredienti e procedura. Se usa Listando, può salvarla tra le sue ricette con un tocco.</div>
+            <div class="cond-btns">
+                <button class="cond-btn wa" onclick="condividiRicLink('wa')">${ico('wa', 18)} WhatsApp</button>
+                <button class="cond-btn" onclick="condividiRicLink('altro')">${ico('condividi', 18)} Altre app</button>
+                <button class="cond-btn" onclick="condividiRicLink('copia')">${ico('link', 18)} Copia link</button>
+            </div>
+        </div>
+        <div class="cond-sez">
+            <div class="form-label">Con chi ha Listando</div>
+            <div class="cond-hint">Scrivi l'email con cui entra in Listando: la ricetta compare subito tra le sue ricette.</div>
+            <div class="cond-row"><input class="form-input" id="condEmail" type="email" inputmode="email" autocomplete="off" placeholder="email@esempio.it" onkeydown="if(event.key==='Enter')mandaRicListando()">
+                <button class="cond-btn pri" style="flex:0 0 auto;min-width:0" id="condInvia" onclick="mandaRicListando()">${ico('posta', 18)} Invia</button></div>
+            <div class="cond-esito" id="condEsito"></div>
+        </div>`;
+    document.getElementById('modalCondividi').classList.add('open');
+}
+async function linkRicetta(r) {
+    if (!r.link_token) {
+        const tok = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+        const { error } = await sb.from('ricette').update({ link_token: tok }).eq('id', r.id);
+        if (error) { toast('Non riesco a creare il link: ' + error.message); return null; }
+        r.link_token = tok;
+    }
+    return location.origin + '/ricetta-vedi.html?r=' + r.id + '&k=' + r.link_token;
+}
+async function condividiRicLink(come) {
+    const r = ricette.find(x => x.id === condRicId); if (!r) return;
+    // la finestra di WhatsApp si apre subito al tocco, altrimenti il browser la bloccherebbe dopo l'attesa
+    const w = come === 'wa' ? window.open('', '_blank') : null;
+    const url = await linkRicetta(r);
+    if (!url) { if (w) w.close(); return; }
+    const testo = `Ti mando la ricetta «${r.titolo}»`;
+    if (come === 'wa') { const wa = 'https://wa.me/?text=' + encodeURIComponent(testo + ':\n' + url); if (w) w.location.href = wa; else location.href = wa; return; }
+    if (come === 'altro' && navigator.share) { try { await navigator.share({ title: r.titolo, text: testo, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('✓ Link copiato'); } catch (e) { prompt('Copia il link', url); }
+}
+async function mandaRicListando() {
+    const r = ricette.find(x => x.id === condRicId); if (!r) return;
+    const inp = document.getElementById('condEmail'), out = document.getElementById('condEsito'), bt = document.getElementById('condInvia');
+    const email = inp.value.trim().toLowerCase();
+    const segna = (t, ok) => { out.textContent = t; out.style.color = ok ? '#0a9873' : '#e8483f'; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return segna('Scrivi un\'email valida');
+    if (email === userEmail.toLowerCase()) return segna('Questa è la tua email');
+    bt.disabled = true; segna('Invio…', true);
+    try {
+        const { data: prof } = await sb.from('profili').select('email_utente').eq('email_utente', email).maybeSingle();
+        if (!prof) { segna('Con questa email non c\'è nessuno su Listando. Mandagli il link con WhatsApp qui sopra.'); return; }
+        const { data: io } = await sb.from('profili').select('nome,cognome').eq('email_utente', userEmail).maybeSingle();
+        const da = io && (io.nome || io.cognome) ? [io.nome, io.cognome].filter(Boolean).join(' ') : userEmail.split('@')[0];
+        const copia = { email_utente: email, titolo: r.titolo, categoria: r.categoria, porzioni: r.porzioni, tempo_prep: r.tempo_prep, procedura: r.procedura, fonte: r.fonte,
+            note: ['Ricetta ricevuta da ' + da + '.', r.note].filter(Boolean).join('\n'), ingredienti: r.ingredienti, media_url: r.media_url, media_path: null, media_tipo: r.media_tipo };
+        const { error } = await sb.from('ricette').insert(copia);
+        if (error) { segna('Errore: ' + error.message); return; }
+        fetch('/api/run-sql?action=notifica-ricetta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email_dest: email, email_mitt: userEmail, titolo: r.titolo }) }).catch(() => {});
+        segna('✓ Inviata: la trova tra le sue ricette', true); inp.value = '';
+    } finally { bt.disabled = false; }
+}
+// Dal link pubblico: "Salva nelle mie ricette" (ricette.html?salva=ID&k=CHIAVE)
+async function salvaRicettaDaLink(id, k) {
+    const { data: r } = await sb.from('ricette').select('*').eq('id', id).eq('link_token', k).maybeSingle();
+    if (!r) { toast('Questa ricetta non è più disponibile'); return; }
+    if (r.email_utente === userEmail) { apriDettaglio(r.id); return; }
+    const gia = ricette.find(x => x.titolo === r.titolo && x.fonte === r.fonte && /ricevuta/i.test(x.note || ''));
+    if (gia) { toast('Ce l\'hai già tra le tue ricette'); apriDettaglio(gia.id); return; }
+    const { data: p } = await sb.from('profili').select('nome,cognome').eq('email_utente', r.email_utente).maybeSingle();
+    const da = p && (p.nome || p.cognome) ? [p.nome, p.cognome].filter(Boolean).join(' ') : String(r.email_utente).split('@')[0];
+    const { data: nuova, error } = await sb.from('ricette').insert({ email_utente: userEmail, titolo: r.titolo, categoria: r.categoria, porzioni: r.porzioni, tempo_prep: r.tempo_prep, procedura: r.procedura, fonte: r.fonte,
+        note: ['Ricetta ricevuta da ' + da + '.', r.note].filter(Boolean).join('\n'), ingredienti: r.ingredienti, media_url: r.media_url, media_path: null, media_tipo: r.media_tipo }).select().single();
+    if (error) { toast('Errore: ' + error.message); return; }
+    await carica();
+    toast('✓ Ricetta salvata tra le tue');
+    apriDettaglio(nuova.id);
+}
+
 carica().then(() => {
+    const qsS = new URLSearchParams(location.search);
+    if (qsS.get('salva') && qsS.get('k')) { history.replaceState(null, '', location.pathname); salvaRicettaDaLink(parseInt(qsS.get('salva')), qsS.get('k')); return; }
     // Share target (Condividi → Listando) o link diretto ricette.html?import=<url>
     const qs = new URLSearchParams(location.search);
     const shared = qs.get('import') || estraiUrl([qs.get('url'), qs.get('text'), qs.get('title')].filter(Boolean).join(' '));
