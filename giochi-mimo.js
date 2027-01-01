@@ -86,7 +86,7 @@ arRegistra({
     sottotitolo: 'Animali, film, mestieri, oggetti e azioni da mimare. Vietato parlare!',
     giocatori: '1–12 giocatori', durata: '15 min', difficolta: 'Facile', min: 2, max: 12, rapidaMax: 6,
     soloTesto: 'In gruppo con un solo telefono: uno mima e gli altri indovinano, poi il telefono passa al prossimo. Oppure allenati da solo davanti allo specchio.',
-    onlineTesto: 'Nella stessa stanza: chi mima indica chi ha indovinato. A distanza (in videochiamata): gli altri scrivono le risposte e l’app le controlla.',
+    onlineTesto: 'Nella stessa stanza: chiunque segna chi ha indovinato per primo. A distanza (in videochiamata): gli altri scrivono le risposte e l’app le controlla.',
     copertina,
     cfgDefault: { modo: 'presenza', soloModo: 'telefono', tempo: 60, giri: 2, cats: 'tutte' },
     soloTitolo: 'Gioca qui, con un telefono',
@@ -103,7 +103,7 @@ arRegistra({
     regole: `<ul><li>A turno uno di voi <b>mima</b>: solo lui vede la parola segreta sul telefono. Niente parole, niente suoni, niente lettere con le dita!</li>
         <li>La categoria è visibile a tutti: animali, film e storie, mestieri, oggetti, azioni, sport, situazioni.</li>
         <li><b>In gruppo con un telefono</b>: scrivete i nomi, il telefono passa a chi mima, che vede la parola e poi tocca il nome di chi ha indovinato.</li>
-        <li><b>Nella stessa stanza</b>: chi mima, quando qualcuno indovina, tocca il suo nome.</li>
+        <li><b>Nella stessa stanza</b>: quando qualcuno indovina, chiunque tocca il suo nome sul proprio telefono.</li>
         <li>Se siete in tanti, la parola la vince <b>chi indovina per primo</b>. Alla fine vince chi ha più punti.</li>
         <li><b>A distanza</b> (per esempio in videochiamata): gli altri scrivono le risposte, l’app riconosce quella giusta anche con piccoli errori. Sullo schermo vedono un pallino per ogni lettera.</li>
         <li>Chi indovina prende da <b>10 a 15 punti</b> (più è veloce, più punti), chi mima ne prende <b>8</b>.</li>
@@ -148,8 +148,8 @@ arRegistra({
             g.saltate++; g.storico.push({ p: g.parola, cat: g.cat, chi: mimo, esito: 'saltata' }); prossima(g); g.feed = [];
             return true;
         }
-        if (a.type === 'presa') { // stessa stanza o da solo: chi mima segna l'indovinata
-            if (a.from !== mimo || g.fase !== 'mima') return false;
+        if (a.type === 'presa') { // stessa stanza: chiunque può segnare chi ha indovinato; da solo lo fa chi mima
+            if (g.fase !== 'mima' || (a.from !== mimo && (g.solo || g.modo !== 'presenza' || !s.inGioco.includes(a.from)))) return false;
             if (g.solo) { g.fase = 'voto'; g.tempoUsato = Date.now() - g.inizio; return true; }
             if (!s.inGioco.includes(a.chi) || a.chi === mimo) return false;
             premia(s, g, a.chi, mimo); return true;
@@ -227,7 +227,7 @@ arRegistra({
             } else {
                 h += `<div class="mm-carta">${cat}<div class="mm-nasc">${esc(ctx.nome(mimo))} sta mimando</div><div class="mm-trattini">${trattini(g.parola)}</div><div class="ar-sub" style="font-size:12.5px;margin-top:8px">${g.parola.split(' ').length} parol${g.parola.split(' ').length === 1 ? 'a' : 'e'} · ${lettere(g.parola)} lettere</div><div class="mm-tempo" data-fine="${g.fine}" data-fmt="mm">${xSecondi(g.fine - arOra())}</div>${timer}</div>`;
                 if (g.modo === 'scritte' && s.inGioco.includes(me)) h += `<div class="ar-row"><input class="ar-inp" id="mmIn" data-keep="mm" placeholder="Scrivi la tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')mmProva()"><button class="ar-btn" style="flex:0 0 auto;width:auto" onclick="mmProva()">${arI('avanti')}</button></div><div class="ar-card" style="margin-top:10px"><div class="ar-lbl">Risposte</div>${feed(g, ctx)}</div>`;
-                else if (g.modo === 'presenza') h += `<div class="ar-sub ar-c">Gridate la risposta: ${esc(ctx.nome(mimo))} segnerà chi indovina.</div>`;
+                else if (g.modo === 'presenza') h += `<div class="ar-sub ar-c" style="margin-bottom:8px">Gridate la risposta! Chiunque può segnare chi ha indovinato per primo.</div>${s.inGioco.includes(me) ? `<div class="ar-card ac"><div class="ar-lbl">Chi ha indovinato per primo?</div><div class="mm-chi">${s.inGioco.filter(id => id !== mimo).map(id => `<button class="ar-btn sec sm" onclick="mmPresa('${id}')">${esc(ctx.nome(id))}${id === me ? ' (io)' : ''}</button>`).join('')}</div></div>` : ''}`;
             }
         } else if (g.fase === 'voto') {
             h += `<div class="mm-carta">${cat}<div class="mm-parola">${esc(g.parola)}</div><div class="ar-sub">${g.scaduto ? 'Tempo scaduto!' : 'Finito in ' + Math.round(g.tempoUsato / 1000) + ' secondi.'} Com’è andata? Sii onesto.</div></div>
