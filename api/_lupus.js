@@ -12,7 +12,7 @@ const PESO = { abitante: 1, lupo: -6, veggente: 7, guardiano: 3, guaritrice: 4, 
 const LUPI_TAB = [[5, 1], [6, 2], [9, 3], [15, 4], [18, 5]];
 const lupiPer = n => LUPI_TAB.filter(([k]) => k <= n).pop()[1];
 const MODI = ['classica', 'sprint', 'caotico', 'stanza', 'conduttore', 'custom'];
-const TEMPI = { ruolo: 30, notte: 60, alba: 10, disc: 120, voto: 30, ballDisc: 30, ballVoto: 20, caccia: 20 };
+const TEMPI = { ruolo: 30, notte: 60, alba: 10, disc: 90, voto: 30, ballDisc: 30, ballVoto: 20, caccia: 20 };
 const TEMPI_SPRINT = { ruolo: 15, notte: 15, alba: 5, disc: 45, voto: 15, ballDisc: 15, ballVoto: 10, caccia: 15 };
 const FASI_TEMPO = new Set(['ruolo', 'notte', 'notte2', 'alba', 'elezione', 'discussione', 'voto', 'ballDisc', 'ballVoto', 'esito', 'caccia', 'successione']);
 const PRIORITA = ['Innamorati', 'Lupo Solitario', 'Lupi', 'Villaggio'];

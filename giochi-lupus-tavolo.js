@@ -191,7 +191,7 @@ function lpTavApri() {
         LPT = salvata;
         if (LPT.fase === 'notte') { LPT.az = {}; LPT.risultati = {}; }
     } else {
-        LPT = { fase: 'setup', n: 8, mazzo: lptConsigliato(8), opz: { azione: 15, disc: 180, voce: true, rivela: false }, g: [], notte: 0, giorno: 0, az: {}, risultati: {}, corvato: null, ultimoRogo: null, autoProt: false, morti: [], storia: [] };
+        LPT = { fase: 'setup', n: 8, mazzo: lptConsigliato(8), opz: { azione: 15, disc: 90, voce: true, rivela: false }, g: [], notte: 0, giorno: 0, az: {}, risultati: {}, corvato: null, ultimoRogo: null, autoProt: false, morti: [], storia: [] };
     }
     let el = document.getElementById('lpTav');
     if (!el) { el = document.createElement('div'); el.id = 'lpTav'; document.body.appendChild(el); }
@@ -258,7 +258,7 @@ function lptSetupHtml() {
         ${LPT_ORDINE.map(riga).join('')}
         <h4 class="lp-h4">Tempi</h4>
         <div class="lpt-opz"><span>Azione notturna</span>${[10, 15, 20, 30].map(s => `<button class="${LPT.opz.azione === s ? 'on' : ''}" onclick="LPT.opz.azione=${s};lptRender()">${s} s</button>`).join('')}</div>
-        <div class="lpt-opz"><span>Discussione</span>${[[120, '2 min'], [180, '3 min'], [300, '5 min'], [0, 'Libera']].map(([s, t]) => `<button class="${LPT.opz.disc === s ? 'on' : ''}" onclick="LPT.opz.disc=${s};lptRender()">${t}</button>`).join('')}</div>
+        <div class="lpt-opz"><span>Discussione</span>${[[90, '1,5 min'], [120, '2 min'], [180, '3 min'], [0, 'Libera']].map(([s, t]) => `<button class="${LPT.opz.disc === s ? 'on' : ''}" onclick="LPT.opz.disc=${s};lptRender()">${t}</button>`).join('')}</div>
         <label class="lp-check"><input type="checkbox" ${LPT.opz.voce ? 'checked' : ''} onchange="LPT.opz.voce=this.checked"> Voce narrante</label>
         <label class="lp-check"><input type="checkbox" ${LPT.opz.rivela ? 'checked' : ''} onchange="LPT.opz.rivela=this.checked"> Rivela il ruolo di chi muore</label>
         ${pr.length ? `<p class="lpt-avv">${pr.join(' · ')}</p>` : ''}
