@@ -61,6 +61,7 @@ function prossima(g) { const m = mazzo(g.seed, g.cats); const x = m[g.idx % m.le
 function trattini(p) { return p.split(' ').map(w => `<span class="mm-w">${[...w].map(c => /[’'.\-]/.test(c) ? `<i class="mm-seg">${esc(c)}</i>` : '<i class="mm-dot"></i>').join('')}</span>`).join(''); }
 const lettere = p => [...p].filter(c => /\p{L}/u.test(c)).length;
 const MM = { vista: '' };
+const durTesto = g => g.dur >= 120000 ? g.dur / 60000 + ' minuti' : g.dur / 1000 + ' secondi';
 
 function copertina(cls) {
     return `<svg class="cov ${cls || ''}" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice"><rect width="320" height="140" fill="#fff4e6"/>
@@ -92,13 +93,13 @@ arRegistra({
     soloTitolo: 'Gioca qui, con un telefono',
     soloCfg: [
         { k: 'soloModo', label: 'Come giochi', opts: [['allenamento', 'Allenati da solo'], ['telefono', 'In gruppo, un telefono']] },
-        { k: 'tempo', label: 'Tempo per parola', opts: [[45, '45 s'], [60, '60 s'], [90, '90 s'], [120, '2 min'], [180, '3 min'], [300, '5 min']] },
+        { k: 'tempo', label: 'Tempo per parola', opts: [[45, '45 s'], [60, '60 s'], [90, '90 s'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [0, 'Senza limite']] },
         { k: 'cats', label: 'Categorie', opts: [['tutte', 'Tutte']].concat(CAT_IDS.map(c => [c, CATS[c].n])) }
     ],
     onlineCfg: [
         { k: 'modo', label: 'Come giocate', opts: [['presenza', 'Nella stessa stanza'], ['scritte', 'A distanza, risposte scritte']] },
         { k: 'giri', label: 'Quante volte mima ciascuno', opts: [[1, '1'], [2, '2'], [3, '3']] },
-        { k: 'tempo', label: 'Tempo per parola', opts: [[45, '45 s'], [60, '60 s'], [90, '90 s'], [120, '2 min'], [180, '3 min'], [300, '5 min']] }
+        { k: 'tempo', label: 'Tempo per parola', opts: [[45, '45 s'], [60, '60 s'], [90, '90 s'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [0, 'Senza limite']] }
     ],
     regole: `<ul><li>A turno uno di voi <b>mima</b>: solo lui vede la parola segreta sul telefono. Niente parole, niente suoni, niente lettere con le dita!</li>
         <li>La categoria è visibile a tutti: animali, film e storie, mestieri, oggetti, azioni, sport, situazioni.</li>
@@ -108,6 +109,7 @@ arRegistra({
         <li><b>A distanza</b> (per esempio in videochiamata): gli altri scrivono le risposte, l’app riconosce quella giusta anche con piccoli errori. Sullo schermo vedono un pallino per ogni lettera.</li>
         <li>Chi indovina prende da <b>10 a 15 punti</b> (più è veloce, più punti), chi mima ne prende <b>8</b>.</li>
         <li>Se la parola viene indovinata prima che scada il tempo, chi mima può <b>andare avanti</b> con un’altra parola usando il tempo che resta, oppure passare il turno.</li>
+        <li>Con il tempo <b>Senza limite</b> il turno dura finché qualcuno indovina: vince la parola chi indovina per primo.</li>
         <li>Puoi <b>saltare</b> fino a 2 parole per turno, ma il tempo continua a scorrere.</li>
         <li><b>Da solo</b>: mima, poi dai un voto onesto alla tua prova. Più è chiara e veloce, più punti.</li></ul>`,
     tutorial: [
@@ -130,7 +132,7 @@ arRegistra({
         const solo = AR.locale && !tel;
         const cats = cfg.cats && cfg.cats !== 'tutte' ? [cfg.cats] : null;
         const ordine = arMescola(s.inGioco);
-        const g = { seed: Math.floor(Math.random() * 1e9), solo, tel, modo: solo ? 'solo' : tel ? 'presenza' : (cfg.modo || 'presenza'), cats, dur: (+cfg.tempo || 60) * 1000, giri: solo ? 8 : (+cfg.giri || 2), ordine, k: 0, idx: 0, fase: 'pronto', punti: {}, feed: [], saltate: 0, storico: [] };
+        const g = { seed: Math.floor(Math.random() * 1e9), solo, tel, modo: solo ? 'solo' : tel ? 'presenza' : (cfg.modo || 'presenza'), cats, dur: cfg.tempo === 0 ? 0 : (+cfg.tempo || 60) * 1000, giri: solo ? 8 : (+cfg.giri || 2), ordine, k: 0, idx: 0, fase: 'pronto', punti: {}, feed: [], saltate: 0, storico: [] };
         s.inGioco.forEach(id => g.punti[id] = 0);
         prossima(g);
         return g;
@@ -140,7 +142,7 @@ arRegistra({
         if (g.tel) a = Object.assign({}, a, { from: mimo }); // un solo telefono: agisce sempre chi ha il turno
         if (a.type === 'via') {
             if (a.from !== mimo || g.fase !== 'pronto') return false;
-            g.fase = 'mima'; g.inizio = Date.now(); g.fine = Date.now() + g.dur; g.saltate = 0; g.feed = [];
+            g.fase = 'mima'; g.inizio = Date.now(); g.fine = g.dur ? Date.now() + g.dur : 0; g.saltate = 0; g.feed = [];
             return true;
         }
         if (a.type === 'salta') {
@@ -157,7 +159,7 @@ arRegistra({
         if (a.type === 'voto') {
             if (!g.solo || g.fase !== 'voto') return false;
             const st = Math.max(0, Math.min(3, +a.v || 0));
-            const bonus = Math.round(10 * Math.max(0, 1 - g.tempoUsato / g.dur));
+            const bonus = g.dur ? Math.round(10 * Math.max(0, 1 - g.tempoUsato / g.dur)) : Math.round(10 * Math.max(0, 1 - g.tempoUsato / 120000));
             const pt = st === 0 ? 0 : st * 10 + bonus;
             g.punti[mimo] += pt; g.storico.push({ p: g.parola, cat: g.cat, chi: mimo, esito: st ? 'ok' : 'no', pt, stelle: st });
             avanti(s, g); return true;
@@ -179,7 +181,7 @@ arRegistra({
     },
     tick(s, ctx) {
         const g = s.g, now = Date.now(), mimo = g.ordine[g.k % g.ordine.length];
-        if (g.fase === 'mima' && now > g.fine) {
+        if (g.fase === 'mima' && g.fine && now > g.fine) {
             if (g.solo) { g.fase = 'voto'; g.tempoUsato = g.dur; g.scaduto = true; return true; }
             g.storico.push({ p: g.parola, cat: g.cat, chi: mimo, esito: 'tempo' });
             g.fase = 'esito'; g.esito = { tipo: 'tempo', parola: g.parola }; g.esitoFino = now + 5000; return true;
@@ -188,7 +190,7 @@ arRegistra({
         if (!ctx.solo && g.fase === 'esito' && ctx.offline(mimo) > 20000) { avanti(s, g); return true; }
         // chi deve mimare è uscito: si passa al prossimo
         if (!ctx.solo && g.fase === 'pronto' && ctx.offline(mimo) > 20000) { g.k++; if (fineGiri(s, g)) return true; prossima(g); return true; }
-        if (!ctx.solo && g.fase === 'mima' && ctx.offline(mimo) > 30000) { g.fine = now; return true; }
+        if (!ctx.solo && g.fase === 'mima' && ctx.offline(mimo) > 30000) { if (g.fine) g.fine = now; else { g.storico.push({ p: g.parola, cat: g.cat, chi: mimo, esito: 'tempo' }); g.fase = 'esito'; g.esito = { tipo: 'tempo', parola: g.parola }; g.esitoFino = now + 5000; } return true; }
         return false;
     },
     suoni(pg, g, ctx) {
@@ -198,7 +200,7 @@ arRegistra({
         if (g.k !== pg.k && g.fase === 'pronto' && g.tel) { arFlash('Tocca a ' + ctx.nome(g.ordine[g.k % g.ordine.length])); arSuona('turno'); }
         else if (g.k !== pg.k && g.ordine[g.k % g.ordine.length] === ctx.me && g.fase === 'pronto' && !g.solo) { arFlash('Tocca a te mimare'); arSuona('turno'); }
     },
-    ogniTick(s) { const g = s.g; if (g.fase === 'mima') { const r = g.fine - arOra(); if (r < 5000 && r > 0 && Math.ceil(r / 1000) !== MM.ultTic) { MM.ultTic = Math.ceil(r / 1000); arSuona('tic'); } } },
+    ogniTick(s) { const g = s.g; if (g.fase === 'mima' && g.fine) { const r = g.fine - arOra(); if (r < 5000 && r > 0 && Math.ceil(r / 1000) !== MM.ultTic) { MM.ultTic = Math.ceil(r / 1000); arSuona('tic'); } } },
     esito(s, id) { const f = s.fine; return { v: f.tutti ? 1 : f.vincitori.includes(id) ? (f.vincitori.length > 1 ? .5 : 1) : 0, punti: s.g.punti[id] || 0 }; },
     renderFine(s) {
         const g = s.g;
@@ -211,21 +213,22 @@ arRegistra({
         const cat = `<span class="mm-cat" style="background:${C.col}">${arI(C.ico)}${C.n}</span>`;
         let h = `<div class="ar-top" style="margin-top:-4px"><span class="ar-pill">${arI('maschera')}${g.solo ? `Parola ${g.k + 1} di ${g.giri}` : `Turno ${g.k + 1} di ${totTurni}`}</span><span class="sp"></span>${g.tel ? '' : `<span class="ar-pill">${arI('stella')}${g.punti[me] || 0}</span>`}</div>`;
         if (g.fase === 'pronto') {
-            if (g.tel) h += `<div class="mm-carta${nuova ? ' nuova' : ''}"><div class="mm-turno" style="justify-content:center">${arAvatar(ctx.giocatore(mimo))}<div class="ar-h">${esc(ctx.nome(mimo))}</div></div><div class="mm-nasc">Passa il telefono a ${esc(ctx.nome(mimo))}: tocca a te mimare!</div>${cat}<div class="ar-sub" style="margin-top:10px">Gli altri non devono guardare lo schermo. Il tempo è di ${g.dur >= 120000 ? g.dur / 60000 + ' minuti' : g.dur / 1000 + ' secondi'}.</div></div>
+            if (g.tel) h += `<div class="mm-carta${nuova ? ' nuova' : ''}"><div class="mm-turno" style="justify-content:center">${arAvatar(ctx.giocatore(mimo))}<div class="ar-h">${esc(ctx.nome(mimo))}</div></div><div class="mm-nasc">Passa il telefono a ${esc(ctx.nome(mimo))}: tocca a te mimare!</div>${cat}<div class="ar-sub" style="margin-top:10px">Gli altri non devono guardare lo schermo. ${g.dur ? 'Il tempo è di ' + durTesto(g) + '.' : 'Nessun limite di tempo: il turno finisce quando qualcuno indovina.'}</div></div>
                 <button class="ar-btn" onclick="mmAz('via')">${arI('occhio')}Sono ${esc(ctx.nome(mimo))}: mostra la parola</button>`;
-            else if (io) h += `<div class="mm-carta${nuova ? ' nuova' : ''}">${cat}<div class="mm-nasc">${g.solo ? 'Mettiti davanti a uno specchio o a qualcuno che ti guarda.' : 'Tocca a te mimare!'}</div><div class="ar-sub">Quando premi il pulsante vedi la parola e parte il tempo: ${g.dur >= 120000 ? g.dur / 60000 + ' minuti' : g.dur / 1000 + ' secondi'}.</div></div>
+            else if (io) h += `<div class="mm-carta${nuova ? ' nuova' : ''}">${cat}<div class="mm-nasc">${g.solo ? 'Mettiti davanti a uno specchio o a qualcuno che ti guarda.' : 'Tocca a te mimare!'}</div><div class="ar-sub">Quando premi il pulsante vedi la parola${g.dur ? ' e parte il tempo: ' + durTesto(g) : ': nessun limite di tempo, mimi finché qualcuno indovina'}.</div></div>
                 <button class="ar-btn" onclick="mmAz('via')">${arI('occhio')}Mostra la parola e via!</button>`;
             else h += `<div class="mm-carta${nuova ? ' nuova' : ''}"><div class="mm-turno" style="justify-content:center">${arAvatar(ctx.giocatore(mimo))}<div class="ar-h">${esc(ctx.nome(mimo))}</div></div><div class="mm-nasc">sta per mimare</div>${cat}<div class="ar-sub" style="margin-top:10px">${g.modo === 'scritte' ? 'Quando parte, scrivi qui sotto le tue risposte.' : 'Guardate bene e gridate la risposta!'}</div></div>`;
         } else if (g.fase === 'mima') {
-            const timer = arTimerHtml(g.fine, g.dur);
+            const timer = g.dur ? arTimerHtml(g.fine, g.dur) : '';
+            const orologio = g.dur ? `<div class="mm-tempo" data-fine="${g.fine}" data-fmt="mm">${xSecondi(g.fine - arOra())}</div>` : `<div class="ar-sub" style="margin-top:8px;font-weight:800">Senza limite di tempo</div>`;
             if (io) {
-                h += `<div class="mm-carta${nuova ? ' nuova' : ''}">${cat}<div class="mm-parola">${esc(g.parola)}</div><div class="mm-tempo" data-fine="${g.fine}" data-fmt="mm">${xSecondi(g.fine - arOra())}</div>${timer}<div class="ar-sub">Mima senza parlare!</div></div>`;
+                h += `<div class="mm-carta${nuova ? ' nuova' : ''}">${cat}<div class="mm-parola">${esc(g.parola)}</div>${orologio}${timer}<div class="ar-sub">Mima senza parlare!</div></div>`;
                 if (g.solo) h += `<button class="ar-btn ok" onclick="mmAz('presa')">${arI('check')}Fatto, ho finito di mimarla</button>`;
                 else if (g.modo === 'presenza') h += `<div class="ar-card ac"><div class="ar-lbl">Chi ha indovinato per primo?</div><div class="mm-chi">${s.inGioco.filter(id => id !== mimo).map(id => `<button class="ar-btn sec sm" onclick="mmPresa('${id}')">${esc(ctx.nome(id))}</button>`).join('')}</div></div>`;
                 else h += `<div class="ar-card"><div class="ar-lbl">Le risposte degli altri</div>${feed(g, ctx)}</div>`;
                 h += `<button class="ar-btn sec" style="margin-top:10px" ${g.saltate >= 2 ? 'disabled' : ''} onclick="mmAz('salta')">${arI('salta')}Salta parola (${2 - g.saltate} rimast${2 - g.saltate === 1 ? 'a' : 'e'})</button>`;
             } else {
-                h += `<div class="mm-carta">${cat}<div class="mm-nasc">${esc(ctx.nome(mimo))} sta mimando</div><div class="mm-trattini">${trattini(g.parola)}</div><div class="ar-sub" style="font-size:12.5px;margin-top:8px">${g.parola.split(' ').length} parol${g.parola.split(' ').length === 1 ? 'a' : 'e'} · ${lettere(g.parola)} lettere</div><div class="mm-tempo" data-fine="${g.fine}" data-fmt="mm">${xSecondi(g.fine - arOra())}</div>${timer}</div>`;
+                h += `<div class="mm-carta">${cat}<div class="mm-nasc">${esc(ctx.nome(mimo))} sta mimando</div><div class="mm-trattini">${trattini(g.parola)}</div><div class="ar-sub" style="font-size:12.5px;margin-top:8px">${g.parola.split(' ').length} parol${g.parola.split(' ').length === 1 ? 'a' : 'e'} · ${lettere(g.parola)} lettere</div>${orologio}${timer}</div>`;
                 if (g.modo === 'scritte' && s.inGioco.includes(me)) h += `<div class="ar-row"><input class="ar-inp" id="mmIn" data-keep="mm" placeholder="Scrivi la tua risposta" autocomplete="off" onkeydown="if(event.key==='Enter')mmProva()"><button class="ar-btn" style="flex:0 0 auto;width:auto" onclick="mmProva()">${arI('avanti')}</button></div><div class="ar-card" style="margin-top:10px"><div class="ar-lbl">Risposte</div>${feed(g, ctx)}</div>`;
                 else if (g.modo === 'presenza') h += `<div class="ar-sub ar-c" style="margin-bottom:8px">Gridate la risposta! Chiunque può segnare chi ha indovinato per primo.</div>${s.inGioco.includes(me) ? `<div class="ar-card ac"><div class="ar-lbl">Chi ha indovinato per primo?</div><div class="mm-chi">${s.inGioco.filter(id => id !== mimo).map(id => `<button class="ar-btn sec sm" onclick="mmPresa('${id}')">${esc(ctx.nome(id))}${id === me ? ' (io)' : ''}</button>`).join('')}</div></div>` : ''}`;
             }
@@ -248,12 +251,12 @@ function feed(g, ctx) {
     return `<div class="mm-feed">${g.feed.slice().reverse().map(f => `<div class="${f.ok ? 'ok' : ''}"><b>${esc(ctx.nome(f.id))}</b><span>${esc(f.t)}</span></div>`).join('')}</div>`;
 }
 function premia(s, g, chi, mimo, testo) {
-    const pt = 10 + Math.round(5 * Math.max(0, (g.fine - Date.now()) / g.dur));
+    const pt = g.dur ? 10 + Math.round(5 * Math.max(0, (g.fine - Date.now()) / g.dur)) : 10 + Math.round(5 * Math.max(0, 1 - (Date.now() - g.inizio) / 120000));
     g.punti[chi] = (g.punti[chi] || 0) + pt; g.punti[mimo] = (g.punti[mimo] || 0) + 8;
     if (testo) g.feed.push({ id: chi, t: testo, ok: true });
     g.storico.push({ p: g.parola, cat: g.cat, chi: mimo, da: chi, esito: 'ok' });
     g.fase = 'esito'; g.esito = { tipo: 'ok', chi, pt, parola: g.parola, t: testo }; g.esitoFino = Date.now() + 5000;
-    g.resta = Math.max(0, g.fine - Date.now());
+    g.resta = g.fine ? Math.max(0, g.fine - Date.now()) : 0;
 }
 const puoContinuare = g => g.fase === 'esito' && g.esito && g.esito.tipo === 'ok' && (g.resta || 0) > 3000;
 function fineGiri(s, g) {
