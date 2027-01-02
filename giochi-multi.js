@@ -188,6 +188,15 @@ function gAzione(a) {
         G.def.start(s, ctx);
         return gInvia();
     }
+    // comandi del master (o di chi ne fa le veci): tempi e fine anticipata, in qualsiasi momento
+    if (['mTempo', 'mAvanti', 'mFine', 'mRitmo'].includes(a.type)) {
+        if (a.from !== ctx.arbId || ['lobby', 'end', 'final'].includes(s.phase)) return;
+        if (a.type === 'mTempo' && s.scad) { s.scad = a.d > 0 ? Math.max(s.scad, Date.now()) + a.d : Date.now(); return gInvia(); }
+        if (a.type === 'mRitmo' && s.ritmo && SIN_RITMI[a.r]) { s.ritmo = a.r; return gInvia(); }
+        if (a.type === 'mAvanti' && G.def.avanti) { if (G.def.avanti(s, ctx)) gInvia(); return; }
+        if (a.type === 'mFine') { if (G.def.fine) G.def.fine(s); else s.phase = 'end'; return gInvia(); }
+        return;
+    }
     if (a.type === 'again') {
         if (s.phase !== 'end' || a.from !== ctx.arbId) return;
         Object.assign(s, G.def.init(s.cfg || {}), { phase: 'lobby', scores: {} });
@@ -238,7 +247,7 @@ function gRender() {
             const iAmIn = s.players.some(p => p.id === G.me);
             h = (G.def.progresso ? `<div class="progress"><span>${G.def.progresso(s)} · stanza ${esc(G.code)}</span><span class="score-pill">⭐ ${s.scores[G.me] || 0}</span></div>` : '') +
                 err + (iAmIn ? '' : `<div class="hint center" style="margin-bottom:10px">Sei entrato a partita in corso: giocherai dal prossimo turno.</div>`) +
-                G.def.render(s, ctx);
+                G.def.render(s, ctx) + (ctx.isArb ? gPannelloMaster(s) : '');
         }
         h += piedeStanza(s.hostId === G.me, 'gChiudiStanza', 'gEsci', 'sHub');
     }
@@ -250,6 +259,15 @@ function gRender() {
     if (focusKeep) { const f = el.querySelector(`input[data-keep="${focusKeep}"]`); if (f) { f.focus(); const l = f.value.length; f.setSelectionRange && f.setSelectionRange(l, l); } }
     if (G.def.dopoRender && s && !s.paused) G.def.dopoRender(s, gCtx());
     aggiornaPausa();
+}
+function gPannelloMaster(s) {
+    if (['end', 'final'].includes(s.phase)) return '';
+    const b = (f, t, extra) => `<button class="m-btn${extra || ''}" onclick="${f}">${t}</button>`;
+    return `<div class="m-panel"><div class="m-tit"><span class="master-tag">MASTER</span> Comandi della partita</div><div class="m-row">
+        ${s.scad ? b("gAction('mTempo',{d:15000})", '+15 secondi') + b("gAction('mTempo',{d:0})", 'Chiudi ora questa fase') : ''}
+        ${G.def.avanti && !s.scad ? b("gAction('mAvanti')", 'Vai avanti') : ''}
+        ${b("if(confirm('Terminare la partita adesso? Vale la classifica attuale.'))gAction('mFine')", 'Termina la partita', ' ko')}</div>
+        ${s.ritmo ? `<div class="m-row" style="margin-top:6px"><span class="m-lab">Ritmo</span>${Object.keys(SIN_RITMI).map(k => b(`gAction('mRitmo',{r:'${k}'})`, k[0].toUpperCase() + k.slice(1), s.ritmo === k ? ' on' : '')).join('')}</div>` : ''}</div>`;
 }
 function gCondividi() {
     const url = location.origin + '/giochi.html?gioco=' + G.def.id + '&stanza=' + G.code;
@@ -397,6 +415,7 @@ registraGioco({
         if (s.phase === 'reveal') { this.prossimo(s); return true; }
         return false;
     },
+    avanti(s) { if (s.phase === 'reveal') { this.prossimo(s); return true; } s.scad = Date.now() - 2000; return this.tick(s); },
     // allo scadere, chi ha mosso la lancetta senza confermare la invia così com'è
     ogniTick(s, ctx) {
         if (s.phase !== 'guess' || s.psy === ctx.me || s.guesses[ctx.me] != null || !SIN.mosso || SIN.inviato === s.turn) return;

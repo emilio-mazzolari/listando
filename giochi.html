@@ -72,6 +72,13 @@
         }
         .big-btn:disabled { opacity: .4; box-shadow: none; }
         .master-tag { display: inline-block; vertical-align: 2px; font-size: 10.5px; font-weight: 900; letter-spacing: .6px; color: #fff; background: #16181d; border-radius: 7px; padding: 3px 7px; margin-left: 4px; }
+        .m-panel { margin-top: 16px; border: 2px dashed #cbd5e1; border-radius: 16px; padding: 10px 12px; }
+        .m-tit { font-size: 12px; font-weight: 900; color: #555; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+        .m-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .m-lab { font-size: 12px; font-weight: 800; color: #888; margin-right: 4px; }
+        .m-btn { padding: 8px 12px; border-radius: 11px; border: 2px solid #e3e6e8; background: #fff; font: inherit; font-size: 13px; font-weight: 800; color: #333; cursor: pointer; }
+        .m-btn.on { background: #16181d; border-color: #16181d; color: #fff; }
+        .m-btn.ko { color: #e11d48; border-color: #fecdd3; }
         .master-box { display: flex; align-items: center; gap: 10px; margin-top: 18px; background: #f1f2f4; border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; color: #555; line-height: 1.35; }
         .master-box .master-tag { margin: 0; flex-shrink: 0; }
         .ghost-btn { width: 100%; padding: 12px; border-radius: 16px; border: 2.5px solid var(--grey); background: var(--white); font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; color: #555; margin-top: 10px; }
@@ -995,7 +1002,7 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=11"></script>
+<script src="/giochi-multi.js?v=12"></script>
 <script src="/giochi-cassaforte.js?v=3"></script>
 <script src="/giochi-srv.js?v=9"></script>
 <script src="/giochi-collegamento.js?v=4"></script>
@@ -1009,7 +1016,7 @@
 <script src="/giochi-lupus-arte.js?v=3"></script>
 <script src="/giochi-lupus.js?v=6"></script>
 <script src="/giochi-lupus-tavolo.js?v=6"></script>
-<script src="/giochi-arcade.js?v=3"></script>
+<script src="/giochi-arcade.js?v=4"></script>
 <script src="/giochi-quattro.js?v=1"></script>
 <script src="/giochi-panico.js?v=1"></script>
 <script src="/giochi-chi.js?v=2"></script>
@@ -1445,7 +1452,7 @@ function salvaSessioneGioco(gioco, code) { const s = sessioni(); s[gioco] = { co
 function sessioneGioco(gioco) { const s = sessioni()[gioco]; return s && Date.now() - s.t < 30 * 86400e3 ? s : null; }
 function dimenticaSessione(gioco) { const s = sessioni(); delete s[gioco]; localStorage.setItem('giochi_stanze', JSON.stringify(s)); }
 function piedeStanza(sonoCreatore, fnChiudi, fnEsci, dove) {
-    return (sonoCreatore ? `<div class="master-box"><span class="master-tag">MASTER</span><span>Sei il master: avvii la partita, fai andare avanti i turni, puoi sospenderla e chiudere la stanza.</span></div>` : '') +
+    return (sonoCreatore ? `<div class="master-box"><span class="master-tag">MASTER</span><span>Sei il master: avvii la partita e ne decidi i tempi. In qualsiasi momento puoi dare più tempo, chiudere una fase, terminare la partita o chiudere la stanza.</span></div>` : '') +
         `<div class="center" style="margin-top:22px;border-top:1.5px solid #e8e8e8;padding-top:12px">` +
         (sonoCreatore
             ? `<button class="link-btn" onclick="${fnEsci}();vai('${dove}')">↩ Esci (la stanza resta aperta)</button><br><button class="link-btn" style="color:var(--ko)" onclick="${fnChiudi}()">🔒 Chiudi stanza e partita</button>`

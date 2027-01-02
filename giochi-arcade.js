@@ -116,7 +116,7 @@ function arCoriandoli() {
 function arStatsTutte() { try { return JSON.parse(localStorage.getItem('arc_stats') || '{}'); } catch (e) { return {}; } }
 function arStats(id) { return Object.assign({ giocate: 0, vinte: 0, pari: 0, perse: 0, punti: 0, record: 0, serie: 0, serieMax: 0, top: [] }, arStatsTutte()[id] || {}); }
 function arRegistraEsito(s) {
-    const def = AR.def; if (!def || !s || !s.fine || s.tel || !(s.inGioco || []).includes(AR.me)) return;
+    const def = AR.def; if (!def || !s || !s.fine || s.tel || s.fine.interrotta || !(s.inGioco || []).includes(AR.me)) return;
     const chiave = (AR.locale ? 'solo' : AR.code) + '-' + s.partite + '-' + (s.g && s.g.seed || '');
     let fatti; try { fatti = JSON.parse(localStorage.getItem('arc_fatti') || '[]'); } catch (e) { fatti = []; }
     if (fatti.includes(chiave)) return;
@@ -253,7 +253,7 @@ function arSonoArb() { return !!AR.state && arArbId() === AR.me; }
 function arCtx() {
     const s = AR.state;
     return {
-        me: AR.me, solo: AR.locale, isArb: arSonoArb(), present: AR.present, ora: arOra,
+        me: AR.me, solo: AR.locale, isArb: arSonoArb(), arbId: arArbId(), present: AR.present, ora: arOra,
         nome: id => arNomeDi(s, id), giocatore: id => arGiocatore(s, id),
         offline: id => { const p = arGiocatore(s, id); if (!p || p.bot || AR.present[id]) return 0; return Date.now() - (AR.offDa[id] || Date.now()); },
         rifiuta: (to, msg) => arRifiuta(to, msg)
@@ -538,8 +538,13 @@ function arAzione(a) {
         s.phaseVia = s.phase; s.phase = 'via'; s.viaAt = Date.now() + 3200;
         return arInvia();
     }
+    if (a.type === 'termina') { // il master chiude la partita in corso
+        if (s.phase !== 'gioco' || a.from !== ctx.arbId) return;
+        s.fine = { vincitori: [], pari: true, interrotta: true, titolo: 'Partita terminata dal master', testo: 'La partita è stata chiusa prima della fine.' };
+        arControllaFine(s); return arInvia();
+    }
     if (a.type === 'lobby') {
-        if (s.phase !== 'fine' || a.from !== ctx.arbId) return;
+        if (!['fine', 'gioco'].includes(s.phase) || a.from !== ctx.arbId) return;
         s.phase = 'lobby'; s.ready = {};
         return arInvia();
     }
@@ -623,7 +628,8 @@ function arPiede(s) {
         <button class="ar-link" onclick="arRicomincia()">${arI('rientra')}Ricomincia</button>
         <button class="ar-link" onclick="arEsci()">${arI('esci')}Esci${s.phase === 'gioco' ? ' (la ritrovi dopo)' : ''}</button></div>`;
     const creatore = s.hostId === AR.me;
-    return (creatore ? `<div class="ar-master-box"><span class="ar-master" style="margin:0">MASTER</span><span>Sei il master: puoi avviare senza aspettare, rimandare tutti in sala d'attesa e chiudere la stanza.</span></div>` : '') + `<div class="ar-c" style="margin-top:18px;border-top:2px solid var(--a-line);padding-top:10px">
+    const comandi = !AR.locale && arCtx().isArb && s.phase === 'gioco' ? `<div class="ar-c" style="margin-top:12px"><button class="ar-link ko" onclick="if(confirm('Terminare la partita adesso per tutti?'))arAction('termina')">${arI('croce')}Termina la partita</button><button class="ar-link" onclick="if(confirm('Interrompere e tornare tutti in sala d\'attesa?'))arAction('lobby')">${arI('rientra')}Torna in sala d'attesa</button></div>` : '';
+    return comandi + (creatore ? `<div class="ar-master-box"><span class="ar-master" style="margin:0">MASTER</span><span>Sei il master: puoi avviare senza aspettare e, in qualsiasi momento, terminare la partita, rimandare tutti in sala d'attesa o chiudere la stanza.</span></div>` : '') + `<div class="ar-c" style="margin-top:18px;border-top:2px solid var(--a-line);padding-top:10px">
         <button class="ar-link" onclick="arEsci()">${arI('esci')}${creatore ? 'Esci (la stanza resta aperta)' : 'Esci (puoi rientrare)'}</button>
         ${creatore ? `<br><button class="ar-link ko" onclick="arChiudiStanza()">${arI('lucchetto')}Chiudi la stanza</button>` : ''}</div>`;
 }
