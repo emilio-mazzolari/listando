@@ -19,7 +19,7 @@ const PRIORITA = ['Innamorati', 'Lupo Solitario', 'Lupi', 'Villaggio'];
 
 function pulisciCfg(c, vecchia) {
     c = c || {};
-    const v = Object.assign({ modo: 'classica', lupi: 0, speciali: { veggente: true, guardiano: true, cacciatore: true }, sindaco: true, rivela: true, autoProt: false, ballottaggio: 'si', solitario: 'ogni', votiPalesi: true, condVede: false, assenza: 'escludi', assenzaMin: 3, tempi: null }, vecchia || {}, c);
+    const v = Object.assign({ modo: 'classica', lupi: 0, speciali: { veggente: true, guardiano: true, cacciatore: true }, sindaco: true, rivela: true, autoProt: false, ballottaggio: 'si', solitario: 'ogni', votiPalesi: true, condVede: false, assenza: 'escludi', assenzaMin: 3, tempi: null, chiamata: true }, vecchia || {}, c);
     const num = (x, a, b, d) => { x = parseInt(x, 10); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
     const modo = MODI.includes(v.modo) ? v.modo : 'classica';
     const cambioModo = !vecchia || vecchia.modo !== modo;
@@ -42,6 +42,7 @@ function pulisciCfg(c, vecchia) {
         condVede: modo === 'conduttore' && !!v.condVede,
         assenza: v.assenza === 'attendi' ? 'attendi' : 'escludi',
         assenzaMin: num(v.assenzaMin, 1, 15, 3),
+        chiamata: v.chiamata !== false,
         hostFuori: modo === 'conduttore',
         maxPl: 24
     };
@@ -143,8 +144,28 @@ function iniziaNotte(pub, priv, now) {
     priv.bersaglio = null; priv.prot = null;
     pub.esitoVoto = null; pub.votoInfo = null;
     evento(pub, `🌙 Cala la notte ${pub.ciclo}`, 'notte');
+    pub.chiama = null;
+    if (pub.cfg.chiamata) {
+        // la voce chiama un ruolo alla volta; ognuno dà l'ok quando ha finito
+        const c = new Set(pub.composizione.map(x => x.ruolo));
+        priv.turni = ['cupido', 'guardiano', 'veggente', 'lupo', 'solitario', 'medium'].filter(r => c.has(r) && (r !== 'cupido' || pub.ciclo === 1) && (r !== 'solitario' || solitarioAgisce(pub)));
+        fase(pub, 'notte', now, 4);   // qualche secondo per chiudere gli occhi
+        return;
+    }
     fase(pub, 'notte', now, tempo(pub, 'notte'));
 }
+// Passa al ruolo successivo. Se chi ha quel ruolo è già fuori, lo si chiama lo stesso per qualche
+// secondo: saltarlo svelerebbe che è stato eliminato.
+function prossimoTurno(pub, priv, now) {
+    const r = (priv.turni || []).shift();
+    if (!r) { pub.chiama = null; return false; }
+    const chi = pub.partecipanti.filter(id => priv.ruoli[id] === r && pub.vivi[id]);
+    priv.okNotte = {};
+    pub.chiama = { r, n: (pub.chiama ? pub.chiama.n : 0) + 1 };
+    fase(pub, 'notte', now, chi.length ? tempo(pub, 'notte') : 6 + rnd(5));
+    return true;
+}
+function chiamatiDi(pub, priv) { return pub.chiama ? pub.partecipanti.filter(id => priv.ruoli[id] === pub.chiama.r && pub.vivi[id]) : []; }
 function sceltaLupi(pub, priv) {
     const voti = {};
     for (const [l, x] of Object.entries(priv.az.lupi || {})) if (pub.vivi[l] && x.t && pub.vivi[x.t]) inc(voti, x.t);
@@ -303,7 +324,7 @@ function fine(pub, priv, v, now) {
 function scaduta(pub, priv, now) {
     switch (pub.phase) {
         case 'ruolo': return iniziaNotte(pub, priv, now);
-        case 'notte': return chiudiNotte(pub, priv, now);
+        case 'notte': if (pub.cfg.chiamata && prossimoTurno(pub, priv, now)) return; return chiudiNotte(pub, priv, now);
         case 'notte2': return risolviNotte(pub, priv, now);
         case 'alba': case 'esito': return continua(pub, priv, now);
         case 'elezione': return chiudiElezione(pub, priv, now);
@@ -322,8 +343,8 @@ function scaduta(pub, priv, now) {
 }
 
 function azzera(pub, priv) {
-    Object.assign(pub, { partecipanti: null, vivi: {}, morti: {}, ciclo: 0, sindaco: null, sindacoEletto: false, eventi: [], storicoVoti: [], esitoVoto: null, alba: null, finale: null, annuncio: null, letti: 0, votoInfo: null, caccia: null, succ: null, composizione: null, dopo: null, prontiVoto: 0 });
-    Object.assign(priv, { ruoli: {}, innamorati: null, az: { lupi: {} }, risposte: {}, guar: { cura: false, veleno: false }, medUsato: false, cacciaUsata: false, ultimaProt: null, prot: null, bersaglio: null, attLupi: null, voti: {}, chat: { pub: [], lupi: [], spet: [] }, chatN: 0, letti: {}, pending: [], prontiVoto: {}, st: { votiRicevuti: {}, salvati: {}, lupiTrovati: {}, votiSuLupo: {} }, storicoDett: [], ciclo: 0 });
+    Object.assign(pub, { partecipanti: null, vivi: {}, morti: {}, ciclo: 0, sindaco: null, sindacoEletto: false, eventi: [], storicoVoti: [], esitoVoto: null, alba: null, finale: null, annuncio: null, chiama: null, letti: 0, votoInfo: null, caccia: null, succ: null, composizione: null, dopo: null, prontiVoto: 0 });
+    Object.assign(priv, { ruoli: {}, innamorati: null, az: { lupi: {} }, risposte: {}, guar: { cura: false, veleno: false }, medUsato: false, cacciaUsata: false, ultimaProt: null, prot: null, bersaglio: null, attLupi: null, voti: {}, chat: { pub: [], lupi: [], spet: [] }, chatN: 0, letti: {}, pending: [], prontiVoto: {}, turni: [], okNotte: {}, st: { votiRicevuti: {}, salvati: {}, lupiTrovati: {}, votiSuLupo: {} }, storicoDett: [], ciclo: 0 });
 }
 
 function inizia(pub, priv, now) {
@@ -345,6 +366,16 @@ function inizia(pub, priv, now) {
 }
 
 function vistaNotte(pub, priv, id) {
+    const r = priv.ruoli[id], az = priv.az;
+    if (pub.cfg.chiamata && pub.phase === 'notte') {
+        if (!pub.chiama || pub.chiama.r !== r) return { tipo: 'dorme' };
+        const vn = vistaNotteRuolo(pub, priv, id);
+        vn.chiamato = true; vn.ok = !!(priv.okNotte && priv.okNotte[id]);
+        return vn;
+    }
+    return vistaNotteRuolo(pub, priv, id);
+}
+function vistaNotteRuolo(pub, priv, id) {
     const r = priv.ruoli[id], az = priv.az;
     if (pub.phase === 'notte2') {
         if (r !== 'guaritrice') return { tipo: 'dorme' };
@@ -378,9 +409,11 @@ function azioneNotte(pub, priv, b, id, no) {
             if (!okT(t) || t === id) return no('Scegli un altro giocatore in gioco');
             priv.guar.veleno = true; az.guaritrice = { tipo: 'veleno', t };
         } else az.guaritrice = { tipo: 'niente' };
+        if (pub.cfg.chiamata) pub.T.end = Math.min(pub.T.end, Date.now() + 1500);
         return { esito: { fatto: true } };
     }
     if (pub.phase !== 'notte') return no('Non è notte');
+    if (pub.cfg.chiamata && (!pub.chiama || pub.chiama.r !== r)) return no('Aspetta che il narratore chiami il tuo ruolo', 403);
     const fatto = () => ({ err: 'Hai già agito stanotte', status: 409, doppio: true });
     switch (tipo) {
         case 'cupido':
@@ -483,6 +516,13 @@ const def = {
             case 'notte':
                 if (!vivo) return no('Sei fuori dal gioco: niente poteri', 403);
                 return azioneNotte(pub, priv, b, id, no);
+            case 'okNotte': {
+                if (pub.phase !== 'notte' || !pub.cfg.chiamata || !pub.chiama || !vivo || priv.ruoli[id] !== pub.chiama.r) return no('Non ora');
+                priv.okNotte = priv.okNotte || {};
+                priv.okNotte[id] = true;
+                if (chiamatiDi(pub, priv).every(x => priv.okNotte[x])) pub.T.end = Math.min(pub.T.end, now + 800);
+                return {};
+            }
             case 'vota': {
                 if (!['voto', 'ballVoto', 'elezione'].includes(pub.phase)) return no('Non è il momento di votare');
                 if (!vivo) return no('Chi è fuori dal gioco non vota', 403);
@@ -540,15 +580,14 @@ const def = {
                 return {};
             }
             case 'avanza':
-                if (!host || pub.cfg.modo !== 'conduttore' || !FASI_TEMPO.has(pub.phase)) return no('Solo il conduttore', 403);
+                if (!host || !FASI_TEMPO.has(pub.phase)) return no('Solo il master', 403);
                 pub.T.end = now;
                 def.tick(pub, priv, now);
                 return {};
             case 'prolunga':
-                if (!host || !FASI_TEMPO.has(pub.phase)) return no('Solo l\'host', 403);
-                if (pub.cfg.modo !== 'conduttore' && !['discussione', 'ballDisc'].includes(pub.phase)) return no('Si può prolungare solo la discussione');
+                if (!host || !FASI_TEMPO.has(pub.phase)) return no('Solo il master', 403);
                 pub.T.end += 30000;
-                evento(pub, '⏳ La discussione è stata prolungata di 30 secondi', 'giorno');
+                if (['discussione', 'ballDisc'].includes(pub.phase)) evento(pub, '⏳ La discussione è stata prolungata di 30 secondi', 'giorno');
                 return {};
             case 'annuncio': {
                 if (!host || pub.cfg.modo !== 'conduttore') return no('Solo il conduttore', 403);

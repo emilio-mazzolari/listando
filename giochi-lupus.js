@@ -281,6 +281,7 @@ function lpCfgHtml(c, p) {
             <p class="lp-p lp-mu">Gli altri posti diventano Abitanti.</p>` : ''}
         <h4 class="lp-h4">Regole</h4>
         ${c.modo !== 'sprint' ? lpSi('Sindaco eletto il primo giorno', 'sindaco', c.sindaco) : ''}
+        ${xChips('Di notte', 'chiamata', [[true, 'Il narratore chiama un ruolo alla volta'], [false, 'Tutti insieme']], c.chiamata !== false)}
         ${lpSi('Rivela il ruolo degli eliminati', 'rivela', c.rivela)}
         ${lpSi('Il Guardiano può proteggersi', 'autoProt', c.autoProt)}
         ${xChips('In caso di parità', 'ballottaggio', [['si', 'Ballottaggio'], ['casuale', 'Ballottaggio, poi sorteggio'], ['no', 'Nessuno esce']], c.ballottaggio)}
@@ -353,6 +354,14 @@ function lpFatto(t, k, sotto) { return `<section class="lp-panel lp-fatto${k ===
 const lpBtn = (fn, lbl, ok) => `<button class="lp-btn" ${ok ? '' : 'disabled'} onclick="${fn}">${lbl}</button>`;
 
 function lpPannelloNotte(p, v) {
+    const base = lpPannelloNotteRuolo(p, v), n = v.notte;
+    if (!p.chiama || p.phase !== 'notte') return base;
+    const chi = LP_CHIAMA[p.chiama.r] ? LP_CHIAMA[p.chiama.r][3] : '';
+    if (!n || !n.chiamato) return `<p class="lp-sussurro">Tieni gli occhi chiusi. ${chi ? `Il narratore sta chiamando ${chi}.` : ''}</p>` + lpAttesa('Il villaggio dorme', 'Si prosegue quando chi è stato chiamato ha finito.');
+    return base + (n.ok ? `<p class="lp-ok">Hai dato l'ok: chiudi gli occhi. Si aspetta ${p.chiama.r === 'lupo' ? 'il resto del branco' : 'il prossimo ruolo'}.</p>`
+        : `<button class="lp-btn" onclick="xOp('okNotte').then(j=>{if(j&&j.ok){xVibra(40);xRender()}})">${lpIco('spunta')}Fatto, chiudo gli occhi</button>`);
+}
+function lpPannelloNotteRuolo(p, v) {
     const io = v.io, n = v.notte;
     const sussurro = p.cfg.modo === 'stanza' ? `<p class="lp-sussurro">Silenzio. Non parlate e coprite lo schermo.</p>` : '';
     if (!io || !io.vivo || !n) return sussurro + lpAttesa('Il villaggio dorme', 'Gli spiriti osservano in silenzio.');
@@ -560,6 +569,14 @@ function lpConduttore(p, v) {
         <form class="lp-chat-f" onsubmit="event.preventDefault();const t=this.t.value.trim();if(t){xOp('annuncio',{testo:t});this.t.value=''}"><input class="inp" name="t" data-keep="lpann" maxlength="160" placeholder="Annuncio per tutti…" aria-label="Annuncio pubblico"><button class="lp-btn" aria-label="Pubblica annuncio">${lpIco('megafono')}</button></form>
         ${v.tuttiRuoli ? `<details class="lp-det"><summary>Ruoli segreti (concordato prima della partita)</summary>${p.partecipanti.map(id => `<div class="lp-riga"><span>${lpNome(id)}</span><b>${esc(LP_RUOLI[v.tuttiRuoli[id]].nome)}</b>${(v.innamorati || []).includes(id) ? '<span class="lp-mu">innamorato</span>' : ''}${p.vivi[id] ? '' : '<span class="lp-mu">fuori</span>'}</div>`).join('')}</details>` : '<p class="lp-p lp-mu">Non vedi i ruoli segreti.</p>'}</section>`;
 }
+// comandi del master (chi ha creato la stanza) quando gioca anche lui: decide i tempi e può accorciare
+function lpMaster(p, v) {
+    if (v.conduttore || p.hostId !== X.me) return '';
+    const notte = p.phase === 'notte' && p.chiama;
+    return `<details class="lp-det lp-master"><summary><span class="master-tag" style="margin:0 6px 0 0">MASTER</span>Comandi della partita</summary>
+        <div class="lp-cond-b"><button onclick="lpChiedi('${notte ? 'Chiudere il turno di questo ruolo e passare al successivo?' : 'Chiudere subito questa fase?'}',()=>xOp('avanza'))">${lpIco('avanti')}${notte ? 'Prossimo ruolo' : 'Fase successiva'}</button><button onclick="xOp('prolunga')">${lpIco('piu')}30 secondi</button><button onclick="xOp('pause')">${lpIco('pausa')}Pausa</button></div>
+        <p class="lp-p lp-mu">Sei il master: decidi i tempi e puoi accorciare una fase che va per le lunghe.</p></details>`;
+}
 function lpAssenze(p) {
     if (p.hostId !== X.me || !LP.presSync || ['lobby', 'fine'].includes(p.phase)) return '';
     const soglia = p.cfg.assenzaMin * 60000, ora = Date.now();
@@ -624,13 +641,28 @@ function lpNarratore() {
 }
 function lpNarra(testo) { if (testo && lpNarratore() && typeof lpVoce === 'function') lpVoce(testo); }
 function lpFrasiOnline() {
-    return [LP_NARRA.notte1, LP_NARRA.notte, LP_NARRA.elezione, LP_NARRA.discussione, LP_NARRA.voto, LP_NARRA.ballDisc, LP_NARRA.ballVoto,
+    return [LP_NARRA.chiamata1, LP_NARRA.chiamata, ...Object.keys(LP_CHIAMA).flatMap(r => [lpFraseSveglia(r), LP_CHIAMA[r][2]]), LP_NARRA.notte1, LP_NARRA.notte, LP_NARRA.elezione, LP_NARRA.discussione, LP_NARRA.voto, LP_NARRA.ballDisc, LP_NARRA.ballVoto,
         'Il villaggio non manda nessuno al rogo.', 'I lupi hanno conquistato il villaggio.', 'Il villaggio ha sconfitto i lupi.']
         .concat(lptFrasiAlba());
 }
+// [sveglia, cosa fare, chiude gli occhi, come lo vedono gli altri sullo schermo]
+const LP_CHIAMA = {
+    cupido: ['Si svegli Cupido.', 'Scegli i due innamorati.', 'Cupido chiude gli occhi.', 'Cupido'],
+    guardiano: ['Si svegli il Guardiano.', 'Scegli chi vuoi proteggere stanotte.', 'Il Guardiano chiude gli occhi.', 'il Guardiano'],
+    veggente: ['Si svegli la Veggente.', 'Scegli chi vuoi scoprire.', 'La Veggente chiude gli occhi.', 'la Veggente'],
+    lupo: ['Si sveglino i Lupi.', 'Riconoscetevi e scegliete la vostra vittima.', 'I Lupi chiudono gli occhi.', 'i Lupi'],
+    solitario: ['Si svegli il Lupo Solitario.', 'Scegli la tua vittima.', 'Il Lupo Solitario chiude gli occhi.', 'il Lupo Solitario'],
+    medium: ['Si svegli il Medium.', 'Se vuoi, interroga uno spirito.', 'Il Medium chiude gli occhi.', 'il Medium'],
+    guaritrice: ['Si svegli la Guaritrice.', 'Guarda chi hanno attaccato i lupi e decidi.', 'La Guaritrice chiude gli occhi.', 'la Guaritrice']
+};
+const lpFraseSveglia = r => LP_CHIAMA[r][0] + ' ' + LP_CHIAMA[r][1];
+// la voce parla una frase dopo l'altra, senza sovrapporsi
+function lpNarraDopo(testo) { if (!testo) return; LP.codaVoce = (LP.codaVoce || Promise.resolve()).then(() => lpNarra(testo)).catch(() => {}); }
 const LP_NARRA = {
     notte1: 'Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno. Chi ha un potere guardi il proprio telefono in silenzio.',
     notte: 'Cala la notte. Tutti chiudono gli occhi. Chi ha un potere guardi il proprio telefono in silenzio.',
+    chiamata1: 'Cala la notte. Tutti chiudono gli occhi. Il villaggio sprofonda nel sonno.',
+    chiamata: 'Cala la notte. Tutti chiudono gli occhi.',
     elezione: 'Il villaggio si riunisce per eleggere il Sindaco.',
     discussione: 'Il villaggio discute. Chi sono i lupi?',
     voto: 'È il momento di votare.', ballDisc: 'Parità! Si va al ballottaggio.', ballVoto: 'Votate al ballottaggio.'
@@ -656,13 +688,22 @@ xRegistra({
         xRender();
     },
     onApplica(prima, p, v) {
+        // notte a chiamata: chi aveva finito chiude gli occhi, il narratore sveglia il ruolo successivo
+        const rPrima = prima && prima.phase === 'notte2' ? 'guaritrice' : prima && prima.chiama && prima.chiama.r;
+        const rOra = p.phase === 'notte2' && p.cfg.chiamata ? 'guaritrice' : p.chiama && p.chiama.r;
+        if (prima && (rPrima || null) !== (rOra || null) && p.cfg.chiamata) {
+            if (rPrima && LP_CHIAMA[rPrima]) lpNarraDopo(LP_CHIAMA[rPrima][2]);
+            if (rOra && LP_CHIAMA[rOra]) lpNarraDopo(lpFraseSveglia(rOra));
+            if (rOra && v.notte && (v.notte.chiamato || v.notte.tipo === 'guaritrice')) { xSuona('bell'); xVibra([80, 60, 80]); }
+        }
         if (prima && prima.phase !== p.phase) {
             LP.sel = LP.sel2 = null;
             if (p.phase === 'ruolo') { LP.carta = false; LP.cartaVista = false; LP.primaVittoria = false; }
             if (p.phase === 'notte') { xSuona('bell'); xVibra(60); LP.tab = 'villaggio'; }
             if (p.phase === 'ruolo' && lpNarratore()) lptPrecarica(lpFrasiOnline(), true);
-            if (p.phase === 'alba') { xSuona('ok'); lpNarra(lptFrase('alba', ((p.alba && p.alba.morti) || []).map(m => (lpPl(m.id) || {}).name || '?')).v); }
-            else if (LP_NARRA[p.phase]) lpNarra(p.phase === 'notte' && p.ciclo === 1 ? LP_NARRA.notte1 : LP_NARRA[p.phase]);
+            if (p.phase === 'alba') { xSuona('ok'); lpNarraDopo(lptFrase('alba', ((p.alba && p.alba.morti) || []).map(m => (lpPl(m.id) || {}).name || '?')).v); }
+            else if (p.phase === 'notte') lpNarraDopo(p.cfg.chiamata ? (p.ciclo === 1 ? LP_NARRA.chiamata1 : LP_NARRA.chiamata) : (p.ciclo === 1 ? LP_NARRA.notte1 : LP_NARRA.notte));
+            else if (LP_NARRA[p.phase]) lpNarraDopo(LP_NARRA[p.phase]);
             if (['voto', 'ballVoto', 'elezione'].includes(p.phase)) { xSuona('via'); xVibra([60, 40, 60]); }
             if (p.phase === 'esito' && p.esitoVoto) lpNarra(p.esitoVoto.eliminato ? lptFrase('rogo', ['?']).v : 'Il villaggio non manda nessuno al rogo.');
             if (p.phase === 'fine') {
@@ -710,7 +751,7 @@ xRegistra({
                 (p.annuncio && Date.now() - p.annuncio.at < 60000 ? `<p class="lp-annuncio" role="status">${esc(p.annuncio.t)}</p>` : '') +
                 lpAssenze(p) +
                 (io && !io.vivo ? `<p class="lp-sussurro">Sei stato eliminato: segui la partita come spettatore.</p>` : '') +
-                `<div class="lp-azione">${az}</div>` + lpSchede(p, v) +
+                `<div class="lp-azione">${az}</div>` + lpMaster(p, v) + lpSchede(p, v) +
                 `<button class="lp-link" onclick="LP.tv=true;xRender()">${lpIco('schermo')}Mostra lo schermo pubblico</button>` +
                 (io && p.phase !== 'ruolo' ? `<button class="lp-cartabtn" onclick="lpApri('carta')" aria-label="Il tuo ruolo">${lpDorso()}<span>Ruolo</span></button>` : '');
         }
