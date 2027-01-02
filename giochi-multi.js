@@ -223,7 +223,7 @@ function gRender() {
                     <div style="font-size:46px;font-weight:900;letter-spacing:10px;margin:4px 0 8px">${esc(G.code)}</div>
                     <button class="ghost-btn" style="margin-top:0" onclick="gCondividi()">📤 Invita gli amici</button></div>
                  ${G.def.riassunto ? `<div class="box"><div class="hint">${G.def.riassunto(s)}</div></div>` : ''}
-                 ${err}${G.def.lobbyHtml ? G.def.lobbyHtml(s, ctx, online) : `<div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${esc(p.name)}${p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : ''}</span></div>`).join('')}</div></div>`}
+                 ${err}${G.def.lobbyHtml ? G.def.lobbyHtml(s, ctx, online) : `<div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${esc(p.name)}${masterTag(p.id, s)}${p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : ''}</span></div>`).join('')}</div></div>`}
                  ${ctx.isArb
                     ? `<button class="big-btn" ${online.length < G.def.min ? 'disabled' : ''} onclick="gAction('start')">▶ Inizia</button>${online.length < G.def.min ? `<div class="hint center" style="margin-top:8px">Servono almeno ${G.def.min} giocatori</div>` : ''}`
                     : `<div class="hint center">In attesa che ${esc(arbName)} avvii la partita…</div>`}`;
@@ -233,7 +233,7 @@ function gRender() {
             const vinc = s.vincitori && s.vincitori.length ? s.vincitori.map(id => gNome(s, id)) : cl.filter(x => x.t === top).map(x => x.n);
             h = `<div class="box center"><div class="emoji-big">🏆</div><div class="hint">${vinc.length > 1 ? 'Pareggio!' : 'Vince'}</div><div class="who">${vinc.map(esc).join(' e ')}</div><div class="hint">${top} punti</div></div>
                  <div class="box"><div class="lbl">Classifica</div><div class="history">${htmlClassifica(cl)}</div></div>
-                 ${ctx.isArb ? `<button class="big-btn" onclick="gAction('again')">🔁 Gioca ancora</button>` : '<div class="hint center">Chi fa da arbitro può avviare un\'altra partita.</div>'}`;
+                 ${ctx.isArb ? `<button class="big-btn" onclick="gAction('again')">🔁 Gioca ancora</button>` : '<div class="hint center">Il master può avviare un\'altra partita.</div>'}`;
         } else {
             const iAmIn = s.players.some(p => p.id === G.me);
             h = (G.def.progresso ? `<div class="progress"><span>${G.def.progresso(s)} · stanza ${esc(G.code)}</span><span class="score-pill">⭐ ${s.scores[G.me] || 0}</span></div>` : '') +
@@ -1002,7 +1002,7 @@ registraGioco({
         return corta >= 0 ? `La squadra ${uniNomeSq(s, corta)} ha bisogno di almeno 2 giocatori` : '';
     },
     lobbyHtml(s, ctx, online) {
-        const nome = p => esc(p.name) + (p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : '');
+        const nome = p => esc(p.name) + masterTag(p.id, s) + (p.id === G.me ? ' <span style="color:#bbb">(tu)</span>' : '');
         const sqChip = ctx.isArb ? `<div class="chips-wrap" style="margin-bottom:10px">${[1, 2, 3].map(n => `<button class="chip-cat${s.nSq === n ? ' on' : ''}" onclick="gAction('uniSq',{n:${n}})">${n === 1 ? 'Tutti insieme' : n + ' squadre'}</button>`).join('')}</div>` : '';
         if (s.nSq === 1) return `<div class="box"><div class="lbl">Squadre</div>${sqChip}<div class="lbl" style="margin-top:6px">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${nome(p)}</span></div>`).join('')}</div></div>`;
         const scelte = s.modoSq === 'scelte';

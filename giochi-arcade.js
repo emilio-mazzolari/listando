@@ -623,7 +623,7 @@ function arPiede(s) {
         <button class="ar-link" onclick="arRicomincia()">${arI('rientra')}Ricomincia</button>
         <button class="ar-link" onclick="arEsci()">${arI('esci')}Esci${s.phase === 'gioco' ? ' (la ritrovi dopo)' : ''}</button></div>`;
     const creatore = s.hostId === AR.me;
-    return `<div class="ar-c" style="margin-top:18px;border-top:2px solid var(--a-line);padding-top:10px">
+    return (creatore ? `<div class="ar-master-box"><span class="ar-master" style="margin:0">MASTER</span><span>Sei il master: puoi avviare senza aspettare, rimandare tutti in sala d'attesa e chiudere la stanza.</span></div>` : '') + `<div class="ar-c" style="margin-top:18px;border-top:2px solid var(--a-line);padding-top:10px">
         <button class="ar-link" onclick="arEsci()">${arI('esci')}${creatore ? 'Esci (la stanza resta aperta)' : 'Esci (puoi rientrare)'}</button>
         ${creatore ? `<br><button class="ar-link ko" onclick="arChiudiStanza()">${arI('lucchetto')}Chiudi la stanza</button>` : ''}</div>`;
 }
@@ -633,7 +633,7 @@ function arElencoGiocatori(s, ctx, conPronto) {
         const pronto = p.bot || s.ready[p.id];
         const vittorie = s.tally[p.id] || 0;
         const tag = !on ? '<span class="ar-tag">Disconnesso</span>' : conPronto ? (pronto ? `<span class="ar-tag ok">${arI('check', 'style="width:13px;height:13px;vertical-align:-2px"')} Pronto</span>` : '<span class="ar-tag">In attesa</span>') : '';
-        return `<div class="ar-pl">${arAvatar(p)}<span class="ar-dot${on ? '' : ' off'}"></span><span class="nm">${esc(p.name)}${p.id === AR.me ? ' <span class="tu">(tu)</span>' : ''}${p.id === s.hostId ? ' <span class="tu">· stanza</span>' : ''}</span>${vittorie ? `<span class="ar-tag ac">${arI('coppa', 'style="width:13px;height:13px;vertical-align:-2px"')} ${vittorie}</span>` : ''}${tag}</div>`;
+        return `<div class="ar-pl">${arAvatar(p)}<span class="ar-dot${on ? '' : ' off'}"></span><span class="nm">${esc(p.name)}${p.id === AR.me ? ' <span class="tu">(tu)</span>' : ''}${p.id === s.hostId ? ' <span class="ar-master">MASTER</span>' : ''}</span>${vittorie ? `<span class="ar-tag ac">${arI('coppa', 'style="width:13px;height:13px;vertical-align:-2px"')} ${vittorie}</span>` : ''}${tag}</div>`;
     }).join('');
 }
 function arLobby(s, ctx) {

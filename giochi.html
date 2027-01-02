@@ -71,6 +71,9 @@
             box-shadow: 0 8px 22px rgba(139,92,246,.3);
         }
         .big-btn:disabled { opacity: .4; box-shadow: none; }
+        .master-tag { display: inline-block; vertical-align: 2px; font-size: 10.5px; font-weight: 900; letter-spacing: .6px; color: #fff; background: #16181d; border-radius: 7px; padding: 3px 7px; margin-left: 4px; }
+        .master-box { display: flex; align-items: center; gap: 10px; margin-top: 18px; background: #f1f2f4; border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; color: #555; line-height: 1.35; }
+        .master-box .master-tag { margin: 0; flex-shrink: 0; }
         .ghost-btn { width: 100%; padding: 12px; border-radius: 16px; border: 2.5px solid var(--grey); background: var(--white); font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; color: #555; margin-top: 10px; }
         .link-btn { background: none; border: none; color: #999; font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; padding: 8px; }
         .inp { width: 100%; padding: 13px 14px; border-radius: 14px; border: 2.5px solid var(--grey); font-size: 16px; font-family: inherit; outline: none; background: var(--white); font-weight: 700; }
@@ -352,6 +355,7 @@
         .k-pl-n b { display: block; font-size: 15px; }
         .k-pl-n small { font-size: 11px; font-weight: 800; color: var(--g1); text-transform: uppercase; margin-right: 6px; }
         .k-pl-n small.cap { color: #a16207; }
+        .k-pl-n small.master { color: #fff; background: #16181d; border-radius: 6px; padding: 1px 6px; }
         .k-on { width: 10px; height: 10px; border-radius: 50%; background: #d4d4d4; }
         .k-on.si { background: var(--ok); box-shadow: 0 0 0 3px #d1fae5; }
         .k-ready { font-size: 12px; font-weight: 800; color: #aaa; padding: 4px 8px; border-radius: 10px; background: var(--grey-light); }
@@ -665,7 +669,7 @@
         @media (prefers-reduced-motion: reduce) { .bb *, .bb *::before { animation: none !important; transition: none !important; } }
     </style>
     <script src="/listando-ui.js?v=1"></script>
-    <link rel="stylesheet" href="/giochi-arcade.css?v=2">
+    <link rel="stylesheet" href="/giochi-arcade.css?v=3">
 </head>
 <body>
 
@@ -991,9 +995,9 @@
 </div>
 
 <script src="/giochi-parole.js?v=1"></script>
-<script src="/giochi-multi.js?v=10"></script>
+<script src="/giochi-multi.js?v=11"></script>
 <script src="/giochi-cassaforte.js?v=3"></script>
-<script src="/giochi-srv.js?v=8"></script>
+<script src="/giochi-srv.js?v=9"></script>
 <script src="/giochi-collegamento.js?v=4"></script>
 <script src="/giochi-memory-arte.js?v=1"></script>
 <script src="/giochi-memory.js?v=4"></script>
@@ -1005,7 +1009,7 @@
 <script src="/giochi-lupus-arte.js?v=3"></script>
 <script src="/giochi-lupus.js?v=6"></script>
 <script src="/giochi-lupus-tavolo.js?v=6"></script>
-<script src="/giochi-arcade.js?v=2"></script>
+<script src="/giochi-arcade.js?v=3"></script>
 <script src="/giochi-quattro.js?v=1"></script>
 <script src="/giochi-panico.js?v=1"></script>
 <script src="/giochi-chi.js?v=2"></script>
@@ -1390,7 +1394,9 @@ function dRiprendi() {
 }
 
 // ═════════════════════ Stanze multi-telefono (Supabase Realtime + salvataggio sul server) ═════════════════════
-// Arbitro = chi ha creato la stanza se è collegato, altrimenti il primo giocatore presente.
+// Master = chi ha creato la stanza: guida la partita (avvia, fa andare avanti i turni, chiude la stanza).
+// Se il master non è collegato, ne fa le veci il primo giocatore presente.
+const masterTag = (id, s) => s && id === s.hostId ? ' <span class="master-tag">MASTER</span>' : '';
 // Lo stato è salvato sul server: la stanza resta aperta finché chi l'ha creata non la chiude.
 const SB_URL = 'https://eejdpophfxsrqdvsucye.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlamRwb3BoZnhzcnFkdnN1Y3llIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NTMzMDQsImV4cCI6MjA5MzIyOTMwNH0.mpxbwlJyIdZgqKIdutHbLd85JR1P11yiglbYeApi17k';
@@ -1439,7 +1445,8 @@ function salvaSessioneGioco(gioco, code) { const s = sessioni(); s[gioco] = { co
 function sessioneGioco(gioco) { const s = sessioni()[gioco]; return s && Date.now() - s.t < 30 * 86400e3 ? s : null; }
 function dimenticaSessione(gioco) { const s = sessioni(); delete s[gioco]; localStorage.setItem('giochi_stanze', JSON.stringify(s)); }
 function piedeStanza(sonoCreatore, fnChiudi, fnEsci, dove) {
-    return `<div class="center" style="margin-top:22px;border-top:1.5px solid #e8e8e8;padding-top:12px">` +
+    return (sonoCreatore ? `<div class="master-box"><span class="master-tag">MASTER</span><span>Sei il master: avvii la partita, fai andare avanti i turni, puoi sospenderla e chiudere la stanza.</span></div>` : '') +
+        `<div class="center" style="margin-top:22px;border-top:1.5px solid #e8e8e8;padding-top:12px">` +
         (sonoCreatore
             ? `<button class="link-btn" onclick="${fnEsci}();vai('${dove}')">↩ Esci (la stanza resta aperta)</button><br><button class="link-btn" style="color:var(--ko)" onclick="${fnChiudi}()">🔒 Chiudi stanza e partita</button>`
             : `<button class="link-btn" onclick="${fnEsci}();vai('${dove}')">↩ Esci dalla stanza</button><div class="hint" style="font-size:12px">Potrai rientrare quando vuoi</div>`) + `</div>`;
@@ -1715,7 +1722,7 @@ function mRender() {
         const me = s.players.find(p => p.id === M.me);
         const guesser = s.players.find(p => p.id === s.guesserId) || { name: '?' };
         const iGuess = s.guesserId === M.me;
-        const nome = p => esc(p.name) + (M.present[p.id] ? '' : ' <span style="color:#bbb">(offline)</span>');
+        const nome = p => esc(p.name) + masterTag(p.id, s) + (M.present[p.id] ? '' : ' <span style="color:#bbb">(offline)</span>');
         if (s.phase === 'lobby') {
             const online = s.players.filter(p => M.present[p.id]);
             h = `<div class="box center">
@@ -1726,7 +1733,7 @@ function mRender() {
                  <div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${nome(p)}</span></div>`).join('')}</div></div>
                  ${mSonoArb()
                     ? `<button class="big-btn" ${online.length < 3 ? 'disabled' : ''} onclick="mAction('start')">▶ Inizia (${s.rounds} parole)</button>${online.length < 3 ? '<div class="hint center" style="margin-top:8px">Servono almeno 3 giocatori</div>' : ''}`
-                    : `<div class="hint center">In attesa che ${esc((s.players.find(p => p.id === arbitroDi(s, M.present)) || {}).name || 'l\'organizzatore')} avvii la partita…</div>`}`;
+                    : `<div class="hint center">In attesa che ${esc((s.players.find(p => p.id === arbitroDi(s, M.present)) || {}).name || 'il master')} avvii la partita…</div>`}`;
         } else if (s.phase === 'clues') {
             const g = mGivers(s), fatti = g.filter(p => mMio(s, p.id)).length;
             const mio = mMio(s, M.me);
@@ -2121,7 +2128,7 @@ function nRender() {
     if (!s) {
         h = `<div class="box center"><div class="ico-big">${ICO.wifi}</div><div class="who" style="font-size:22px">Collegamento…</div><div class="hint">Stanza <b>${esc(N.code)}</b>. Se non succede nulla, controlla il codice o chiedi a chi ha creato la stanza di tenere aperta la partita.</div></div>`;
     } else {
-        const nome = p => esc(p.name) + (N.present[p.id] ? '' : ' <span style="color:#bbb">(offline)</span>');
+        const nome = p => esc(p.name) + masterTag(p.id, s) + (N.present[p.id] ? '' : ' <span style="color:#bbb">(offline)</span>');
         const iAmIn = s.players.some(p => p.id === N.me);
         const head = s.phase !== 'lobby' ? `<div class="progress"><span>Turno ${s.round}/${s.rounds} · stanza ${esc(N.code)}</span><span class="score-pill">⭐ ${s.totals[N.me] || 0}</span></div>` : '';
         if (s.phase === 'lobby') {
@@ -2133,7 +2140,7 @@ function nRender() {
                  <div class="box"><div class="lbl">Giocatori (${online.length})</div><div class="clues">${online.map(p => `<div class="clue" style="cursor:default"><span class="cw" style="font-size:16px">${nome(p)}</span></div>`).join('')}</div></div>
                  ${nSonoArb()
                     ? `<button class="big-btn" ${online.length < 2 ? 'disabled' : ''} onclick="nAction('start')">▶ Inizia</button>${online.length < 2 ? '<div class="hint center" style="margin-top:8px">Servono almeno 2 giocatori</div>' : ''}`
-                    : `<div class="hint center">In attesa che ${esc((s.players.find(p => p.id === arbitroDi(s, N.present)) || {}).name || 'l\'organizzatore')} avvii la partita…</div>`}`;
+                    : `<div class="hint center">In attesa che ${esc((s.players.find(p => p.id === arbitroDi(s, N.present)) || {}).name || 'il master')} avvii la partita…</div>`}`;
         } else if (s.phase === 'play') {
             if (N.draftRound !== s.round) { N.draft = {}; N.draftRound = s.round; }
             h = `<div class="ncc-top"><div class="ncc-letter">${esc(s.letter)}</div><div><div class="hint">Lettera del turno</div><div class="ncc-timer" id="nTimer">–:––</div></div></div>

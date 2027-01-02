@@ -64,6 +64,7 @@ body.arc-scuro .arc { --a-bg: #12141a; --a-card: #1b1e26; --a-text: #f2f3f5; --a
 .arc .ar-pl:first-of-type { border-top: 0; }
 .arc .ar-pl .nm { font-weight: 800; font-size: 15.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arc .ar-pl .tu { color: var(--a-sub); font-weight: 700; font-size: 13px; }
+.arc .ar-master { display: inline-block; vertical-align: 2px; font-size: 10.5px; font-weight: 900; letter-spacing: .6px; color: var(--a-card); background: var(--a-text); border-radius: 7px; padding: 3px 7px; margin-left: 4px; }
 .arc .ar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--a-ok); flex-shrink: 0; }
 .arc .ar-dot.off { background: var(--a-line); }
 .arc .ar-tag { font-size: 12px; font-weight: 900; padding: 5px 9px; border-radius: 9px; background: var(--a-soft); color: var(--a-sub); white-space: nowrap; }
@@ -148,3 +149,5 @@ body.arc-scuro .arc { --a-bg: #12141a; --a-card: #1b1e26; --a-text: #f2f3f5; --a
 @media (prefers-reduced-motion: reduce) {
     .arc *, .ar-flash, .ar-modal * { animation: none !important; transition: none !important; }
 }
+
+.arc .ar-master-box { display: flex; align-items: center; gap: 10px; margin-top: 16px; background: var(--a-soft); border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; color: var(--a-sub); line-height: 1.35; }

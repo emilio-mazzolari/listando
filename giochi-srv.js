@@ -287,7 +287,7 @@ function xHtmlLobby(p, msg) {
     const pronti = p.players.filter(x => x.ready).length;
     const squadre = X.def.usaSquadre && X.def.usaSquadre(p.cfg) && p.teams;
     const riga = g => `<div class="k-pl">
-            ${X.def.avatarHtml ? X.def.avatarHtml(g) : ''}<span class="k-pl-n"><b>${esc(g.name)}</b>${g.id === p.hostId ? '<small>host</small>' : ''}${squadre && p.teams.some(t => t.cap === g.id) ? '<small class="cap">capitano</small>' : ''}</span>
+            ${X.def.avatarHtml ? X.def.avatarHtml(g) : ''}<span class="k-pl-n"><b>${esc(g.name)}</b>${g.id === p.hostId ? '<small class="master">master</small>' : ''}${squadre && p.teams.some(t => t.cap === g.id) ? '<small class="cap">capitano</small>' : ''}</span>
             <span class="k-on${X.present[g.id] ? ' si' : ''}" title="${X.present[g.id] ? 'Connesso' : 'Non connesso'}" aria-label="${X.present[g.id] ? 'Connesso' : 'Non connesso'}"></span>
             <span class="k-ready${g.ready ? ' si' : ''}">${g.ready ? '✔ Pronto' : 'Non pronto'}</span>
             ${host && g.id !== X.me ? `<button class="k-x" aria-label="Togli ${esc(g.name)}" onclick="if(confirm('Togliere ${esc(g.name).replace(/'/g, '')} dalla stanza?'))xOp('kick',{who:'${g.id}'})">✕</button>` : ''}
